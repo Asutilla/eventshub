@@ -15,7 +15,13 @@ if ($publicEvent['endTime'] !== '') {
   </div>
   <dl class="info-list" style="margin: 16px 0;">
     <div class="info-list__row"><dt>Date</dt><dd><?= esc((new DateTimeImmutable($publicEvent['date']))->format('F j, Y')) ?></dd></div>
-    <div class="info-list__row"><dt>Time</dt><dd><?= esc($time . ' (' . config('App')->appTimezone . ')') ?></dd></div>
+    <div class="info-list__row">
+      <dt>Time</dt>
+      <dd class="event-info__time">
+        <?= esc($time . ' (' . config('App')->appTimezone . ')') ?>
+        <span class="badge badge--quiet tabular-nums" data-event-start="<?= esc((string) $publicEvent['startTimestamp'], 'attr') ?>" hidden></span>
+      </dd>
+    </div>
     <div class="info-list__row"><dt>Venue</dt><dd><?= esc($publicEvent['venue']) ?></dd></div>
   </dl>
   <?php if ($registrationError): ?>

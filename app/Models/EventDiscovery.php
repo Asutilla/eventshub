@@ -46,12 +46,14 @@ class EventDiscovery
         return array_map('strval', array_column($rows, 'event_id'));
     }
 
+    public static function scheduledStart(string $date, string $time): DateTimeImmutable
+    {
+        return new DateTimeImmutable($date . ' ' . $time, new DateTimeZone(config('App')->appTimezone));
+    }
+
     public static function hasStarted(array $event): bool
     {
-        $timezone = new DateTimeZone(config('App')->appTimezone);
-        $start = new DateTimeImmutable($event['date'] . ' ' . $event['start_time'], $timezone);
-
-        return $start <= self::now();
+        return self::scheduledStart($event['date'], $event['start_time'])->getTimestamp() <= time();
     }
 
     private static function now(): DateTimeImmutable
@@ -68,6 +70,8 @@ class EventDiscovery
 
     private function format(array $event): array
     {
+        $startTimestamp = self::scheduledStart($event['date'], $event['start_time'])->getTimestamp();
+
         return [
             'id' => (string) $event['id'],
             'title' => $event['title'],
@@ -75,9 +79,10 @@ class EventDiscovery
             'category' => $event['category'],
             'date' => $event['date'],
             'startTime' => substr($event['start_time'], 0, 5),
+            'startTimestamp' => $startTimestamp,
             'endTime' => substr($event['end_time'] ?? '', 0, 5),
             'venue' => $event['venue'],
-            'registrationOpen' => $event['registration_status'] === 'open' && ! self::hasStarted($event),
+            'registrationOpen' => $event['registration_status'] === 'open' && $startTimestamp > time(),
         ];
     }
 }

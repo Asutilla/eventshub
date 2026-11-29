@@ -41,7 +41,7 @@ class EventWorkspace
         $db = db_connect();
         $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
                 e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,
-                TIME_FORMAT(e.start_time, '%H:%i') AS startTime, COALESCE(TIME_FORMAT(e.end_time, '%H:%i'), '') AS endTime,
+                e.start_time AS startTime, COALESCE(TIME_FORMAT(e.end_time, '%H:%i'), '') AS endTime,
                 CONCAT('db-user-', u.id) AS createdByUserId, u.name AS organizer
             FROM events e JOIN users u ON u.id=e.organizer_id
             WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
@@ -54,7 +54,9 @@ class EventWorkspace
         $owned = [];
         foreach ($events as $event) {
             $event['id'] = (string) $event['id'];
-            $event['registrationCanOpen'] = ! EventDiscovery::hasStarted(['date' => $event['date'], 'start_time' => $event['startTime']]);
+            $event['startTimestamp'] = EventDiscovery::scheduledStart($event['date'], $event['startTime'])->getTimestamp();
+            $event['startTime'] = substr($event['startTime'], 0, 5);
+            $event['registrationCanOpen'] = $event['startTimestamp'] > time();
             $owner = $event['createdByUserId'];
             $members[$owner] = ['id' => $owner, 'name' => $event['organizer']];
             $state['events'][] = $event;

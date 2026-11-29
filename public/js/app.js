@@ -95,6 +95,7 @@
     }
     if (EP.animations.reduced()) document.documentElement.classList.add('reduced-motion');
     if (root.dataset.view === 'pages/event') EP.pages.eventWorkspace.init(root, root.dataset);
+    if (root.dataset.view === 'pages/event_info') EP.eventCountdown.update();
     if (root.dataset.view === 'pages/account') EP.pages.account.init(root);
     EP.ui.hydrateIcons();
     EP.animations.reveal(root);

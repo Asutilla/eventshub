@@ -87,6 +87,9 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <script defer src="<?= base_url('js/appearance.js') ?>"></script>
     <script defer src="<?= base_url('js/animations.js') ?>"></script>
     <script defer src="<?= base_url('js/ui.js') ?>"></script>
+    <?php if ($isWorkspace || $contentView === 'pages/event_info'): ?>
+    <script defer src="<?= base_url('js/event-countdown.js') ?>"></script>
+    <?php endif; ?>
     <?php if ($isWorkspace): ?>
     <?php if ($tab !== 'details'): ?>
     <script defer src="<?= base_url("js/components/{$tab}.js") ?>"></script>

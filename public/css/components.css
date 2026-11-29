@@ -247,6 +247,7 @@
 .info-list__row:last-child { border-bottom: 0; }
 .info-list__row span:first-child { color: var(--text-muted); }
 .info-list__row span:last-child { font-weight: 600; text-align: right; }
+.event-info__time { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; text-align: right; }
 .section-mini-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); font-weight: 700; margin-bottom: 12px; }
 
 /* Event Checker */

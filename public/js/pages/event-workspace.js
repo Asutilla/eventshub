@@ -99,11 +99,17 @@
     var title = root.querySelector('#workspaceTitle');
     if (title) title.textContent = event.title;
     var meta = root.querySelector('#workspaceMeta');
-    if (meta) meta.innerHTML = '' +
-      '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
-      '<span>' + ui.icon('clock') + ui.escapeHtml(ui.formatTime(event.startTime)) + ' – ' + ui.escapeHtml(ui.formatTime(event.endTime)) + '</span>' +
-      '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
-      '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>';
+    if (meta) {
+      var time = ui.formatTime(event.startTime);
+      if (event.endTime) time += ' – ' + ui.formatTime(event.endTime);
+      meta.innerHTML = '' +
+        '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
+        '<span>' + ui.icon('clock') + ui.escapeHtml(time) + '</span>' +
+        '<span class="badge badge--quiet tabular-nums" data-event-start="' + ui.escapeHtml(event.startTimestamp) + '" hidden></span>' +
+        '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
+        '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>';
+      EP.eventCountdown.update();
+    }
     var status = root.querySelector('#workspaceStatus');
     if (status) status.innerHTML = statusBadge(event);
     var progress = root.querySelector('#workspaceProgress');
