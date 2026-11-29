@@ -69,12 +69,56 @@
     if (themeBtn) themeBtn.addEventListener('click', function () { EP.theme.toggle(); });
 
     var avatar = document.getElementById('avatarBtn');
-    if (avatar) avatar.addEventListener('click', function () { EP.navigation.go('account'); });
+    var accountMenu = document.getElementById('accountMenu');
+    var accountMenuWrap = document.getElementById('accountMenuWrap');
+    function setAccountAvatar(user) {
+      if (!avatar) return;
+      avatar.textContent = user ? user.name.trim().split(/\s+/).map(function (part) { return part.charAt(0); }).slice(0, 2).join('').toUpperCase() : 'EH';
+      avatar.setAttribute('aria-label', user ? 'Account: ' + user.name : 'Open account');
+      avatar.title = user ? user.name : 'Account';
+    }
+    function closeAccountMenu() {
+      if (!avatar || !accountMenu) return;
+      accountMenu.hidden = true;
+      avatar.setAttribute('aria-expanded', 'false');
+    }
+    if (avatar) avatar.addEventListener('click', function () {
+      var user = EP.account && EP.account.getCurrentUserSync ? EP.account.getCurrentUserSync() : null;
+      if (!user) { closeAccountMenu(); EP.navigation.go('account'); return; }
+      accountMenu.hidden = !accountMenu.hidden;
+      avatar.setAttribute('aria-expanded', String(!accountMenu.hidden));
+      if (!accountMenu.hidden) {
+        var firstItem = accountMenu.querySelector('[role="menuitem"]');
+        if (firstItem) firstItem.focus();
+      }
+    });
+    if (accountMenu) accountMenu.addEventListener('click', function (event) {
+      var action = event.target.closest('[data-account-menu-action]');
+      if (!action) return;
+      closeAccountMenu();
+      if (action.getAttribute('data-account-menu-action') === 'profile') {
+        EP.navigation.go('account');
+        return;
+      }
+      if (EP.account && !EP.account.signOut()) {
+        if (EP.ui) EP.ui.toast('You could not be signed out because browser storage is unavailable', 'warning');
+        return;
+      }
+      setAccountAvatar(null);
+      EP.navigation.go({ page: 'account' }, { force: true });
+      if (EP.ui) EP.ui.toast('You have signed out');
+    });
+    document.addEventListener('click', function (event) {
+      if (accountMenuWrap && !accountMenuWrap.contains(event.target)) closeAccountMenu();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && accountMenu && !accountMenu.hidden) {
+        closeAccountMenu();
+        if (avatar) avatar.focus();
+      }
+    });
     if (avatar && EP.account) EP.account.getCurrentUser().then(function (user) {
-      if (!user) return;
-      avatar.textContent = user.name.trim().split(/\s+/).map(function (part) { return part.charAt(0); }).slice(0, 2).join('').toUpperCase();
-      avatar.setAttribute('aria-label', 'Account: ' + user.name);
-      avatar.title = user.name;
+      setAccountAvatar(user);
     });
 
     document.addEventListener('click', function (e) {

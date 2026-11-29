@@ -15,7 +15,9 @@
     var reqs = store.getRequirementsForEvent(event.id);
     var tasks = store.getTasksForEvent(event.id);
     var incomplete = reqs.filter(function (r) { return !r.done; });
-    var pendingHigh = tasks.filter(function (t) { return t.status !== 'Completed' && t.priority === 'High'; });
+    var upcomingTasks = tasks.filter(function (t) { return t.status !== 'Completed'; }).sort(function (a, b) {
+      return String(a.dueDate || '').localeCompare(String(b.dueDate || '')) || String(a.title || '').localeCompare(String(b.title || ''));
+    });
     var deadlines = reqs.slice().sort(function (a, b) {
       return String(a.deadline || '').localeCompare(String(b.deadline || ''));
     });
@@ -28,12 +30,12 @@
         : 'All recorded requirements for this event are marked complete.';
     }
     if (kind === 'delegation') {
-      return pendingHigh.length
-        ? 'High-priority tasks still open: <ul>' + pendingHigh.slice(0, 5).map(function (t) {
+      return upcomingTasks.length
+        ? 'Open tasks by nearest deadline: <ul>' + upcomingTasks.slice(0, 5).map(function (t) {
             var names = store.getTaskAssigneeIds(t).map(function (id) { var m = store.getMember(id); return m ? m.name : ''; }).filter(Boolean);
             return '<li>' + ui.escapeHtml(t.title) + ' — ' + ui.escapeHtml(names.length ? names.join(', ') : 'unassigned') + '</li>';
           }).join('') + '</ul>'
-        : 'No high-priority tasks are open. Current assignments look balanced.';
+        : 'No open tasks remain for this event.';
     }
     if (kind === 'schedule') {
       var upcoming = deadlines.filter(function (d) { return !d.done; });

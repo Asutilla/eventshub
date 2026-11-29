@@ -326,6 +326,16 @@
 .task-card__meta span { display: inline-flex; align-items: center; gap: 5px; }
 .task-card__meta svg { width: 13px; height: 13px; }
 .task-card__actions { display: flex; gap: 6px; }
+.task-budget-card { margin-bottom: 18px; }
+.task-budget-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.task-budget-card__heading h2 { margin: 0; font-size: 1rem; }
+.task-budget-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.task-budget-summary > div { display: grid; gap: 4px; }
+.task-budget-summary span { color: var(--text-muted); font-size: .72rem; }
+.task-budget-summary strong { font-size: 1.1rem; }
+.task-budget-summary strong.is-over, .task-budget-card__warning { color: var(--danger); }
+.task-budget-card__warning { margin: 11px 0 0; font-size: .78rem; }
+.progress-fill.is-over { background: var(--danger); }
 
 /* Reports */
 .chart-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 18px; }

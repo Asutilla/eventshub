@@ -120,6 +120,60 @@
       }).catch(function () { return { ok: false, error: 'Secure password checking is unavailable in this browser.' }; });
     },
 
+    updateProfile: function (input) {
+      var data = input || {};
+      var activeUser = currentUser();
+      var name = String(data.name || '').trim();
+      var email = String(data.email || '').trim().toLowerCase();
+      if (!activeUser) return Promise.resolve({ ok: false, error: 'Sign in before updating your profile.' });
+      if (!name) return Promise.resolve({ ok: false, error: 'Enter your name.' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ ok: false, error: 'Enter a valid email address.' });
+      if (!storageAvailable()) return Promise.resolve({ ok: false, error: 'Browser storage is unavailable. Enable local storage and try again.' });
+
+      var accounts = readAccounts();
+      var index = accounts.findIndex(function (user) { return user.id === activeUser.id; });
+      if (index < 0) return Promise.resolve({ ok: false, error: 'Your account could not be found.' });
+      if (accounts.some(function (user) { return user.id !== activeUser.id && user.email === email; })) {
+        return Promise.resolve({ ok: false, error: 'An account with this email already exists.' });
+      }
+      accounts[index] = Object.assign({}, accounts[index], { name: name, email: email });
+      try {
+        global.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+        return Promise.resolve({ ok: true, user: publicUser(accounts[index]) });
+      } catch (err) {
+        return Promise.resolve({ ok: false, error: 'Your profile could not be saved. Check browser storage and try again.' });
+      }
+    },
+
+    changePassword: function (input) {
+      var data = input || {};
+      var activeUser = currentUser();
+      var currentPassword = String(data.currentPassword || '');
+      var newPassword = String(data.newPassword || '');
+      if (!activeUser) return Promise.resolve({ ok: false, error: 'Sign in before changing your password.' });
+      if (!currentPassword) return Promise.resolve({ ok: false, error: 'Enter your current password.' });
+      if (newPassword.length < 8) return Promise.resolve({ ok: false, error: 'Use a new password with at least 8 characters.' });
+      if (!storageAvailable()) return Promise.resolve({ ok: false, error: 'Browser storage is unavailable. Enable local storage and try again.' });
+
+      var accounts = readAccounts();
+      var index = accounts.findIndex(function (user) { return user.id === activeUser.id; });
+      if (index < 0) return Promise.resolve({ ok: false, error: 'Your account could not be found.' });
+      var user = accounts[index];
+      return derive(currentPassword, user.salt).then(function (currentHash) {
+        if (currentHash !== user.passwordHash) return { ok: false, error: 'Your current password is incorrect.' };
+        var saltBytes = new Uint8Array(16);
+        global.crypto.getRandomValues(saltBytes);
+        var salt = hex(saltBytes);
+        return derive(newPassword, salt).then(function (passwordHash) {
+          accounts[index] = Object.assign({}, user, { salt: salt, passwordHash: passwordHash });
+          global.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+          return { ok: true, user: publicUser(accounts[index]) };
+        });
+      }).catch(function () {
+        return { ok: false, error: 'The password could not be updated. Check browser storage and try again.' };
+      });
+    },
+
     getCurrentUser: function () {
       return Promise.resolve(currentUser());
     },

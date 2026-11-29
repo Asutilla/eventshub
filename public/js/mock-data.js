@@ -15,8 +15,7 @@
 
   var CATEGORIES = ['Academic', 'Workshop', 'Community', 'Social', 'Competition', 'Other'];
   var STATUSES = ['Planning', 'Confirmed', 'In Progress', 'Completed'];
-  var TASK_STATUSES = ['Pending', 'In Progress', 'Completed'];
-  var PRIORITIES = ['Low', 'Medium', 'High'];
+  var TASK_STATUSES = ['Todo', 'Completed'];
   var VENUES = [
     'University Auditorium', 'Campus Conference Room', 'University Gymnasium',
     'Innovation Classroom 302', 'Student Center Hall', 'Library Forum'
@@ -72,21 +71,21 @@
   ];
 
   var TASKS = [
-    { id: 'task-r-1', eventId: 'evt-roundtable', title: 'Confirm speaker lineup', description: 'Reach out to student speakers and confirm the agenda.', assigneeId: 'member-1', dueDate: '2026-11-28', priority: 'High', status: 'Completed' },
-    { id: 'task-r-2', eventId: 'evt-roundtable', title: 'Prepare registration form', description: 'Publish the form and share it with organizations.', assigneeId: 'member-2', dueDate: '2026-11-30', priority: 'Medium', status: 'In Progress' },
-    { id: 'task-r-3', eventId: 'evt-roundtable', title: 'Design session worksheets', description: 'Lay out the roundtable discussion guide.', assigneeId: 'member-3', dueDate: '2026-12-01', priority: 'Medium', status: 'Pending' },
-    { id: 'task-r-4', eventId: 'evt-roundtable', title: 'Test audio equipment', description: 'Check microphones and projector before the event.', assigneeId: 'member-4', dueDate: '2026-12-02', priority: 'High', status: 'Pending' },
+    { id: 'task-r-1', eventId: 'evt-roundtable', title: 'Confirm speaker lineup', description: 'Reach out to student speakers and confirm the agenda.', assigneeId: 'member-1', dueDate: '2026-11-28', status: 'Completed' },
+    { id: 'task-r-2', eventId: 'evt-roundtable', title: 'Prepare registration form', description: 'Publish the form and share it with organizations.', assigneeId: 'member-2', dueDate: '2026-11-30', status: 'Todo' },
+    { id: 'task-r-3', eventId: 'evt-roundtable', title: 'Design session worksheets', description: 'Lay out the roundtable discussion guide.', assigneeId: 'member-3', dueDate: '2026-12-01', status: 'Todo' },
+    { id: 'task-r-4', eventId: 'evt-roundtable', title: 'Test audio equipment', description: 'Check microphones and projector before the event.', assigneeId: 'member-4', dueDate: '2026-12-02', status: 'Todo' },
 
-    { id: 'task-p-1', eventId: 'evt-pitch-demo', title: 'Send panel invitations', description: 'Invite judges and confirm availability.', assigneeId: 'member-1', dueDate: '2026-11-29', priority: 'High', status: 'In Progress' },
-    { id: 'task-p-2', eventId: 'evt-pitch-demo', title: 'Collect team registrations', description: 'Track submissions and presentation order.', assigneeId: 'member-2', dueDate: '2026-12-03', priority: 'Medium', status: 'Completed' },
-    { id: 'task-p-3', eventId: 'evt-pitch-demo', title: 'Prepare score sheets', description: 'Create judging criteria handouts.', assigneeId: 'member-3', dueDate: '2026-12-05', priority: 'Low', status: 'Pending' },
+    { id: 'task-p-1', eventId: 'evt-pitch-demo', title: 'Send panel invitations', description: 'Invite judges and confirm availability.', assigneeId: 'member-1', dueDate: '2026-11-29', status: 'Todo' },
+    { id: 'task-p-2', eventId: 'evt-pitch-demo', title: 'Collect team registrations', description: 'Track submissions and presentation order.', assigneeId: 'member-2', dueDate: '2026-12-03', status: 'Completed' },
+    { id: 'task-p-3', eventId: 'evt-pitch-demo', title: 'Prepare score sheets', description: 'Create judging criteria handouts.', assigneeId: 'member-3', dueDate: '2026-12-05', status: 'Todo' },
 
-    { id: 'task-a-1', eventId: 'evt-appreciation', title: 'Confirm catering order', description: 'Finalize menu and headcount.', assigneeId: 'member-4', dueDate: '2026-12-07', priority: 'High', status: 'In Progress' },
-    { id: 'task-a-2', eventId: 'evt-appreciation', title: 'Write recognition messages', description: 'Prepare short remarks for each honoree.', assigneeId: 'member-1', dueDate: '2026-12-09', priority: 'Medium', status: 'Pending' },
-    { id: 'task-a-3', eventId: 'evt-appreciation', title: 'Set up seating plan', description: 'Draft the room layout.', assigneeId: 'member-2', dueDate: '2026-12-10', priority: 'Low', status: 'Completed' },
+    { id: 'task-a-1', eventId: 'evt-appreciation', title: 'Confirm catering order', description: 'Finalize menu and headcount.', assigneeId: 'member-4', dueDate: '2026-12-07', status: 'Todo' },
+    { id: 'task-a-2', eventId: 'evt-appreciation', title: 'Write recognition messages', description: 'Prepare short remarks for each honoree.', assigneeId: 'member-1', dueDate: '2026-12-09', status: 'Todo' },
+    { id: 'task-a-3', eventId: 'evt-appreciation', title: 'Set up seating plan', description: 'Draft the room layout.', assigneeId: 'member-2', dueDate: '2026-12-10', status: 'Completed' },
 
-    { id: 'task-l-1', eventId: 'evt-ai-lab', title: 'Prepare demo dataset', description: 'Create sample data for the hands-on exercise.', assigneeId: 'member-3', dueDate: '2026-12-14', priority: 'High', status: 'Pending' },
-    { id: 'task-l-2', eventId: 'evt-ai-lab', title: 'Publish participant guide', description: 'Share the pre-session reading list.', assigneeId: 'member-4', dueDate: '2026-12-16', priority: 'Medium', status: 'Pending' }
+    { id: 'task-l-1', eventId: 'evt-ai-lab', title: 'Prepare demo dataset', description: 'Create sample data for the hands-on exercise.', assigneeId: 'member-3', dueDate: '2026-12-14', status: 'Todo' },
+    { id: 'task-l-2', eventId: 'evt-ai-lab', title: 'Publish participant guide', description: 'Share the pre-session reading list.', assigneeId: 'member-4', dueDate: '2026-12-16', status: 'Todo' }
   ];
 
   var AI_SUGGESTIONS = [
@@ -103,7 +102,6 @@
     categories: CATEGORIES,
     statuses: STATUSES,
     taskStatuses: TASK_STATUSES,
-    priorities: PRIORITIES,
     venues: VENUES,
     events: EVENTS,
     requirements: REQUIREMENTS,

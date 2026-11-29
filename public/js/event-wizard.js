@@ -37,7 +37,11 @@
     { id: 'photo', group: 'Program and Media', name: 'Photography and videography', description: 'Event documentation, highlight reels, and post-event media.', icon: 'camera', task: 'Coordinate photo and video coverage' },
     { id: 'publicity', group: 'Program and Media', name: 'Invitations and publicity', description: 'Posters, announcements, RSVP tracking, and social teasers.', icon: 'megaphone', task: 'Prepare invitations and publicity' },
     { id: 'safety', group: 'Operations and Safety', name: 'Security and safety', description: 'Crowd flow, campus marshals, emergency exits, and first-aid readiness.', icon: 'shield-check', task: 'Coordinate event safety' },
-    { id: 'cleanup', group: 'Operations and Safety', name: 'Cleanup and waste management', description: 'Trash segregation bins, egress sweep, and venue turnover checklist.', icon: 'trash-2', task: 'Coordinate cleanup and waste management' }
+    { id: 'cleanup', group: 'Operations and Safety', name: 'Cleanup and waste management', description: 'Trash segregation bins, egress sweep, and venue turnover checklist.', icon: 'trash-2', task: 'Coordinate cleanup and waste management' },
+    { id: 'budget-collection', group: 'Financial and Administrative', name: 'Budget collection', description: 'Collect officer dues, org funds, or approved activity contributions.', icon: 'coins', task: 'Coordinate budget collection' },
+    { id: 'procurement', group: 'Financial and Administrative', name: 'Purchasing and procurement', description: 'Supplier quotes, purchase requests, receipts, and reimbursements.', icon: 'receipt', task: 'Coordinate purchasing and procurement' },
+    { id: 'registration-materials', group: 'Financial and Administrative', name: 'Registration materials', description: 'Attendance sheets, ID tags, lanyards, and check-in booth kits.', icon: 'clipboard-list', task: 'Prepare registration materials' },
+    { id: 'certificates-awards', group: 'Financial and Administrative', name: 'Certificates and awards', description: 'Speaker tokens, participant certificates, medals, and plaques.', icon: 'award', task: 'Prepare certificates and awards' }
   ];
 
   function blankDraft() {
@@ -211,7 +215,7 @@
     }
     var addTask = e.target.closest('[data-action="add-task"]');
     if (addTask) {
-      draft.tasks.push({ title: '', description: '', assigneeIds: [], deadline: draft.event.date || '', budgetText: '', priority: 'Medium', status: 'Pending', instructions: '' });
+      draft.tasks.push({ title: '', description: '', assigneeIds: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
       markModified(); renderStep(); return;
     }
     var remove = e.target.closest('[data-remove-row]');
@@ -245,20 +249,31 @@
   function addCatalogRequirement(item) {
     var requirementId = 'req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     draft.requirements.push({ id: requirementId, catalogId: item.id, name: item.name, description: item.description, costText: '', deadline: draft.event.date || '' });
-    draft.tasks.push({ requirementId: requirementId, title: item.task || item.name, description: item.description, assigneeIds: [], deadline: draft.event.date || '', budgetText: '', priority: 'Medium', status: 'Pending', instructions: '' });
+    draft.tasks.push({ requirementId: requirementId, title: item.task || item.name, description: item.description, assigneeIds: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
     markModified(); renderStep();
   }
 
   function updateBudgetSummary() {
     var total = store.parseCurrencyToCents(draft.event.budgetText);
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
-    var remaining = total - allocated;
     var el = stage.querySelector('#wizardBudgetSummary');
     if (!el) return;
-    el.innerHTML = '' +
-      '<div class="budget-summary__item"><span>Total budget</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(total)) + '</strong></div>' +
-      '<div class="budget-summary__item"><span>Allocated</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(allocated)) + '</strong></div>' +
-      '<div class="budget-summary__item' + (remaining < 0 ? ' is-over' : '') + '"><span>Remaining</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(remaining)) + '</strong></div>';
+    el.innerHTML = budgetSummaryMarkup(total, allocated);
+  }
+
+  function budgetSummaryMarkup(total, allocated) {
+    var remaining = total - allocated;
+    var percent = total ? Math.round((allocated / total) * 100) : 0;
+    var width = Math.max(0, Math.min(100, percent));
+    return '' +
+      '<div class="wizard-budget-live__heading"><strong>Live budget allocation</strong><span class="badge' + (remaining < 0 ? ' badge--warning' : '') + '">' + percent + '%</span></div>' +
+      '<div class="wizard-budget-live__numbers">' +
+        '<div><span>Total budget</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(total)) + '</strong></div>' +
+        '<div><span>Allocated</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(allocated)) + '</strong></div>' +
+        '<div><span>Remaining</span><strong class="tabular-nums' + (remaining < 0 ? ' is-over' : '') + '">' + ui.escapeHtml(store.formatCurrency(remaining)) + '</strong></div>' +
+      '</div>' +
+      '<div class="progress-track"><div class="progress-fill' + (remaining < 0 ? ' is-over' : '') + '" style="width:' + width + '%"></div></div>' +
+      (remaining < 0 ? '<p class="wizard-budget-live__warning" role="status">Task allocations exceed the event budget by ' + ui.escapeHtml(store.formatCurrency(-remaining)) + '.</p>' : '');
   }
 
   function showError(message) {
@@ -306,10 +321,7 @@
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
     return cards + '<section class="requirement-custom"><div><strong>Others</strong><p>Add a custom requirement for this event.</p></div><button type="button" class="btn btn--secondary btn--sm" data-action="add-custom-requirement">Add Custom</button></section>' +
       '<p class="meta-text">' + draft.requirements.length + ' requirements selected. Each selected item creates a task in the next step.</p>' +
-      '<div class="budget-summary" id="wizardBudgetSummary">' +
-        '<div class="budget-summary__item"><span>Total budget</span><strong>' + ui.escapeHtml(store.formatCurrency(total)) + '</strong></div>' +
-        '<div class="budget-summary__item"><span>Allocated</span><strong>' + ui.escapeHtml(store.formatCurrency(allocated)) + '</strong></div>' +
-        '<div class="budget-summary__item' + (allocated > total ? ' is-over' : '') + '"><span>Remaining</span><strong>' + ui.escapeHtml(store.formatCurrency(total - allocated)) + '</strong></div></div>';
+      '<section class="wizard-budget-live" id="wizardBudgetSummary" aria-label="Live budget allocation">' + budgetSummaryMarkup(total, allocated) + '</section>';
   }
 
   function stepThree() {
@@ -323,19 +335,18 @@
       return summary;
     }, { assigned: 0, unassigned: 0, members: [] });
     var list = draft.tasks.length ? draft.tasks.map(function (t, i) {
-      return '<article class="delegation-card"><header><div><h3>' + ui.escapeHtml(t.title) + '</h3><p>' + ui.escapeHtml((t.assigneeIds || []).length + ' member(s) assigned') + '</p></div><span class="badge">' + ui.escapeHtml(t.status) + '</span></header>' +
+      return '<article class="delegation-card"><header><div><h3>' + ui.escapeHtml(t.title) + '</h3><p>' + ui.escapeHtml((t.assigneeIds || []).length + ' member(s) assigned') + '</p></div></header>' +
         '<div class="delegation-members"><strong>Assign members</strong><div class="member-checklist">' + members.map(function (m) {
           var checked = (t.assigneeIds || []).indexOf(m.id) >= 0;
           return '<label><input type="checkbox" name="assigneeId" value="' + ui.escapeHtml(m.id) + '" data-wizard-collection="task" data-index="' + i + '"' + (checked ? ' checked' : '') + '><span>' + ui.escapeHtml(m.name) + '</span></label>';
         }).join('') + '</div></div>' +
         '<div class="delegation-fields"><label>Deadline<input type="date" name="deadline" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.deadline) + '"></label>' +
         '<label>Allocated budget (₱)<input inputmode="decimal" name="budgetText" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.budgetText) + '" placeholder="0"></label>' +
-        '<label>Priority<select name="priority" data-wizard-collection="task" data-index="' + i + '">' + optionList(store.getPriorities(), t.priority) + '</select></label>' +
-        '<label>Status<select name="status" data-wizard-collection="task" data-index="' + i + '">' + optionList(store.getTaskStatuses(), t.status) + '</select></label>' +
         '<label class="delegation-fields__wide">Additional instructions<textarea name="instructions" data-wizard-collection="task" data-index="' + i + '" placeholder="Optional details for assigned members">' + ui.escapeHtml(t.instructions) + '</textarea></label></div>' +
         '<button type="button" class="btn btn--ghost btn--sm" data-remove-row="task" data-index="' + i + '">Remove responsibility</button></article>';
     }).join('') : '<div class="builder-empty">No requirements selected. You can continue without tasks or add a task here.</div>';
-    return '<div class="delegation-summary"><div><span>Total budget</span><strong>' + ui.escapeHtml(store.formatCurrency(total)) + '</strong><span>Allocated</span><strong>' + ui.escapeHtml(store.formatCurrency(allocated)) + '</strong><span>Remaining</span><strong>' + ui.escapeHtml(store.formatCurrency(total - allocated)) + '</strong></div><div><span>Responsibilities</span><strong>' + draft.tasks.length + '</strong><span>Assigned</span><strong>' + assignment.assigned + '</strong><span>Unassigned</span><strong>' + assignment.unassigned + '</strong><span>Unique members</span><strong>' + assignment.members.length + '</strong></div></div>' +
+    return '<section class="wizard-budget-live" id="wizardBudgetSummary" aria-label="Live budget allocation">' + budgetSummaryMarkup(total, allocated) + '</section>' +
+      '<div class="delegation-summary"><div><span>Responsibilities</span><strong>' + draft.tasks.length + '</strong><span>Assigned</span><strong>' + assignment.assigned + '</strong><span>Unassigned</span><strong>' + assignment.unassigned + '</strong><span>Unique members</span><strong>' + assignment.members.length + '</strong></div></div>' +
       '<div class="delegation-list">' + list + '<button type="button" class="btn btn--secondary btn--sm" data-action="add-task">' + ui.icon('plus') + ' Add Responsibility</button></div>';
   }
 
@@ -358,8 +369,8 @@
           '<div><dt>Requirements</dt><dd>' + draft.requirements.length + '</dd></div>' +
           '<div><dt>Responsibilities</dt><dd>' + draft.tasks.length + '</dd></div>' +
           '<div><dt>Allocated</dt><dd>' + ui.escapeHtml(store.formatCurrency(allocated)) + '</dd></div>' +
-          '<div><dt>Remaining</dt><dd>' + ui.escapeHtml(store.formatCurrency(total - allocated)) + '</dd></div>' +
-        '</dl></section>' +
+          '<div><dt>Remaining</dt><dd' + (allocated > total ? ' class="is-over"' : '') + '>' + ui.escapeHtml(store.formatCurrency(total - allocated)) + '</dd></div>' +
+        '</dl>' + (allocated > total ? '<p class="wizard-budget-live__warning" role="status">Task allocations exceed the event budget by ' + ui.escapeHtml(store.formatCurrency(allocated - total)) + '.</p>' : '') + '</section>' +
         '<section class="review-block review-block--full"><h3>Requirements</h3>' +
           (draft.requirements.length ? '<ul class="review-list">' + draft.requirements.map(function (r) {
             return '<li><span>' + ui.escapeHtml(r.name || 'Untitled requirement') + '</span><span>' + ui.escapeHtml(r.description || '') + '</span></li>';
@@ -368,7 +379,7 @@
         '<section class="review-block review-block--full"><h3>Assigned tasks</h3>' +
           (draft.tasks.length ? '<ul class="review-list">' + draft.tasks.map(function (t) {
             var assignees = (t.assigneeIds || []).map(function (id) { var m = store.getMember(id); return m ? m.name : ''; }).filter(Boolean);
-            return '<li><span>' + ui.escapeHtml(t.title || 'Untitled task') + '<small>' + ui.escapeHtml(t.instructions || '') + '</small></span><span>' + ui.escapeHtml(assignees.length ? assignees.join(', ') : 'Unassigned') + '<br>' + ui.escapeHtml(t.deadline || '') + ' · ' + ui.escapeHtml(t.priority) + ' · ' + ui.escapeHtml(t.status) + ' · ' + ui.escapeHtml(store.formatCurrency(store.parseCurrencyToCents(t.budgetText))) + '</span></li>';
+            return '<li><span>' + ui.escapeHtml(t.title || 'Untitled task') + '<small>' + ui.escapeHtml(t.instructions || '') + '</small></span><span>' + ui.escapeHtml(assignees.length ? assignees.join(', ') : 'Unassigned') + '<br>' + ui.escapeHtml(t.deadline || '') + ' · ' + ui.escapeHtml(store.formatCurrency(store.parseCurrencyToCents(t.budgetText))) + '</span></li>';
           }).join('') + '</ul>' : '<p class="muted">No tasks added.</p>') +
         '</section>' +
       '</div>';
@@ -429,11 +440,6 @@
       if (e.endTime && e.endTime < e.startTime) { showError('End time must be after start time.'); return false; }
       if (store.parseCurrencyToCents(e.budgetText) <= 0) { showError('Enter a total budget greater than zero.'); return false; }
     }
-    var budget = store.parseCurrencyToCents(draft.event.budgetText);
-    var allocated = draft.tasks.reduce(function (s, task) { return s + store.parseCurrencyToCents(task.budgetText); }, 0);
-    if (step === 2 || step === 3 || step === 4) {
-      if (allocated > budget) { showError('Task budgets exceed the total budget by ' + store.formatCurrency(allocated - budget) + '.'); return false; }
-    }
     showError('');
     return true;
   }
@@ -482,8 +488,7 @@
       return {
         title: String(t.title).trim(), description: String(t.description || '').trim(),
         assigneeIds: assigneeIds, assigneeId: assigneeIds[0] || '', dueDate: t.deadline || e.date,
-        budgetCents: store.parseCurrencyToCents(t.budgetText), instructions: String(t.instructions || '').trim(),
-        priority: t.priority || 'Medium', status: t.status || 'Pending'
+        budgetCents: store.parseCurrencyToCents(t.budgetText), instructions: String(t.instructions || '').trim()
       };
     });
     var requirements = draft.requirements.filter(function (r) { return String(r.name).trim(); }).map(function (r) {

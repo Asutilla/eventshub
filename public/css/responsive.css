@@ -42,7 +42,6 @@
   .nav-pill { min-width: 0; width: 100%; justify-content: space-between; }
   .nav-link { flex: 1; justify-content: center; padding: 9px 12px; font-size: 0.8rem; }
   .search-trigger { width: 36px; padding: 0; justify-content: center; }
-  .avatar-btn { display: none; }
   .main-content { padding: 120px 16px 72px; }
   .feature-grid, .problem-grid, .mission-grid, .panel-grid, .panel-grid--three, .team-grid { grid-template-columns: 1fr; }
   .events-grid { grid-template-columns: 1fr; }
@@ -70,6 +69,7 @@
   .hero-float--one { left: -4px; font-size: 0.66rem; }
   .hero-float--three { left: 0; font-size: 0.66rem; }
   .stat-strip { gap: 8px; }
+  .task-budget-summary { grid-template-columns: 1fr; gap: 10px; }
   .stat-card { padding: 14px; }
   .calendar-day { min-height: 62px; }
   .calendar-day__num { font-size: 0.7rem; }
