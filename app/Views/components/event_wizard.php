@@ -34,6 +34,18 @@
       <p class="wizard-error" id="wizardError" role="alert" hidden></p>
     </div>
 
+    <dialog class="custom-requirement-dialog" id="customRequirementDialog" aria-labelledby="customRequirementTitle">
+      <form method="dialog" id="customRequirementForm">
+        <h3 id="customRequirementTitle">Add a custom requirement</h3>
+        <label for="customRequirementName">Requirement name</label>
+        <input id="customRequirementName" name="customRequirementName" required maxlength="80" autocomplete="off">
+        <div class="wizard-discard__actions">
+          <button type="button" class="btn btn--secondary btn--sm" id="cancelCustomRequirementBtn">Cancel</button>
+          <button type="submit" class="btn btn--primary btn--sm">Add Requirement</button>
+        </div>
+      </form>
+    </dialog>
+
     <footer class="wizard-footer">
       <span class="meta-text" id="wizardFooterMeta">Step 1 of 4</span>
       <div class="wizard-footer__actions">

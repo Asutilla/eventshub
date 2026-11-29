@@ -30,8 +30,8 @@
     if (kind === 'delegation') {
       return pendingHigh.length
         ? 'High-priority tasks still open: <ul>' + pendingHigh.slice(0, 5).map(function (t) {
-            var m = store.getMember(t.assigneeId);
-            return '<li>' + ui.escapeHtml(t.title) + ' — ' + ui.escapeHtml(m ? m.name : 'unassigned') + '</li>';
+            var names = store.getTaskAssigneeIds(t).map(function (id) { var m = store.getMember(id); return m ? m.name : ''; }).filter(Boolean);
+            return '<li>' + ui.escapeHtml(t.title) + ' — ' + ui.escapeHtml(names.length ? names.join(', ') : 'unassigned') + '</li>';
           }).join('') + '</ul>'
         : 'No high-priority tasks are open. Current assignments look balanced.';
     }

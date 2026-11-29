@@ -1,7 +1,7 @@
 <header class="topbar" id="topbar">
   <div class="topbar__inner">
 
-    <a class="brand" href="#home" data-nav-brand aria-label="Event Planner — go to Home">
+    <a class="brand" href="#home" data-nav-brand aria-label="EventsHub — go to Home">
       <span class="brand__mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="3" y="6" width="26" height="23" rx="6" stroke="currentColor" stroke-width="1.8"/>
@@ -11,7 +11,7 @@
         </svg>
       </span>
       <span class="brand__text">
-        <span class="brand__name">Event Planner</span>
+        <span class="brand__name">EventsHub</span>
         <span class="brand__subtitle">AI-powered workspace</span>
       </span>
     </a>

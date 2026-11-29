@@ -121,6 +121,25 @@
     getTask: function (id) {
       return state.tasks.find(function (t) { return t.id === id; }) || null;
     },
+    getTaskAssigneeIds: function (task) {
+      if (!task) return [];
+      if (isArray(task.assigneeIds)) return task.assigneeIds.filter(function (id) { return typeof id === 'string' && id; });
+      return task.assigneeId ? [task.assigneeId] : [];
+    },
+    getAssignmentSummary: function (eventId) {
+      var tasks = store.getTasksForEvent(eventId);
+      var assignedTasks = tasks.filter(function (task) { return store.getTaskAssigneeIds(task).length > 0; });
+      var members = [];
+      assignedTasks.forEach(function (task) {
+        store.getTaskAssigneeIds(task).forEach(function (id) { if (members.indexOf(id) < 0) members.push(id); });
+      });
+      return {
+        responsibilities: tasks.length,
+        assigned: assignedTasks.length,
+        unassigned: tasks.length - assignedTasks.length,
+        uniqueMembers: members.length
+      };
+    },
 
     getRequirementsForEvent: function (eventId) {
       return state.requirements.filter(function (r) { return r.eventId === eventId; });
@@ -143,7 +162,11 @@
       var record = Object.assign({}, event, { id: event.id || uid('evt'), createdAt: new Date().toISOString() });
       state.events.push(record);
       (tasks || []).forEach(function (task) {
-        state.tasks.push(Object.assign({}, task, { id: task.id || uid('task'), eventId: record.id }));
+        var savedTask = Object.assign({}, task, { id: task.id || uid('task'), eventId: record.id });
+        if (!isArray(savedTask.assigneeIds)) savedTask.assigneeIds = savedTask.assigneeId ? [savedTask.assigneeId] : [];
+        if (savedTask.budgetCents == null) savedTask.budgetCents = 0;
+        if (savedTask.instructions == null) savedTask.instructions = '';
+        state.tasks.push(savedTask);
       });
       (requirements || []).forEach(function (req) {
         state.requirements.push(Object.assign({}, req, { id: req.id || uid('req'), eventId: record.id }));
@@ -162,6 +185,9 @@
 
     addTask: function (task) {
       var record = Object.assign({}, task, { id: task.id || uid('task') });
+      if (!isArray(record.assigneeIds)) record.assigneeIds = record.assigneeId ? [record.assigneeId] : [];
+      if (record.budgetCents == null) record.budgetCents = 0;
+      if (record.instructions == null) record.instructions = '';
       if (!record.eventId || !record.title) return null;
       state.tasks.push(record);
       commit();
@@ -171,6 +197,7 @@
       var task = store.getTask(id);
       if (!task) return null;
       Object.assign(task, patch || {});
+      if (!isArray(task.assigneeIds)) task.assigneeIds = task.assigneeId ? [task.assigneeId] : [];
       commit();
       return task;
     },

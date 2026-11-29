@@ -23,13 +23,18 @@
     return m ? m.name : 'Unassigned';
   }
 
+  function memberNames(task) {
+    var ids = store.getTaskAssigneeIds(task);
+    return ids.length ? ids.map(memberName).join(', ') : 'Unassigned';
+  }
+
   function filtered(event) {
     var q = filters.query.trim().toLowerCase();
     return store.getTasksForEvent(event.id).filter(function (t) {
       if (filters.status !== 'all' && t.status !== filters.status) return false;
       if (filters.priority !== 'all' && t.priority !== filters.priority) return false;
       if (!q) return true;
-      return [t.title, t.description, memberName(t.assigneeId), t.dueDate]
+      return [t.title, t.description, memberNames(t), t.dueDate]
         .some(function (v) { return String(v || '').toLowerCase().indexOf(q) >= 0; });
     });
   }
@@ -58,9 +63,9 @@
         '<div class="form-grid">' +
           '<div class="field field--full"><label for="taskTitle">Task title</label><input id="taskTitle" name="title" required value="' + ui.escapeHtml(task ? task.title : '') + '" placeholder="e.g. Confirm venue booking"></div>' +
           '<div class="field field--full"><label for="taskDesc">Description</label><textarea id="taskDesc" name="description" placeholder="What needs to be done?">' + ui.escapeHtml(task ? task.description : '') + '</textarea></div>' +
-          '<div class="field"><label for="taskAssignee">Assigned member</label><select id="taskAssignee" name="assigneeId">' +
-            members.map(function (m) { return '<option value="' + ui.escapeHtml(m.id) + '"' + (task && task.assigneeId === m.id ? ' selected' : '') + '>' + ui.escapeHtml(m.name) + '</option>'; }).join('') +
-          '</select></div>' +
+          '<div class="field field--full"><span class="field-label">Assigned members</span><div class="member-checklist">' +
+            members.map(function (m) { return '<label><input type="checkbox" name="assigneeIds" value="' + ui.escapeHtml(m.id) + '"' + (task && store.getTaskAssigneeIds(task).indexOf(m.id) >= 0 ? ' checked' : '') + '><span>' + ui.escapeHtml(m.name) + '</span></label>'; }).join('') +
+          '</div></div>' +
           '<div class="field"><label for="taskDue">Deadline</label><input type="date" id="taskDue" name="dueDate" value="' + ui.escapeHtml(task ? task.dueDate : event.date) + '"></div>' +
           '<div class="field"><label for="taskPriority">Priority</label><select id="taskPriority" name="priority">' +
             priorities.map(function (p) { return '<option value="' + ui.escapeHtml(p) + '"' + (task && task.priority === p ? ' selected' : '') + '>' + ui.escapeHtml(p) + '</option>'; }).join('') +
@@ -84,7 +89,7 @@
           '<h3 class="task-card__title">' + ui.escapeHtml(task.title) + '</h3>' +
           '<p class="task-card__desc">' + ui.escapeHtml(task.description || 'No description provided.') + '</p>' +
           '<div class="task-card__meta">' +
-            '<span>' + ui.icon('user') + ui.escapeHtml(memberName(task.assigneeId)) + '</span>' +
+            '<span>' + ui.icon('user') + ui.escapeHtml(memberNames(task)) + '</span>' +
             '<span>' + ui.icon('calendar-days') + ui.escapeHtml(ui.formatShortDate(task.dueDate)) + '</span>' +
             '<span class="badge ' + priorityClass + '">' + ui.escapeHtml(task.priority || 'Medium') + '</span>' +
             '<span class="badge' + (done ? ' badge--success' : '') + '">' + ui.escapeHtml(task.status || 'Pending') + '</span>' +
@@ -167,11 +172,13 @@
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();
       var data = new FormData(form);
+      var assigneeIds = data.getAll('assigneeIds').map(String);
       var payload = {
         eventId: event.id,
         title: String(data.get('title') || '').trim(),
         description: String(data.get('description') || '').trim(),
-        assigneeId: String(data.get('assigneeId') || ''),
+        assigneeId: assigneeIds[0] || '',
+        assigneeIds: assigneeIds,
         dueDate: String(data.get('dueDate') || ''),
         priority: String(data.get('priority') || 'Medium'),
         status: String(data.get('status') || 'Pending')

@@ -21,17 +21,17 @@ class Site extends BaseController
 
     public function home(): string
     {
-        return $this->render('pages/home', 'Event Planner — AI-powered workspace', 'home');
+        return $this->render('pages/home', 'EventsHub — AI-powered workspace', 'home');
     }
 
     public function events(): string
     {
-        return $this->render('pages/events', 'Events — Event Planner', 'events');
+        return $this->render('pages/events', 'Events — EventsHub', 'events');
     }
 
     public function event($eventId = null, $tab = 'details'): string
     {
-        return $this->render('pages/event', 'Event Workspace — Event Planner', 'events', [
+        return $this->render('pages/event', 'Event Workspace — EventsHub', 'events', [
             'eventId' => is_string($eventId) ? $eventId : '',
             'tab'     => is_string($tab) && in_array($tab, ['details', 'planner', 'tasks', 'reports'], true) ? $tab : 'details',
         ]);
@@ -39,17 +39,17 @@ class Site extends BaseController
 
     public function calendar(): string
     {
-        return $this->render('pages/calendar', 'Calendar — Event Planner', 'calendar');
+        return $this->render('pages/calendar', 'Calendar — EventsHub', 'calendar');
     }
 
     public function about(): string
     {
-        return $this->render('pages/about', 'About Us — Event Planner', 'about-us');
+        return $this->render('pages/about', 'About Us — EventsHub', 'about-us');
     }
 
     public function notFound(): string
     {
         service('response')->setStatusCode(404);
-        return $this->render('pages/not_found', 'Page Not Found — Event Planner', '');
+        return $this->render('pages/not_found', 'Page Not Found — EventsHub', '');
     }
 }

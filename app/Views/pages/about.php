@@ -16,14 +16,14 @@ $audience = [
 <section class="about-hero anim-item">
   <span class="eyebrow">About us</span>
   <h1>Making school event planning simpler.</h1>
-  <p>Event Planner is designed to help student officers and school organizations organize events, coordinate responsibilities, and manage activities through a centralized workspace.</p>
+  <p>EventsHub is designed to help student officers and school organizations organize events, coordinate responsibilities, and manage activities through a centralized workspace.</p>
   <button type="button" class="btn btn--primary" data-route="events" style="margin-top:14px;"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></button>
 </section>
 
 <section class="section-block" aria-labelledby="whyTitle">
   <div class="section-head-block anim-item">
     <div>
-      <span class="eyebrow">Why we created Event Planner</span>
+      <span class="eyebrow">Why we created EventsHub</span>
       <h2 class="section-heading" id="whyTitle">Planning should feel organized, not overwhelming.</h2>
     </div>
   </div>

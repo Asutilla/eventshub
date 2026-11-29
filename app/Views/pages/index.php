@@ -9,5 +9,5 @@
   <p>Preparing your workspace…</p>
 </div>
 <noscript>
-  <div class="noscript-note">Event Planner needs JavaScript enabled to run this frontend demonstration.</div>
+  <div class="noscript-note">EventsHub needs JavaScript enabled to run this frontend demonstration.</div>
 </noscript>

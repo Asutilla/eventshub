@@ -9,7 +9,7 @@
         </svg>
       </span>
       <div>
-        <strong class="app-footer__name">Event Planner</strong>
+        <strong class="app-footer__name">EventsHub</strong>
         <p class="app-footer__desc">A simple workspace for planning events, delegating responsibilities and keeping every schedule on track.</p>
       </div>
     </div>
@@ -22,7 +22,7 @@
     </nav>
   </div>
   <div class="app-footer__bottom">
-    <span>© <?= date('Y') ?> Event Planner. All rights reserved.</span>
+    <span>© <?= date('Y') ?> EventsHub. All rights reserved.</span>
     <span class="app-footer__note">Frontend demonstration · data stored locally in this browser</span>
   </div>
 </footer>

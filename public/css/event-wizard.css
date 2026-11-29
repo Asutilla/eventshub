@@ -55,6 +55,46 @@
 .builder-row input, .builder-row select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.76rem; }
 .builder-row--task { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.7fr) auto; }
 .builder-empty { padding: 24px; text-align: center; color: var(--text-muted); font-size: 0.8rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.requirement-group { margin-bottom: 22px; }
+.requirement-group__title { margin: 0 0 10px; color: var(--text-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.requirement-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.requirement-card { position: relative; display: grid; justify-items: start; gap: 8px; min-height: 142px; padding: 14px; text-align: left; color: var(--text); background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast); }
+.requirement-card:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+.requirement-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.requirement-card.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-muted)); }
+.requirement-card__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--surface); color: var(--text); }
+.requirement-card__check { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: .8rem; }
+.requirement-card.is-selected .requirement-card__check { color: white; background: var(--accent); border-color: var(--accent); }
+.requirement-card strong { font-size: .82rem; }
+.requirement-card > span:last-child { color: var(--text-muted); font-size: .7rem; line-height: 1.45; }
+.requirement-custom { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 18px 0 10px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.requirement-custom p { margin: 4px 0 0; color: var(--text-muted); font-size: .76rem; }
+.delegation-summary { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-bottom: 18px; }
+.delegation-summary > div { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 16px; align-content: start; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.delegation-summary span { color: var(--text-muted); font-size: .7rem; }
+.delegation-summary strong { font-size: .92rem; }
+.delegation-list { display: grid; gap: 12px; }
+.delegation-card { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
+.delegation-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.delegation-card h3 { margin: 0; font-size: .96rem; }
+.delegation-card header p { margin: 4px 0 0; color: var(--text-muted); font-size: .76rem; }
+.delegation-members { padding: 14px 0; }
+.delegation-members > strong { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: .72rem; }
+.member-checklist { display: flex; flex-wrap: wrap; gap: 8px; }
+.member-checklist label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: .76rem; cursor: pointer; }
+.member-checklist input { accent-color: var(--accent); }
+.delegation-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.delegation-fields label { display: grid; gap: 6px; color: var(--text-muted); font-size: .72rem; font-weight: 700; }
+.delegation-fields input, .delegation-fields select, .delegation-fields textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.delegation-fields textarea { min-height: 64px; resize: vertical; }
+.delegation-fields__wide { grid-column: 1 / -1; }
+.delegation-card > button { margin-top: 12px; }
+.custom-requirement-dialog { width: min(420px, calc(100% - 24px)); padding: 22px; color: var(--text); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.custom-requirement-dialog::backdrop { background: rgba(10, 12, 11, .55); backdrop-filter: blur(3px); }
+.custom-requirement-dialog form { display: grid; gap: 12px; }
+.custom-requirement-dialog h3 { margin: 0; }
+.custom-requirement-dialog label { color: var(--text-muted); font-size: .76rem; font-weight: 700; }
+.custom-requirement-dialog input { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .budget-summary { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; padding: 14px 18px; border-radius: var(--radius-sm); background: var(--surface-muted); }
 .budget-summary__item { display: grid; gap: 2px; }
 .budget-summary__item span { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
@@ -86,4 +126,13 @@
   .form-grid, .review-grid { grid-template-columns: 1fr; }
   .builder-row, .builder-row--task { grid-template-columns: 1fr 1fr; }
   .builder-row button, .builder-row--task button { grid-column: 1 / -1; }
+  .requirement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .delegation-summary { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .requirement-grid, .delegation-fields { grid-template-columns: 1fr; }
+  .delegation-fields__wide { grid-column: auto; }
+  .delegation-summary > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .requirement-custom { align-items: flex-start; flex-direction: column; }
 }
