@@ -10,7 +10,7 @@ $tabs = [
 <section class="workspace-head card anim-item" aria-labelledby="workspaceTitle">
   <div class="workspace-head__top">
     <div>
-      <a href="#events" data-route="events" class="meta-text" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="arrow-left" aria-hidden="true"></i> Back to Events</a>
+      <a href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>" class="meta-text" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="arrow-left" aria-hidden="true"></i> Back to Events</a>
       <h1 id="workspaceTitle">Event</h1>
       <div class="workspace-head__meta" id="workspaceMeta"></div>
     </div>

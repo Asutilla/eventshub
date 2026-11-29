@@ -59,6 +59,7 @@
     var relative = global.location.pathname || '';
     if (prefix && relative.indexOf(prefix) === 0) relative = relative.slice(prefix.length);
     var parts = relative.split('/').filter(Boolean);
+    if (parts[0] === 'index.php') parts.shift();
     if (!parts.length) return { page: 'home' };
     if (parts[0] === 'events' && parts.length >= 2) {
       var tab = parts.length >= 3 && TABS.indexOf(parts[2].toLowerCase()) >= 0 ? parts[2].toLowerCase() : 'details';
@@ -78,6 +79,7 @@
   }
 
   function urlFor(route) {
+    if (route.page === 'events' && !route.eventId) return global.EP.eventsUrl;
     var path = '';
     if (route.page === 'events') {
       path = (route.eventId && route.tab)
@@ -118,6 +120,11 @@
     var route = typeof target === 'string' ? parse(target) : target;
     if (!route || MAIN.indexOf(route.page) < 0) route = { page: 'home', invalid: true };
     var desiredUrl = urlFor(route);
+    if (document.body.hasAttribute('data-events-list') || (route.page === 'events' && !route.eventId)) {
+      if (opts.updateHash === false) global.location.replace(desiredUrl);
+      else global.location.assign(desiredUrl);
+      return;
+    }
 
     var desiredAbsolute = absolute(desiredUrl);
     if (route.legacy || route.invalid) {
@@ -153,9 +160,30 @@
   function init(onRender) {
     renderCallback = onRender;
 
+    if (document.body.hasAttribute('data-events-list')) {
+      current = { page: 'events' };
+      setActive(current);
+      global.EP.ui.hydrateIcons();
+      // Old bookmarks can carry a client-side destination after /events.
+      function followLegacyHash() {
+        if (!global.location.hash) return;
+        var route = parse(global.location.hash);
+        if (route.invalid) return;
+        if (route.page === 'events' && !route.eventId) {
+          global.history.replaceState(null, '', global.location.pathname + global.location.search);
+        } else {
+          global.location.replace(urlFor(route));
+        }
+      }
+      followLegacyHash();
+      global.addEventListener('hashchange', followLegacyHash);
+      return;
+    }
+
     document.addEventListener('click', function (event) {
       var link = event.target.closest('[data-route]');
       if (link && link.tagName === 'A') {
+        if (link.getAttribute('data-route') === 'events') return;
         event.preventDefault();
         go(link.getAttribute('data-route'));
         return;
@@ -198,6 +226,10 @@
     }
 
     var initial = global.location.hash ? parse(global.location.hash) : parsePath();
+    if (initial.page === 'events' && !initial.eventId) {
+      global.location.replace(urlFor(initial));
+      return;
+    }
     // An unknown server path already rendered the CodeIgniter 404 view.
     // Leave it visible instead of silently replacing it with Home.
     if (initial.invalid && !global.location.hash) {

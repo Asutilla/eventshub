@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\UserModel;
 use App\Models\EventWorkspace;
 use App\Models\EventDiscovery;
+use App\Models\EventListing;
 
 /**
  * Serve the initial workspace for direct visits and client-side navigation.
@@ -16,7 +17,7 @@ class Site extends BaseController
         $this->response->noCache();
         return view('layouts/main', array_merge([
             'currentUser' => (new UserModel())->sessionProfile(),
-            'workspace'   => (new EventWorkspace())->forUser((int) session()->get('accountId')),
+            'workspace'   => $extra['workspace'] ?? (new EventWorkspace())->forUser((int) session()->get('accountId')),
             'title'       => $title,
             'activePage'  => $activePage,
             'contentView' => $view,
@@ -32,7 +33,11 @@ class Site extends BaseController
 
     public function events(): string
     {
-        return $this->render('pages/events', 'Events — EventsHub', 'events');
+        $workspace = (new EventWorkspace())->forUser((int) session()->get('accountId'));
+        return $this->render('pages/events', 'Events — EventsHub', 'events', [
+            'workspace' => $workspace,
+            'listing'   => (new EventListing())->page($workspace, $this->request->getGet()),
+        ]);
     }
 
     public function event($eventId = null, $tab = 'details'): string

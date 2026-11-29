@@ -1,7 +1,7 @@
 <header class="topbar" id="topbar">
   <div class="topbar__inner">
 
-    <a class="brand" href="#home" data-nav-brand aria-label="EventsHub — go to Home">
+    <a class="brand" href="<?= esc(parse_url(site_url(), PHP_URL_PATH) ?: '/', 'attr') ?>" data-nav-brand aria-label="EventsHub — go to Home">
       <span class="brand__mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="3" y="6" width="26" height="23" rx="6" stroke="currentColor" stroke-width="1.8"/>
@@ -19,10 +19,9 @@
     <nav class="nav-pill-wrap" aria-label="Main navigation">
       <div class="nav-pill" id="navPillBar" role="tablist" aria-label="Website sections">
         <span class="nav-pill__indicator" id="navPillIndicator" aria-hidden="true"></span>
-        <a href="#home" class="nav-link is-active" data-route="home" role="tab" aria-selected="true">Home</a>
-        <a href="#events" class="nav-link" data-route="events" role="tab" aria-selected="false">Events</a>
-        <a href="#calendar" class="nav-link" data-route="calendar" role="tab" aria-selected="false">Calendar</a>
-        <a href="#about-us" class="nav-link" data-route="about-us" role="tab" aria-selected="false">About Us</a>
+        <?php foreach (['home' => 'Home', 'events' => 'Events', 'calendar' => 'Calendar', 'about-us' => 'About Us'] as $route => $label): ?>
+          <a href="<?= esc(parse_url(site_url($route), PHP_URL_PATH), 'attr') ?>" class="nav-link<?= $activePage === $route ? ' is-active' : '' ?>" data-route="<?= $route ?>" role="tab" aria-selected="<?= $activePage === $route ? 'true' : 'false' ?>"><?= $label ?></a>
+        <?php endforeach; ?>
       </div>
     </nav>
 

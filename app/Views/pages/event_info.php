@@ -7,7 +7,7 @@ if ($publicEvent['endTime'] !== '') {
 }
 ?>
 <section class="card" aria-labelledby="eventInfoTitle">
-  <a href="<?= esc(parse_url(base_url('events'), PHP_URL_PATH), 'attr') ?>" data-route="events">Back to Events</a>
+  <a href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>">Back to Events</a>
   <div style="margin-top: 16px;">
     <span class="eyebrow"><?= esc($publicEvent['category']) ?></span>
     <h1 id="eventInfoTitle"><?= esc($publicEvent['title']) ?></h1>

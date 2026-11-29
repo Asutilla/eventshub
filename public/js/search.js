@@ -104,8 +104,7 @@
     else if (item.kind === 'event') EP.navigation.go({ page: 'events', eventId: item.eventId, tab: 'details' });
     else if (item.kind === 'task') EP.navigation.go({ page: 'events', eventId: item.eventId, tab: 'tasks' });
     else if (item.kind === 'venue') {
-      EP.navigation.go('events');
-      if (EP.pages.events && EP.pages.events.setQuery) EP.pages.events.setQuery(item.venue);
+      global.location.assign(EP.eventsUrl + '?q=' + encodeURIComponent(item.venue));
     }
   }
 

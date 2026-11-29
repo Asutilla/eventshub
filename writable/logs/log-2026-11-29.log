@@ -14,3 +14,23 @@ in SYSTEMPATH\CodeIgniter.php on line 942.
  3 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
  4 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
  5 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-29 17:22:23 --> ErrorException: Undefined variable $listing
+[Method: GET, Route: events/4/info]
+in APPPATH\Views\pages\events.php on line 16.
+ 1 APPPATH\Views\pages\events.php(16): CodeIgniter\Debug\Exceptions->errorHandler(2, 'Undefined variable $listing', 'C:\\laragon\\www\\eventshub\\app\\Views\\pages\\events.php', 16)
+ 2 SYSTEMPATH\View\View.php(238): include('C:\\laragon\\www\\eventshub\\app\\Views\\pages\\events.php')
+ 3 SYSTEMPATH\View\View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 4 SYSTEMPATH\Common.php(1268): CodeIgniter\View\View->render('pages/events', [], true)
+ 5 APPPATH\Views\layouts\main.php(67): view('pages/events')
+ 6 SYSTEMPATH\View\View.php(238): include('C:\\laragon\\www\\eventshub\\app\\Views\\layouts\\main.php')
+ 7 SYSTEMPATH\View\View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 8 SYSTEMPATH\Common.php(1268): CodeIgniter\View\View->render('layouts/main', [], true)
+ 9 APPPATH\Controllers\Site.php(18): view('layouts/main', [...])
+10 APPPATH\Controllers\Site.php(64): App\Controllers\Site->render('pages/event_info', 'DabiSaSugbo — EventsHub', 'events', [...])
+11 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->eventInfo('4')
+12 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+13 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+14 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+15 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+16 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+17 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')

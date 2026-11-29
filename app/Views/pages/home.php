@@ -17,7 +17,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <h1 class="hero__title" id="heroTitle">Great events begin with a <em>better plan.</em></h1>
     <p class="hero__lead">Plan school events, organize your team, delegate responsibilities, and manage schedules in one workspace.</p>
     <div class="hero__actions">
-      <button type="button" class="btn btn--primary" data-route="events"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></button>
+      <a class="btn btn--primary" href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></a>
     </div>
     <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Sign in to see the events you organize or collaborate on.</span></p>
   </div>
@@ -72,5 +72,5 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <span class="eyebrow">Get started</span>
   <h2 id="ctaTitle">Plan together. Achieve more.</h2>
   <p>Bring your organization together and turn your next event into a successful experience.</p>
-  <button type="button" class="btn btn--primary" data-route="events"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Start Planning</span></button>
+  <a class="btn btn--primary" href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Start Planning</span></a>
 </section>

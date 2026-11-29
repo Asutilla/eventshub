@@ -17,7 +17,7 @@ $audience = [
   <span class="eyebrow">About us</span>
   <h1>Making school event planning simpler.</h1>
   <p>EventsHub is designed to help student officers and school organizations organize events, coordinate responsibilities, and manage activities through a centralized workspace.</p>
-  <button type="button" class="btn btn--primary" data-route="events" style="margin-top:14px;"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></button>
+  <a class="btn btn--primary" href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>" style="margin-top:14px;"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></a>
 </section>
 
 <section class="section-block" aria-labelledby="whyTitle">
@@ -97,5 +97,5 @@ $audience = [
   <span class="eyebrow">Next step</span>
   <h2 id="aboutCtaTitle">See what is planned.</h2>
   <p>Browse the demonstration schedule and open an event to explore its workspace.</p>
-  <button type="button" class="btn btn--primary" data-route="events">View Events <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+  <a class="btn btn--primary" href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>">View Events <i data-lucide="arrow-right" aria-hidden="true"></i></a>
 </section>

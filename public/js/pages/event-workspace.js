@@ -80,7 +80,7 @@
     return '<div class="empty-state" style="min-height:420px;">' + ui.icon('calendar-x') +
       '<strong>Event not found</strong>' +
       '<p>The event "' + ui.escapeHtml(id || '') + '" is not available to this account.</p>' +
-      '<a class="btn btn--primary btn--sm" href="#events" data-route="events">Back to Events</a>' +
+      '<a class="btn btn--primary btn--sm" href="' + ui.escapeHtml(EP.eventsUrl) + '">Back to Events</a>' +
       '</div>';
   }
 

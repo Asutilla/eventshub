@@ -1,3 +1,4 @@
+<?php $isEventsList = $contentView === 'pages/events'; ?>
 <!doctype html>
 <html lang="en" data-theme="light" data-surface="hybrid" data-glass="medium">
 <head>
@@ -23,6 +24,7 @@
         // reached through a different host alias (localhost vs 127.0.0.1).
         var basePath = <?= json_encode(rtrim(parse_url(base_url(), PHP_URL_PATH) ?: '/', '/') . '/') ?>;
         window.EP.baseUrl = basePath;
+        window.EP.eventsUrl = <?= json_encode(parse_url(site_url('events'), PHP_URL_PATH)) ?>;
         window.EP.workspaceUrl = <?= json_encode(parse_url(site_url('workspace'), PHP_URL_PATH)) ?>;
         window.EP.workspace = <?= json_encode($workspace, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         window.EP.accountConfig = <?= json_encode([
@@ -41,7 +43,7 @@
     <link rel="stylesheet" href="<?= base_url('css/event-wizard.css') ?>">
     <link rel="stylesheet" href="<?= base_url('css/responsive.css') ?>">
 </head>
-<body>
+<body<?= $isEventsList ? ' data-events-list' : '' ?>>
     <a class="skip-link" href="#mainContent">Skip to content</a>
 
     <?= view('components/navbar') ?>
@@ -63,15 +65,17 @@
     <?php
     // Server-rendered page markup. The client clones the matching template on
     // hash navigation so no page content is duplicated in JavaScript.
-    foreach (['home', 'events', 'event', 'calendar', 'about', 'account'] as $pageView) : ?>
+    foreach ($isEventsList ? [] : ['home', 'event', 'calendar', 'about', 'account'] as $pageView) : ?>
         <template id="view-<?= esc($pageView, 'attr') ?>"><?= view('pages/' . $pageView) ?></template>
     <?php endforeach; ?>
 
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Flip.min.js"></script>
     <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <?php if (! $isEventsList): ?>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script defer src="https://unpkg.com/@zxing/browser@latest"></script>
+    <?php endif; ?>
 
     <script defer src="<?= base_url('js/workspace-options.js') ?>"></script>
     <script defer src="<?= base_url('js/account-store.js') ?>"></script>
@@ -81,17 +85,18 @@
     <script defer src="<?= base_url('js/animations.js') ?>"></script>
     <script defer src="<?= base_url('js/ui.js') ?>"></script>
     <script defer src="<?= base_url('js/navigation.js') ?>"></script>
+    <?php if (! $isEventsList): ?>
     <script defer src="<?= base_url('js/components/schedule.js') ?>"></script>
     <script defer src="<?= base_url('js/components/planner.js') ?>"></script>
     <script defer src="<?= base_url('js/components/tasks.js') ?>"></script>
     <script defer src="<?= base_url('js/components/reports.js') ?>"></script>
     <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/home.js') ?>"></script>
-    <script defer src="<?= base_url('js/pages/events.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/event-workspace.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/calendar.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/about.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/account.js') ?>"></script>
+    <?php endif; ?>
     <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>

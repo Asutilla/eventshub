@@ -11,10 +11,6 @@
 
   function destroyActive() {
     if (!currentPage) return;
-    if (currentPage === 'events' && EP.pages.events) {
-      EP.pages.events.destroy();
-      EP.pages.events.reset();
-    }
     if (currentPage === 'calendar' && EP.pages.calendar) EP.pages.calendar.destroy();
     if (currentPage === 'workspace' && EP.pages.eventWorkspace) EP.pages.eventWorkspace.destroy();
     currentPage = null;
@@ -46,9 +42,6 @@
     if (isWorkspace) {
       currentPage = 'workspace';
       EP.pages.eventWorkspace.init(container, route);
-    } else if (route.page === 'events') {
-      currentPage = 'events';
-      EP.pages.events.init(container);
     } else if (route.page === 'calendar') {
       currentPage = 'calendar';
       EP.pages.calendar.init(container);
@@ -142,7 +135,7 @@
   }
 
   function boot() {
-    if (!EP.pages || !EP.navigation || !EP.store) return;
+    if (!EP.navigation || !EP.store) return;
     bindGlobalEvents();
     EP.navigation.init(renderRoute);
   }
