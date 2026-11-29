@@ -1,0 +1,31 @@
+/* ============================================================
+   Reusable glass surfaces. Intensity is driven by themes.css.
+   ============================================================ */
+
+.glass,
+.card,
+.surface-glass {
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+[data-surface="classic"] .glass,
+[data-surface="classic"] .card,
+[data-surface="classic"] .surface-glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.glass--raised { background: var(--surface-raised); box-shadow: var(--shadow-md); }
+.glass--quiet { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+.glass-layer {
+  position: relative;
+  isolation: isolate;
+}
+.glass-layer::after {
+  content: '';
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.16), transparent 45%);
+  pointer-events: none;
+}
+[data-theme="dark"] .glass-layer::after { background: linear-gradient(140deg, rgba(255, 255, 255, 0.05), transparent 45%); }

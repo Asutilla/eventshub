@@ -1,0 +1,89 @@
+/* ============================================================
+   Four-step event creation wizard
+   ============================================================ */
+
+.wizard-panel {
+  width: min(880px, 100%); max-height: min(90vh, 900px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: var(--radius-xl); border: 1px solid var(--glass-border);
+  background: var(--surface-raised); box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+.wizard-header { padding: 26px 30px 0; border-bottom: 1px solid var(--border); }
+.wizard-header__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.wizard-title { font-size: 1.6rem; margin: 10px 0 4px; }
+.wizard-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; }
+.wizard-stepper { display: flex; gap: 6px; overflow-x: auto; }
+.wizard-step {
+  display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px 14px;
+  border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: var(--text-faint); font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: default;
+}
+.wizard-step__num { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 0.7rem; }
+.wizard-step.is-active { color: var(--text); border-bottom-color: var(--accent); }
+.wizard-step.is-active .wizard-step__num { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wizard-step.is-complete { color: var(--accent); cursor: pointer; }
+.wizard-step.is-complete .wizard-step__num { background: var(--accent-soft); border-color: var(--accent); }
+
+.wizard-body { padding: 26px 30px; overflow-y: auto; flex: 1; }
+.wizard-stage { animation: ep-fade-up 320ms var(--ease) both; }
+.wizard-error { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); font-size: 0.78rem; }
+.wizard-footer { padding: 18px 30px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.wizard-footer__actions { display: flex; gap: 10px; }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+.form-grid--one { grid-template-columns: 1fr; }
+.field { display: grid; gap: 7px; min-width: 0; }
+.field--full { grid-column: 1 / -1; }
+.field label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 11px 13px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); font-size: 0.84rem;
+  transition: border-color var(--dur-fast); outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { min-height: 84px; resize: vertical; }
+.field__hint { font-size: 0.68rem; color: var(--text-faint); }
+.field.has-error input, .field.has-error select { border-color: var(--danger); }
+
+.builder-list { display: grid; gap: 12px; }
+.builder-row {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 0.8fr) auto;
+  gap: 8px; align-items: center; padding: 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-muted);
+}
+.builder-row input, .builder-row select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.76rem; }
+.builder-row--task { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.7fr) auto; }
+.builder-empty { padding: 24px; text-align: center; color: var(--text-muted); font-size: 0.8rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.budget-summary { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; padding: 14px 18px; border-radius: var(--radius-sm); background: var(--surface-muted); }
+.budget-summary__item { display: grid; gap: 2px; }
+.budget-summary__item span { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+.budget-summary__item strong { font-size: 1rem; }
+.budget-summary__item.is-over strong { color: var(--danger); }
+
+.review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.review-block { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
+.review-block--full { grid-column: 1 / -1; }
+.review-block h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); margin-bottom: 12px; }
+.review-block dl { margin: 0; display: grid; gap: 8px; }
+.review-block dl div { display: flex; justify-content: space-between; gap: 14px; font-size: 0.8rem; }
+.review-block dt { color: var(--text-muted); }
+.review-block dd { margin: 0; font-weight: 600; text-align: right; }
+.review-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 0.8rem; }
+.review-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.review-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.wizard-discard { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 20px; background: rgba(10, 12, 11, 0.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border-radius: inherit; }
+.wizard-discard__card { width: min(380px, 100%); padding: 24px; border-radius: var(--radius-lg); border: 1px solid var(--border-strong); background: var(--surface-raised); box-shadow: var(--shadow-lg); animation: ep-pop-in 200ms var(--ease) both; }
+.wizard-discard__card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.wizard-discard__card p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; }
+.wizard-discard__actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+@media (max-width: 760px) {
+  .wizard-header { padding: 20px 20px 0; }
+  .wizard-body { padding: 20px; }
+  .wizard-footer { padding: 14px 20px; }
+  .form-grid, .review-grid { grid-template-columns: 1fr; }
+  .builder-row, .builder-row--task { grid-template-columns: 1fr 1fr; }
+  .builder-row button, .builder-row--task button { grid-column: 1 / -1; }
+}

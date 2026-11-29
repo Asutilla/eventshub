@@ -1,0 +1,123 @@
+/* ============================================================
+   Design tokens — light / dark, classic / hybrid glass, intensity
+   ============================================================ */
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --bg: #f6f7f5;
+  --bg-accent: #eef1ec;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-solid: #ffffff;
+  --surface-raised: rgba(255, 255, 255, 0.94);
+  --surface-muted: #f2f4f1;
+  --text: #141714;
+  --text-muted: #6b736c;
+  --text-faint: #929a93;
+  --border: rgba(20, 23, 20, 0.09);
+  --border-strong: rgba(20, 23, 20, 0.17);
+  --nav-active-bg: #171a17;
+  --nav-active-text: #ffffff;
+  --accent: #1f9d68;
+  --accent-strong: #177a51;
+  --accent-soft: rgba(31, 157, 104, 0.12);
+  --accent-line: rgba(31, 157, 104, 0.35);
+  --danger: #c14b4b;
+  --warning: #b8812a;
+  --inverted-bg: #171a17;
+  --inverted-text: #ffffff;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --radius-pill: 999px;
+
+  --space-1: 6px;
+  --space-2: 10px;
+  --space-3: 14px;
+  --space-4: 20px;
+  --space-5: 28px;
+  --space-6: 40px;
+  --space-7: 64px;
+  --space-8: 96px;
+
+  --shadow-sm: 0 1px 2px rgba(18, 24, 18, 0.04), 0 4px 14px rgba(18, 24, 18, 0.04);
+  --shadow-md: 0 10px 34px rgba(18, 24, 18, 0.09);
+  --shadow-lg: 0 24px 60px rgba(18, 24, 18, 0.14);
+
+  --glass-blur: 18px;
+  --glass-alpha: 0.78;
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --topbar-height: 76px;
+  --page-max: 1240px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur: 300ms;
+  --dur-slow: 500ms;
+}
+
+[data-theme="dark"] {
+  --bg: #0e100f;
+  --bg-accent: #141716;
+  --surface: rgba(28, 32, 30, 0.76);
+  --surface-solid: #1a1e1c;
+  --surface-raised: rgba(34, 39, 36, 0.94);
+  --surface-muted: #202421;
+  --text: #f3f6f3;
+  --text-muted: #9aa39b;
+  --text-faint: #707a72;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --nav-active-bg: #f1f4f1;
+  --nav-active-text: #151815;
+  --accent: #4fd39a;
+  --accent-strong: #6ee0ac;
+  --accent-soft: rgba(79, 211, 154, 0.14);
+  --accent-line: rgba(79, 211, 154, 0.42);
+  --danger: #ef8b8b;
+  --warning: #e2b25c;
+  --inverted-bg: #f1f4f1;
+  --inverted-text: #141714;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 12px 36px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 26px 70px rgba(0, 0, 0, 0.55);
+}
+
+/* Classic keeps surfaces mostly opaque; Hybrid Glass adds translucency. */
+[data-surface="classic"] {
+  --surface: var(--surface-solid);
+  --surface-raised: var(--surface-solid);
+  --glass-blur: 0px;
+  --glass-border: var(--border);
+}
+
+[data-glass="subtle"] { --glass-blur: 8px; --glass-alpha: 0.9; }
+[data-glass="medium"] { --glass-blur: 18px; --glass-alpha: 0.78; }
+[data-glass="strong"] { --glass-blur: 32px; --glass-alpha: 0.6; }
+[data-surface="classic"][data-glass="subtle"] { --glass-blur: 0px; }
+[data-surface="classic"][data-glass="medium"] { --glass-blur: 0px; }
+[data-surface="classic"][data-glass="strong"] { --glass-blur: 0px; }
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 85% -10%, var(--accent-soft), transparent 70%),
+    radial-gradient(760px 480px at -10% 30%, var(--bg-accent), transparent 70%);
+  opacity: 0.7;
+}
+[data-theme="dark"] body::before { opacity: 0.5; }

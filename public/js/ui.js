@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Small shared UI helpers (escaping, dates, icons, toasts, modal focus).
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function parts(dateString) {
+    var p = String(dateString || '').split('-');
+    return { y: parseInt(p[0], 10), m: parseInt(p[1], 10), d: parseInt(p[2], 10) };
+  }
+
+  function formatShortDate(dateString) {
+    var p = parts(dateString);
+    if (!p.m || !p.d) return String(dateString || '—');
+    return MONTHS[p.m - 1] + ' ' + String(p.d).padStart(2, '0');
+  }
+
+  function formatLongDate(dateString) {
+    var p = parts(dateString);
+    if (!p.m || !p.d || !p.y) return String(dateString || '—');
+    return MONTHS_LONG[p.m - 1] + ' ' + p.d + ', ' + p.y;
+  }
+
+  function formatTime(value) {
+    var raw = String(value || '').trim();
+    if (!raw) return '—';
+    var p = raw.split(':');
+    if (p.length < 2) return raw;
+    var h = parseInt(p[0], 10);
+    var suffix = h >= 12 ? 'PM' : 'AM';
+    var hour12 = h % 12 || 12;
+    return String(hour12).padStart(2, '0') + ':' + p[1] + ' ' + suffix;
+  }
+
+  function icon(name, extraClass) {
+    return '<i data-lucide="' + escapeHtml(name) + '"' + (extraClass ? ' class="' + escapeHtml(extraClass) + '"' : '') + ' aria-hidden="true"></i>';
+  }
+
+  function hydrateIcons(root) {
+    if (global.lucide && typeof global.lucide.createIcons === 'function') {
+      try {
+        global.lucide.createIcons(root ? { attrs: {}, nameAttr: 'data-lucide' } : undefined);
+      } catch (err) {
+        try { global.lucide.createIcons(); } catch (ignored) { /* icon hydration is optional */ }
+      }
+    }
+  }
+
+  var toastTimers = [];
+  function toast(message, kind) {
+    var region = document.getElementById('toastRegion');
+    if (!region) return;
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = icon(kind === 'warning' ? 'triangle-alert' : 'circle-check') + '<span>' + escapeHtml(message) + '</span>';
+    region.appendChild(el);
+    var timer = global.setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 3600);
+    toastTimers.push(timer);
+    if (toastTimers.length > 6) global.clearTimeout(toastTimers.shift());
+  }
+
+  function setOverlay(el, open) {
+    if (!el) return;
+    if (open) {
+      el.hidden = false;
+      el.removeAttribute('aria-hidden');
+    } else {
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function trapFocus(container, event) {
+    if (!container || event.key !== 'Tab') return;
+    var nodes = Array.prototype.slice.call(container.querySelectorAll(FOCUSABLE))
+      .filter(function (n) { return n.offsetParent !== null || n === document.activeElement; });
+    if (!nodes.length) return;
+    var first = nodes[0];
+    var last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  global.EP = global.EP || {};
+  global.EP.ui = {
+    escapeHtml: escapeHtml,
+    formatShortDate: formatShortDate,
+    formatLongDate: formatLongDate,
+    formatTime: formatTime,
+    icon: icon,
+    hydrateIcons: hydrateIcons,
+    toast: toast,
+    setOverlay: setOverlay,
+    trapFocus: trapFocus,
+    todayISO: todayISO,
+    months: MONTHS,
+    monthsLong: MONTHS_LONG
+  };
+})(window);

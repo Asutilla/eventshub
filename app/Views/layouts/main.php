@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-surface="hybrid" data-glass="medium">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Event Planner — an AI-powered workspace for planning school events, delegating tasks and organizing schedules.">
+    <title><?= esc($title ?? 'Event Planner — AI-powered workspace') ?></title>
+    <link rel="icon" href="<?= base_url('favicon.ico') ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        try {
+          var p = JSON.parse(localStorage.getItem('ep.appearance.v1') || '{}');
+          var r = document.documentElement;
+          r.setAttribute('data-theme', p.theme === 'dark' ? 'dark' : 'light');
+          r.setAttribute('data-surface', p.surface === 'classic' ? 'classic' : 'hybrid');
+          r.setAttribute('data-glass', ['subtle', 'medium', 'strong'].indexOf(p.glass) >= 0 ? p.glass : 'medium');
+        } catch (e) { /* defaults stay in the markup */ }
+      })();
+    </script>
+    <link rel="stylesheet" href="<?= base_url('css/themes.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/style.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/glass.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/components.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/animations.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/event-wizard.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/responsive.css') ?>">
+</head>
+<body>
+    <a class="skip-link" href="#mainContent">Skip to content</a>
+
+    <?= view('components/navbar') ?>
+
+    <main id="mainContent" class="main-content" tabindex="-1">
+        <div id="pageContainer" class="page-view" aria-live="polite">
+            <?= view('pages/index') ?>
+        </div>
+    </main>
+
+    <?= view('components/footer') ?>
+    <?= view('components/search') ?>
+    <?= view('components/event_wizard') ?>
+
+    <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Flip.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <script defer src="<?= base_url('js/mock-data.js') ?>"></script>
+    <script defer src="<?= base_url('js/event-store.js') ?>"></script>
+    <script defer src="<?= base_url('js/theme.js') ?>"></script>
+    <script defer src="<?= base_url('js/appearance.js') ?>"></script>
+    <script defer src="<?= base_url('js/animations.js') ?>"></script>
+    <script defer src="<?= base_url('js/ui.js') ?>"></script>
+    <script defer src="<?= base_url('js/navigation.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/schedule.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/planner.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/tasks.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/reports.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
+    <script defer src="<?= base_url('js/pages/home.js') ?>"></script>
+    <script defer src="<?= base_url('js/pages/events.js') ?>"></script>
+    <script defer src="<?= base_url('js/pages/event-workspace.js') ?>"></script>
+    <script defer src="<?= base_url('js/pages/calendar.js') ?>"></script>
+    <script defer src="<?= base_url('js/pages/about.js') ?>"></script>
+    <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
+    <script defer src="<?= base_url('js/search.js') ?>"></script>
+    <script defer src="<?= base_url('js/app.js') ?>"></script>
+</body>
+</html>

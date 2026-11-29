@@ -1,0 +1,38 @@
+/* ============================================================
+   Motion — restrained, GSAP-enhanced, CSS fallback
+   ============================================================ */
+
+@keyframes ep-spin { to { transform: rotate(360deg); } }
+@keyframes ep-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes ep-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ep-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ep-pop-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes ep-pulse-ring { 0% { box-shadow: 0 0 0 0 var(--accent-line); } 70% { box-shadow: 0 0 0 12px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.anim-item { opacity: 0; }
+html.no-gsap .anim-item, html.reduced-motion .anim-item { opacity: 1; }
+
+.page-enter { animation: ep-fade-up 500ms var(--ease) both; }
+.page-exit { opacity: 0; transform: translateY(-8px); transition: opacity 150ms var(--ease), transform 150ms var(--ease); }
+
+.hero-float--one { animation: ep-float 7s ease-in-out infinite; }
+.hero-float--two { animation: ep-float 9s ease-in-out infinite 0.8s; }
+.hero-float--three { animation: ep-float 8s ease-in-out infinite 1.6s; }
+
+.timeline-dot.is-selected { animation: ep-pulse-ring 1.8s ease-out; }
+.overlay:not([hidden]) .search-panel,
+.overlay:not([hidden]) .wizard-panel { animation: ep-pop-in 280ms var(--ease) both; }
+.toast { animation: ep-pop-in 300ms var(--ease) both; }
+
+.card-interactive svg, .btn svg, .feature-card__icon svg { transition: transform var(--dur-fast) var(--ease); }
+.card-interactive:hover svg { transform: translateX(2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .anim-item { opacity: 1 !important; transform: none !important; }
+}

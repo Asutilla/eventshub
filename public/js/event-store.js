@@ -1,0 +1,246 @@
+/* ==========================================================================
+   Shared frontend store — one source of truth for every page.
+   Persists to LocalStorage; falls back safely on missing/corrupt data.
+   No network, no backend, no database.
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'ep.state.v1';
+  var MD = global.EP && global.EP.MOCK_DATA ? global.EP.MOCK_DATA : { events: [], tasks: [], requirements: [], team: [] };
+  var listeners = [];
+  var saveError = false;
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function isArray(value) {
+    return Object.prototype.toString.call(value) === '[object Array]';
+  }
+
+  function validRecord(item, key) {
+    return item && typeof item === 'object' && typeof item.id === 'string' && item.id &&
+      (key === 'events' ? typeof item.date === 'string' :
+        key === 'tasks' ? typeof item.eventId === 'string' : typeof item.eventId === 'string');
+  }
+
+  function defaults() {
+    return {
+      version: 1,
+      events: clone(MD.events || []),
+      tasks: clone(MD.tasks || []),
+      requirements: clone(MD.requirements || [])
+    };
+  }
+
+  function load() {
+    var fresh = defaults();
+    var raw;
+    try {
+      raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : null;
+    } catch (err) {
+      return fresh;
+    }
+    if (!raw) return fresh;
+    try {
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return fresh;
+      var result = { version: 1, events: fresh.events, tasks: fresh.tasks, requirements: fresh.requirements };
+      ['events', 'tasks', 'requirements'].forEach(function (key) {
+        if (isArray(saved[key]) && saved[key].every(function (item) { return validRecord(item, key); })) {
+          result[key] = saved[key];
+        }
+      });
+      return result;
+    } catch (err) {
+      return fresh;
+    }
+  }
+
+  var state = load();
+
+  function persist() {
+    try {
+      if (global.localStorage) global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveError = false;
+    } catch (err) {
+      // Memory state still works; the draft/current session is never lost.
+      saveError = true;
+    }
+  }
+
+  function notify() {
+    listeners.slice().forEach(function (fn) {
+      try { fn(state); } catch (err) { /* listener errors must not break the app */ }
+    });
+  }
+
+  function commit() {
+    persist();
+    notify();
+  }
+
+  function uid(prefix) {
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function byDate(a, b) {
+    return String(a.date || '').localeCompare(String(b.date || '')) ||
+      String(a.startTime || '').localeCompare(String(b.startTime || ''));
+  }
+
+  var store = {
+    STORAGE_KEY: STORAGE_KEY,
+
+    getState: function () { return state; },
+    hadSaveError: function () { return saveError; },
+
+    subscribe: function (fn) {
+      if (typeof fn === 'function') listeners.push(fn);
+      return function () {
+        var i = listeners.indexOf(fn);
+        if (i >= 0) listeners.splice(i, 1);
+      };
+    },
+
+    getEvents: function () { return state.events.slice().sort(byDate); },
+    getEvent: function (id) {
+      return state.events.find(function (e) { return e.id === id; }) || null;
+    },
+    getUpcomingEvents: function (referenceDate) {
+      var today = referenceDate || new Date().toISOString().slice(0, 10);
+      return state.events.filter(function (e) { return String(e.date) >= today; }).sort(byDate);
+    },
+
+    getAllTasks: function () { return state.tasks.slice(); },
+    getTasksForEvent: function (eventId) {
+      return state.tasks.filter(function (t) { return t.eventId === eventId; });
+    },
+    getTask: function (id) {
+      return state.tasks.find(function (t) { return t.id === id; }) || null;
+    },
+
+    getRequirementsForEvent: function (eventId) {
+      return state.requirements.filter(function (r) { return r.eventId === eventId; });
+    },
+    getRequirement: function (id) {
+      return state.requirements.find(function (r) { return r.id === id; }) || null;
+    },
+
+    getTeam: function () { return clone(MD.team || []); },
+    getMember: function (id) {
+      return (MD.team || []).find(function (m) { return m.id === id; }) || null;
+    },
+    getVenues: function () { return clone(MD.venues || []); },
+    getCategories: function () { return clone(MD.categories || []); },
+    getStatuses: function () { return clone(MD.statuses || []); },
+    getTaskStatuses: function () { return clone(MD.taskStatuses || []); },
+    getPriorities: function () { return clone(MD.priorities || []); },
+
+    addEvent: function (event, tasks, requirements) {
+      var record = Object.assign({}, event, { id: event.id || uid('evt'), createdAt: new Date().toISOString() });
+      state.events.push(record);
+      (tasks || []).forEach(function (task) {
+        state.tasks.push(Object.assign({}, task, { id: task.id || uid('task'), eventId: record.id }));
+      });
+      (requirements || []).forEach(function (req) {
+        state.requirements.push(Object.assign({}, req, { id: req.id || uid('req'), eventId: record.id }));
+      });
+      commit();
+      return record;
+    },
+
+    updateEvent: function (id, patch) {
+      var event = store.getEvent(id);
+      if (!event) return null;
+      Object.assign(event, patch || {});
+      commit();
+      return event;
+    },
+
+    addTask: function (task) {
+      var record = Object.assign({}, task, { id: task.id || uid('task') });
+      if (!record.eventId || !record.title) return null;
+      state.tasks.push(record);
+      commit();
+      return record;
+    },
+    updateTask: function (id, patch) {
+      var task = store.getTask(id);
+      if (!task) return null;
+      Object.assign(task, patch || {});
+      commit();
+      return task;
+    },
+    deleteTask: function (id) {
+      var i = state.tasks.findIndex(function (t) { return t.id === id; });
+      if (i < 0) return false;
+      state.tasks.splice(i, 1);
+      commit();
+      return true;
+    },
+    toggleTaskStatus: function (id) {
+      var task = store.getTask(id);
+      if (!task) return null;
+      var cycle = MD.taskStatuses || ['Pending', 'In Progress', 'Completed'];
+      var next = cycle[(cycle.indexOf(task.status) + 1) % cycle.length];
+      return store.updateTask(id, { status: next });
+    },
+
+    toggleRequirement: function (id) {
+      var req = store.getRequirement(id);
+      if (!req) return null;
+      return store.updateRequirement(id, { done: !req.done });
+    },
+    updateRequirement: function (id, patch) {
+      var req = store.getRequirement(id);
+      if (!req) return null;
+      Object.assign(req, patch || {});
+      commit();
+      return req;
+    },
+
+    getProgress: function (eventId) {
+      var tasks = store.getTasksForEvent(eventId);
+      var reqs = store.getRequirementsForEvent(eventId);
+      var doneTasks = tasks.filter(function (t) { return t.status === 'Completed'; }).length;
+      var doneReqs = reqs.filter(function (r) { return r.done; }).length;
+      var total = tasks.length + reqs.length;
+      var done = doneTasks + doneReqs;
+      return {
+        totalTasks: tasks.length,
+        completedTasks: doneTasks,
+        pendingTasks: tasks.filter(function (t) { return t.status === 'Pending'; }).length,
+        inProgressTasks: tasks.filter(function (t) { return t.status === 'In Progress'; }).length,
+        totalRequirements: reqs.length,
+        doneRequirements: doneReqs,
+        overall: total ? Math.round((done / total) * 100) : 0
+      };
+    },
+
+    formatCurrency: function (cents) {
+      var value = (Number(cents) || 0) / 100;
+      try {
+        return '₱' + new Intl.NumberFormat('en-PH', {
+          minimumFractionDigits: Number(cents) % 100 ? 2 : 0,
+          maximumFractionDigits: 2
+        }).format(value);
+      } catch (err) {
+        return '₱' + value.toFixed(2);
+      }
+    },
+
+    parseCurrencyToCents: function (text) {
+      var cleaned = String(text || '').replace(/[^0-9.]/g, '');
+      var parts = cleaned.split('.');
+      var pesos = parseInt(parts[0] || '0', 10) || 0;
+      var centString = (parts[1] || '').slice(0, 2).padEnd(2, '0');
+      return pesos * 100 + (parseInt(centString, 10) || 0);
+    }
+  };
+
+  global.EP = global.EP || {};
+  global.EP.store = store;
+})(window);
