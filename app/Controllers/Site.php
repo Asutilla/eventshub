@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\EmailVerification;
 use App\Models\UserModel;
 use App\Models\EventWorkspace;
 use App\Models\EventDiscovery;
@@ -112,6 +113,7 @@ class Site extends BaseController
         $destination = is_string($eventId) && ctype_digit($eventId) ? "events/{$eventId}/info" : 'home';
         return $this->render('pages/account', 'Account — EventsHub', 'account', [
             'afterSignIn' => parse_url(site_url($destination), PHP_URL_PATH),
+            'verification' => (new EmailVerification())->status(),
         ]);
     }
 

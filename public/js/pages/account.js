@@ -28,6 +28,21 @@
     var passwordForm = root.querySelector('#accountPasswordForm');
     var authCard = root.querySelector('#accountAuthCard');
     var profileCard = root.querySelector('#accountProfileCard');
+    var verificationCard = root.querySelector('#accountVerificationCard');
+    var verificationForm = root.querySelector('#accountVerificationForm');
+    var verificationEmail = root.querySelector('#verificationEmail');
+    var verificationError = root.querySelector('#verificationError');
+    var verificationExpiry = root.querySelector('#verificationExpiry');
+    var resend = root.querySelector('#verificationResend');
+    var cancel = root.querySelector('#verificationCancel');
+    var verify = verificationForm.querySelector('[type="submit"]');
+    var code = verificationForm.elements.code;
+    var challenge = null;
+    var purpose = null;
+    var expiresAt = 0;
+    var retryAt = 0;
+    var timer = null;
+    var busy = false;
     var switchLine = root.querySelector('#accountModeSwitch');
     var modeLabel = root.querySelector('#accountModeLabel');
     var title = root.querySelector('#accountFormTitle');
@@ -59,6 +74,124 @@
       setAvatar(user);
     }
 
+    function showError(target, message) {
+      target.textContent = message || '';
+      target.hidden = !message;
+    }
+
+    function updateVerificationControls() {
+      var now = Date.now();
+      var secondsLeft = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+      var wait = Math.max(0, Math.ceil((retryAt - now) / 1000));
+      verify.disabled = busy || !challenge || !secondsLeft;
+      resend.disabled = busy || !challenge || wait > 0;
+      cancel.disabled = busy;
+      verificationExpiry.textContent = secondsLeft
+        ? 'Code expires in ' + secondsLeft + ' seconds.'
+        : challenge ? 'Request a new code to continue.' : 'Go back to start again.';
+      resend.textContent = wait > 0 ? 'Resend code in ' + wait + 's' : 'Resend code';
+    }
+
+    function setChallenge(value) {
+      challenge = value;
+      if (value) {
+        purpose = value.purpose;
+        verificationEmail.textContent = value.email;
+      }
+      expiresAt = Date.now() + (value ? value.expiresIn * 1000 : 0);
+      retryAt = Date.now() + (value ? value.retryAfter * 1000 : 0);
+      updateVerificationControls();
+    }
+
+    function showVerification(result) {
+      authCard.hidden = true;
+      profileCard.hidden = true;
+      verificationCard.hidden = false;
+      setChallenge(result.verification);
+      showError(verificationError, result.error);
+      code.value = '';
+      code.focus();
+      if (timer === null) timer = global.setInterval(updateVerificationControls, 500);
+    }
+
+    function closeVerification() {
+      global.clearInterval(timer);
+      timer = null;
+      challenge = null;
+      verificationCard.hidden = true;
+      var user = account.getCurrentUserSync();
+      if (user) showProfile(user);
+      else {
+        authCard.hidden = false;
+        showMode(purpose === 'signup' ? 'signup' : 'login');
+      }
+    }
+
+    function handleAccountResult(result, error, saved) {
+      if (result.verification) {
+        showError(error);
+        showVerification(result);
+        return;
+      }
+      showError(error, result.error);
+      if (result.ok) saved(result.user);
+    }
+
+    verificationForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (verify.disabled) return;
+      busy = true;
+      updateVerificationControls();
+      var result = await account.verifyEmail(challenge.id, code.value);
+      busy = false;
+      if (result.ok) {
+        if (purpose === 'profile') {
+          closeVerification();
+          EP.ui.toast('Your email and profile have been updated');
+        } else {
+          global.location.assign(next);
+        }
+        return;
+      }
+      if ('verification' in result) setChallenge(result.verification);
+      showError(verificationError, result.error);
+      updateVerificationControls();
+      code.select();
+    });
+
+    resend.addEventListener('click', async function () {
+      if (resend.disabled) return;
+      busy = true;
+      updateVerificationControls();
+      var result = await account.resendCode(challenge.id);
+      busy = false;
+      if (result.ok) {
+        showVerification(result);
+        EP.ui.toast('A new verification code was sent');
+        return;
+      }
+      if ('verification' in result) setChallenge(result.verification);
+      showError(verificationError, result.error);
+      updateVerificationControls();
+    });
+
+    cancel.addEventListener('click', async function () {
+      if (cancel.disabled) return;
+      if (challenge) {
+        busy = true;
+        updateVerificationControls();
+        var result = await account.cancelVerification(challenge.id);
+        busy = false;
+        if (!result.ok && !('verification' in result && !result.verification)) {
+          if ('verification' in result) setChallenge(result.verification);
+          showError(verificationError, result.error);
+          updateVerificationControls();
+          return;
+        }
+      }
+      closeVerification();
+    });
+
     root.addEventListener('click', function (event) {
       var modeButton = event.target.closest('[data-account-mode]');
       if (modeButton) { showMode(modeButton.getAttribute('data-account-mode')); return; }
@@ -69,11 +202,12 @@
       var data = new FormData(loginForm);
       var error = root.querySelector('#accountLoginError');
       account.login({ email: data.get('email'), password: data.get('password') }).then(function (result) {
-        if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
-        loginForm.reset();
-        setAvatar(result.user);
-        if (EP.ui) EP.ui.toast('Welcome back, ' + result.user.name);
-        global.location.assign(next);
+        if (result.verification) loginForm.elements.password.value = '';
+        handleAccountResult(result, error, function (user) {
+          loginForm.reset();
+          if (EP.ui) EP.ui.toast('Welcome back, ' + user.name);
+          global.location.assign(next);
+        });
       });
     });
 
@@ -82,11 +216,8 @@
       var data = new FormData(signupForm);
       var error = root.querySelector('#accountSignUpError');
       account.signUp({ name: data.get('name'), email: data.get('email'), password: data.get('password') }).then(function (result) {
-        if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
-        signupForm.reset();
-        setAvatar(result.user);
-        if (EP.ui) EP.ui.toast('Your account is ready, ' + result.user.name);
-        global.location.assign(next);
+        if (result.verification) signupForm.elements.password.value = '';
+        handleAccountResult(result, error, function () { global.location.assign(next); });
       });
     });
 
@@ -95,11 +226,10 @@
       var data = new FormData(profileForm);
       var error = root.querySelector('#accountProfileError');
       account.updateProfile({ name: data.get('name'), email: data.get('email') }).then(function (result) {
-        if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
-        error.textContent = '';
-        error.hidden = true;
-        showProfile(result.user);
-        if (EP.ui) EP.ui.toast('Your profile has been updated');
+        handleAccountResult(result, error, function (user) {
+          showProfile(user);
+          if (EP.ui) EP.ui.toast('Your profile has been updated');
+        });
       });
     });
 
@@ -117,7 +247,9 @@
     });
 
     showMode('login');
-    account.getCurrentUser().then(function (user) { if (user) showProfile(user); });
+    var user = account.getCurrentUserSync();
+    if (user) showProfile(user);
+    if (EP.accountConfig.verification) showVerification({ verification: EP.accountConfig.verification });
     if (EP.ui) EP.ui.hydrateIcons(root);
     if (EP.animations) EP.animations.reveal(root);
   }

@@ -7,7 +7,7 @@ use CodeIgniter\Model;
 class UserModel extends Model
 {
     protected $table = 'users';
-    protected $allowedFields = ['name', 'email', 'password_hash', 'created_at', 'last_login_at'];
+    protected $allowedFields = ['name', 'email', 'password_hash', 'created_at', 'last_login_at', 'email_verified_at'];
 
     public function sessionProfile(): ?array
     {

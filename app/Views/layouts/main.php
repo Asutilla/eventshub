@@ -35,6 +35,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
         window.EP.accountConfig = <?= json_encode([
             'base' => rtrim(parse_url(site_url('account'), PHP_URL_PATH), '/') . '/',
             'user' => $currentUser,
+            'verification' => $verification ?? null,
             'csrfName' => csrf_token(),
             'csrf' => csrf_hash(),
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;

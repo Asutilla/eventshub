@@ -23,9 +23,10 @@
       var result = await response.json();
       if (result.csrf) config.csrf = result.csrf;
       if (!response.ok || !result.ok) {
-        return { ok: false, error: result.error || 'The request could not be completed.' };
+        result.ok = false;
+        result.error = result.error || 'The request could not be completed.';
       }
-      current = result.user;
+      if (result.ok && Object.prototype.hasOwnProperty.call(result, 'user')) current = result.user;
       return result;
     } catch (error) {
       return { ok: false, error: 'Could not reach EventsHub. Refresh the page and try again.' };
@@ -40,6 +41,9 @@
     signUp: function (input) { return submit('signup', input); },
     login: function (input) { return submit('login', input); },
     updateProfile: function (input) { return submit('profile', input); },
+    verifyEmail: function (id, code) { return submit('verify-email', { id: id, code: code }); },
+    resendCode: function (id) { return submit('resend-code', { id: id }); },
+    cancelVerification: function (id) { return submit('cancel-verification', { id: id }); },
     changePassword: function (input) { return submit('password', input); },
     signOut: function () { return submit('logout'); }
   };

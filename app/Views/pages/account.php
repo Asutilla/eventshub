@@ -43,6 +43,24 @@
       <p class="account-card__switch" id="accountModeSwitch">New to EventsHub? <button type="button" data-account-mode="signup">Create an account</button></p>
     </section>
 
+    <section class="account-card card" id="accountVerificationCard" aria-labelledby="verificationTitle" hidden>
+      <div class="account-card__heading">
+        <span class="section-mini-title">Email verification</span>
+        <h2 id="verificationTitle">Check your email</h2>
+        <p>Enter the four-digit code for <strong id="verificationEmail"></strong>.</p>
+      </div>
+      <form id="accountVerificationForm" class="account-form" method="post">
+        <label>Verification code
+          <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" aria-describedby="verificationExpiry" required>
+        </label>
+        <p class="account-form__hint" id="verificationExpiry"></p>
+        <p class="account-form__error" id="verificationError" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary account-form__submit">Verify email</button>
+        <button type="button" class="btn btn--secondary" id="verificationResend">Resend code</button>
+      </form>
+      <p class="account-card__switch"><button type="button" id="verificationCancel">Go back</button></p>
+    </section>
+
     <section class="account-card account-profile card" id="accountProfileCard" aria-labelledby="accountProfileTitle" hidden>
       <span class="account-profile__avatar" id="accountProfileInitials">EH</span>
       <span class="section-mini-title">Your account</span>

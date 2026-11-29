@@ -21,6 +21,9 @@ $routes->group('account', ['filter' => 'csrf'], static function (RouteCollection
     $routes->post('signup', 'Account::signup');
     $routes->post('login', 'Account::login');
     $routes->post('profile', 'Account::profile');
+    $routes->post('verify-email', 'Account::verifyEmail');
+    $routes->post('resend-code', 'Account::resendCode');
+    $routes->post('cancel-verification', 'Account::cancelVerification');
     $routes->post('password', 'Account::password');
     $routes->post('logout', 'Account::logout');
 });

@@ -52,3 +52,27 @@ test('uses authenticated server responses and the refreshed CSRF token even with
     ['/account/logout', 'POST', 'signed-in']
   ]);
 });
+
+test('keeps the current profile and server cooldown while a new address is pending', async () => {
+  const current = { id: 'db-user-1', name: 'Alex', email: 'alex@example.com' };
+  const verification = { id: 'challenge', email: 'new@example.com', retryAfter: 54, expiresIn: 114 };
+  const confirmed = { ...current, email: verification.email };
+  const replies = [
+    { ok: false, error: 'Please wait before requesting another code.', verification, csrf: 'updated' },
+    { ok: true, user: confirmed }
+  ];
+  const account = openWorkspace({ user: current, fetch: async (url, options) => {
+    if (url.endsWith('/verify-email')) {
+      assert.equal(options.body.get('token'), 'updated');
+      assert.equal(options.body.get('code'), '0123');
+    }
+    const reply = replies.shift();
+    return { ok: reply.ok, json: async () => reply };
+  }});
+
+  const pending = await account.updateProfile({ name: current.name, email: verification.email });
+  assert.equal(pending.verification.retryAfter, 54);
+  assert.equal(account.getCurrentUserSync(), current);
+  await account.verifyEmail(verification.id, '0123');
+  assert.equal(account.getCurrentUserSync(), confirmed);
+});

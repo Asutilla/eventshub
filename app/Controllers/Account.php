@@ -2,78 +2,205 @@
 
 namespace App\Controllers;
 
+use App\Libraries\EmailVerification;
 use App\Models\UserModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\ResponseInterface;
+use DomainException;
+use RuntimeException;
+use Throwable;
 
 class Account extends BaseController
 {
     public function signup(): ResponseInterface
     {
-        return $this->saveProfile(true);
-    }
+        if (session()->get('accountId') !== null) {
+            return $this->error('Sign out before creating another account.', 409);
+        }
+        $password = $this->field('password');
+        if (! $this->validPassword($password)) {
+            return $this->error('Use a password between 8 and 128 characters.');
+        }
 
-    public function profile(): ResponseInterface
-    {
-        return $this->saveProfile(false);
-    }
-
-    private function saveProfile(bool $register): ResponseInterface
-    {
-        $id = session()->get('accountId');
-        if (! $register && $id === null) {
-            return $this->error('Sign in before updating your profile.', 401);
-        }
-        $name = trim($this->field('name'));
-        $email = strtolower(trim($this->field('email')));
-        if ($name === '' || mb_strlen($name) > 80) {
-            return $this->error('Enter a name of up to 80 characters.');
-        }
-        if (strlen($email) > 254 || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return $this->error('Enter a valid email address.');
-        }
-        $data = ['name' => $name, 'email' => $email];
-        $users = new UserModel();
         try {
-            if ($register) {
-                $password = $this->field('password');
-                if (! $this->validPassword($password)) {
-                    return $this->error('Use a password between 8 and 128 characters.');
-                }
-                $now = gmdate('Y-m-d H:i:s');
-                $id = $users->insert($data + [
-                    'password_hash' => password_hash($password, PASSWORD_ARGON2ID),
-                    'created_at'    => $now,
-                    'last_login_at' => $now, // Sign-up also signs the user in.
-                ]);
-                if ($id === false) {
-                    return $this->error('The account could not be created.', 500);
-                }
-                $this->startSession($id);
-            } elseif (! $users->update($id, $data)) {
-                return $this->error('The profile could not be saved.', 500);
-            }
-        } catch (DatabaseException $e) {
-            if ((int) $e->getCode() === 1062) {
-                return $this->error('An account with this email already exists.', 409);
-            }
-            throw $e;
+            $details = $this->profileFields();
+            $this->assertAvailable($details['email']);
+        } catch (DomainException $error) {
+            return $this->error($error->getMessage(), $error->getCode());
         }
-        return $this->success($users);
+
+        $verification = new EmailVerification();
+        return $this->verificationResponse($verification, $verification->begin($details + [
+            'purpose'      => 'signup',
+            'signedInId'   => null,
+            'passwordHash' => password_hash($password, PASSWORD_ARGON2ID),
+        ]));
     }
 
     public function login(): ResponseInterface
     {
+        if (session()->get('accountId') !== null) {
+            return $this->error('You are already signed in.', 409);
+        }
         $users = new UserModel();
         $user = $users->where('email', strtolower(trim($this->field('email'))))->first();
         if ($user === null || ! password_verify($this->field('password'), $user['password_hash'])) {
             return $this->error('Email or password is incorrect.', 401);
+        }
+        if ($user['email_verified_at'] === null) {
+            $verification = new EmailVerification();
+            return $this->verificationResponse($verification, $verification->begin([
+                'purpose'             => 'login',
+                'email'               => $user['email'],
+                'signedInId'          => null,
+                'userId'              => $user['id'],
+                'previousEmail'       => $user['email'],
+                'passwordFingerprint' => hash('sha256', $user['password_hash']),
+            ]));
         }
         if (! $users->update($user['id'], ['last_login_at' => gmdate('Y-m-d H:i:s')])) {
             return $this->error('Sign-in could not be completed.', 500);
         }
         $this->startSession($user['id']);
         return $this->success($users);
+    }
+
+    public function profile(): ResponseInterface
+    {
+        $id = session()->get('accountId');
+        $users = new UserModel();
+        $user = $id === null ? null : $users->find($id);
+        if ($user === null) {
+            return $this->error('Sign in before updating your profile.', 401);
+        }
+        try {
+            $details = $this->profileFields();
+            if ($details['email'] !== strtolower($user['email'])) {
+                $this->assertAvailable($details['email']);
+                $verification = new EmailVerification();
+                return $this->verificationResponse($verification, $verification->begin($details + [
+                    'purpose'             => 'profile',
+                    'signedInId'          => $id,
+                    'userId'              => $user['id'],
+                    'previousEmail'       => $user['email'],
+                    'passwordFingerprint' => hash('sha256', $user['password_hash']),
+                ]));
+            }
+        } catch (DomainException $error) {
+            return $this->error($error->getMessage(), $error->getCode());
+        }
+        if (! $users->update($id, ['name' => $details['name']])) {
+            return $this->error('The profile could not be saved.', 500);
+        }
+        (new EmailVerification())->clear();
+        return $this->success($users);
+    }
+
+    public function verifyEmail(): ResponseInterface
+    {
+        $verification = new EmailVerification();
+        $users = new UserModel();
+        try {
+            $draft = $verification->confirm($this->field('id'), trim($this->field('code')));
+            $now = gmdate('Y-m-d H:i:s');
+            if ($draft['purpose'] === 'signup') {
+                $id = $users->insert([
+                    'name' => $draft['name'],
+                    'email' => $draft['email'],
+                    'password_hash' => $draft['passwordHash'],
+                    'created_at' => $now,
+                    'last_login_at' => $now,
+                    'email_verified_at' => $now,
+                ]);
+                if ($id === false) {
+                    throw new RuntimeException('Account creation failed.');
+                }
+            } else {
+                $id = $this->verifyExistingUser($draft, $now);
+            }
+            if ($draft['purpose'] !== 'profile') {
+                $this->startSession($id);
+            }
+        } catch (DomainException $error) {
+            return $this->verificationResponse($verification, ['status' => $error->getCode(), 'error' => $error->getMessage()]);
+        } catch (DatabaseException $error) {
+            if ((int) $error->getCode() === 1062) {
+                return $this->verificationResponse($verification, ['status' => 409, 'error' => 'An account with this email already exists.']);
+            }
+            log_message('error', 'EventsHub email verification could not update the account.');
+            return $this->verificationResponse($verification, ['status' => 503, 'error' => 'Could not verify your email. Please start again.']);
+        } catch (Throwable) {
+            log_message('error', 'EventsHub email verification could not complete.');
+            return $this->verificationResponse($verification, ['status' => 503, 'error' => 'Could not verify your email. Please start again.']);
+        }
+
+        return $this->success($users);
+    }
+
+    public function resendCode(): ResponseInterface
+    {
+        $verification = new EmailVerification();
+        try {
+            return $this->verificationResponse($verification, $verification->resend($this->field('id')));
+        } catch (DomainException $error) {
+            return $this->verificationResponse($verification, ['status' => $error->getCode(), 'error' => $error->getMessage()]);
+        }
+    }
+
+    public function cancelVerification(): ResponseInterface
+    {
+        $verification = new EmailVerification();
+        try {
+            $verification->cancel($this->field('id'));
+        } catch (DomainException $error) {
+            return $this->verificationResponse($verification, ['status' => $error->getCode(), 'error' => $error->getMessage()]);
+        }
+        return $this->success(new UserModel());
+    }
+
+    private function verifyExistingUser(array $draft, string $now): int|string
+    {
+        $db = db_connect();
+        $db->transException(true)->transBegin();
+        try {
+            $user = $db->query('SELECT email, password_hash, email_verified_at FROM users WHERE id = ? FOR UPDATE', [$draft['userId']])->getRowArray();
+            if ($user === null || $user['email'] !== $draft['previousEmail']
+                || ! hash_equals($draft['passwordFingerprint'], hash('sha256', $user['password_hash']))) {
+                throw new DomainException('Your account details changed. Please start again.', 409);
+            }
+
+            $fields = $draft['purpose'] === 'profile'
+                ? ['email' => $draft['email'], 'name' => $draft['name'], 'email_verified_at' => $now]
+                : ['last_login_at' => $now, 'email_verified_at' => $user['email_verified_at'] ?? $now];
+            $db->table('users')->where('id', $draft['userId'])->update($fields);
+            if (! $db->transStatus() || ! $db->transCommit()) {
+                throw new RuntimeException('Account verification transaction failed.');
+            }
+        } catch (Throwable $error) {
+            $db->transRollback();
+            throw $error;
+        }
+        return $draft['userId'];
+    }
+
+    private function profileFields(): array
+    {
+        $name = trim($this->field('name'));
+        $email = strtolower(trim($this->field('email')));
+        if ($name === '' || mb_strlen($name) > 80) {
+            throw new DomainException('Enter a name of up to 80 characters.', 422);
+        }
+        if (strlen($email) > 254 || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new DomainException('Enter a valid email address.', 422);
+        }
+        return compact('name', 'email');
+    }
+
+    private function assertAvailable(string $email): void
+    {
+        if ((new UserModel())->where('email', $email)->first() !== null) {
+            throw new DomainException('An account with this email already exists.', 409);
+        }
     }
 
     public function password(): ResponseInterface
@@ -97,6 +224,7 @@ class Account extends BaseController
         if (! $saved || $db->affectedRows() !== 1) {
             return $this->error('The password changed. Please sign in again.', 409);
         }
+        (new EmailVerification())->clear();
         session()->regenerate(true);
         return $this->success($users);
     }
@@ -121,6 +249,7 @@ class Account extends BaseController
 
     private function startSession(int|string $id): void
     {
+        (new EmailVerification())->clear();
         session()->regenerate(true);
         session()->set('accountId', $id);
     }
@@ -128,6 +257,21 @@ class Account extends BaseController
     private function success(UserModel $users): ResponseInterface
     {
         return $this->response->noCache()->setJSON(['ok' => true, 'user' => $users->sessionProfile(), 'csrf' => csrf_hash()]);
+    }
+
+    private function verificationResponse(EmailVerification $verification, array $result): ResponseInterface
+    {
+        $pending = $verification->status();
+        $response = $this->response->noCache()->setStatusCode($result['status']);
+        if ($result['status'] === 429 && $pending !== null) {
+            $response->setHeader('Retry-After', (string) $pending['retryAfter']);
+        }
+        return $response->setJSON([
+            'ok'           => $result['status'] === 200,
+            'error'        => $result['error'] ?? null,
+            'verification' => $pending,
+            'csrf'         => csrf_hash(),
+        ]);
     }
 
     private function error(string $message, int $status = 422): ResponseInterface
