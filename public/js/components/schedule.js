@@ -50,7 +50,7 @@
             '<div class="card__title-group">' +
               '<span class="eyebrow">Schedule</span>' +
               '<h2 class="section-heading" id="scheduleHeading">Upcoming event schedule</h2>' +
-              '<p class="card__subtitle">Horizontal sequence · Select a milestone to inspect details (Demo)</p>' +
+              '<p class="card__subtitle">Select a milestone to inspect its details.</p>' +
             '</div>' +
             '<button type="button" class="btn btn--ghost btn--sm" data-jump-route="calendar">' + ui.icon('calendar') + '<span>Calendar</span></button>' +
           '</div>' +
@@ -70,7 +70,7 @@
           '<div class="card__title-group">' +
             '<span class="eyebrow">Schedule</span>' +
             '<h2 class="section-heading" id="scheduleHeading">Upcoming event schedule</h2>' +
-            '<p class="card__subtitle">Horizontal sequence · Select a milestone to inspect details (Demo)</p>' +
+            '<p class="card__subtitle">Select a milestone to inspect its details.</p>' +
           '</div>' +
           '<button type="button" class="btn btn--ghost btn--sm" data-jump-route="calendar">' + ui.icon('calendar') + '<span>Calendar</span></button>' +
         '</div>' +

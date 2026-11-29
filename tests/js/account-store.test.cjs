@@ -13,7 +13,7 @@ function openWorkspace({ user = null, fetch, storage } = {}) {
   return context.EP.account;
 }
 
-test('legacy accounts supply assignment labels but cannot sign a user in', () => {
+test('legacy browser records do not sign in a user or get overwritten', () => {
   const values = new Map([
     ['eventshub.accounts.v1', '[{"id":"old","name":"Alex","passwordHash":"legacy"}]'],
     ['eventshub.session.v1', '{"userId":"old"}']
@@ -24,8 +24,7 @@ test('legacy accounts supply assignment labels but cannot sign a user in', () =>
     removeItem: key => values.delete(key)
   } });
   assert.equal(account.getCurrentUserSync(), null);
-  assert.equal(account.getUsers()[0].name, 'Alex');
-  assert.deepEqual([...values.values()], ['[{"id":"old","name":"Alex"}]']);
+  assert.equal(values.size, 2);
 });
 
 test('uses authenticated server responses and the refreshed CSRF token even without local storage', async () => {

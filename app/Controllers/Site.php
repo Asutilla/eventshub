@@ -3,10 +3,10 @@
 namespace App\Controllers;
 
 use App\Models\UserModel;
+use App\Models\EventWorkspace;
 
 /**
- * Serves the frontend pages. These methods only select views: all event data,
- * state, navigation and interaction stay in the browser (no database/models).
+ * Serve the initial workspace for direct visits and client-side navigation.
  */
 class Site extends BaseController
 {
@@ -15,6 +15,7 @@ class Site extends BaseController
         $this->response->noCache();
         return view('layouts/main', array_merge([
             'currentUser' => (new UserModel())->sessionProfile(),
+            'workspace'   => (new EventWorkspace())->forUser((int) session()->get('accountId')),
             'title'       => $title,
             'activePage'  => $activePage,
             'contentView' => $view,

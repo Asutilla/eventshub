@@ -1,6 +1,6 @@
 /* ==========================================================================
    Event Checker: registrations, camera QR scans, search, and confirmed check-ins.
-   All attendee data is scoped to the event and stored in the browser.
+   Attendee data is scoped to the organizer's event.
    ========================================================================== */
 
 (function (global) {
@@ -221,7 +221,7 @@
     if (search) renderSearchResults(event, search.value);
     hydrateQRCodes(root, event);
     boundRoot = root;
-    boundClick = function (e) {
+    boundClick = async function (e) {
       if (e.target.closest('#checkerStartCamera')) { startCamera(); return; }
       if (e.target.closest('#checkerStopCamera')) { stopCamera(); status('Camera stopped.'); return; }
       if (e.target.closest('#checkerManageRegistrations')) {
@@ -242,25 +242,26 @@
         return;
       }
       if (e.target.closest('#checkerConfirmCheckIn') && candidate) {
-        var checkIn = store.checkInAttendee(candidate.id, candidateMethod);
-        if (checkIn) ui.toast(candidate.name + ' checked in');
-        else ui.toast('This attendee has already been checked in', 'warning');
-        candidate = null;
-        showCandidate(null);
+        var attendee = candidate;
+        try {
+          await store.checkInAttendee(attendee.id, candidateMethod);
+          ui.toast(attendee.name + ' checked in');
+        } catch (error) { ui.toast(error.message, 'warning'); }
         return;
       }
       var qrButton = e.target.closest('[data-show-qr]');
       if (qrButton) return;
     };
     root.addEventListener('click', boundClick);
-    boundSubmit = function (e) {
+    boundSubmit = async function (e) {
       if (e.target.id !== 'checkerRegistrationForm') return;
       e.preventDefault();
       var input = e.target.elements.name;
-      var registration = store.addRegistration(event.id, input.value);
-      if (!registration) { ui.toast('Enter a registered attendee name', 'warning'); return; }
-      ui.toast('Registration added for ' + registration.name);
-      query = '';
+      try {
+        var registration = await store.addRegistration(event.id, input.value);
+        ui.toast('Registration added for ' + registration.name);
+        query = '';
+      } catch (error) { ui.toast(error.message, 'warning'); }
     };
     root.addEventListener('submit', boundSubmit);
     boundSearch = function () { query = search.value; renderSearchResults(event, query); };

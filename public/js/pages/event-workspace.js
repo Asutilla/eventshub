@@ -25,6 +25,8 @@
 
   function detailsPanel(event) {
     var p = store.getProgress(event.id);
+    var organizer = store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id);
+    var requirements = store.getRequirementsForEvent(event.id);
     return '' +
       '<div class="panel-grid">' +
         '<section class="card anim-item">' +
@@ -44,7 +46,7 @@
           '<div class="info-list">' +
             row('Status', event.status || 'Planning') +
             row('Budget', store.formatCurrency(event.budgetCents)) +
-            row('Organizer', event.organizer || 'Not specified (demo)') +
+             row('Organizer', event.organizer) +
             row('Requirements', p.doneRequirements + ' of ' + p.totalRequirements + ' complete') +
             row('Tasks', p.completedTasks + ' of ' + p.totalTasks + ' complete') +
           '</div>' +
@@ -52,6 +54,10 @@
             '<div class="meta-row"><span><strong>Event progress</strong></span><span class="tabular-nums">' + p.overall + '%</span></div>' +
             '<div class="progress-track" style="margin-top:10px;"><div class="progress-fill" style="width:' + p.overall + '%"></div></div>' +
           '</div>' +
+          requirements.map(function (item) {
+            return '<label><input type="checkbox" data-requirement="' + ui.escapeHtml(item.id) + '"' +
+              (item.done ? ' checked' : '') + (organizer ? '' : ' disabled') + '> ' + ui.escapeHtml(item.name) + '</label>';
+          }).join('<br>') +
         '</section>' +
       '</div>';
   }
@@ -59,12 +65,15 @@
   function notFoundHtml(id) {
     return '<div class="empty-state" style="min-height:420px;">' + ui.icon('calendar-x') +
       '<strong>Event not found</strong>' +
-      '<p>The event "' + ui.escapeHtml(id || '') + '" is not available in this browser. It may have been removed.</p>' +
+      '<p>The event "' + ui.escapeHtml(id || '') + '" is not available to this account.</p>' +
       '<a class="btn btn--primary btn--sm" href="#events" data-route="events">Back to Events</a>' +
       '</div>';
   }
 
   function panelHtml(event, tab) {
+    if (tab === 'planner' && !store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id)) {
+      return '<p class="card">Only the event organizer can manage attendance.</p>';
+    }
     if (tab === 'planner' && EP.components.planner) return EP.components.planner.render(event);
     if (tab === 'tasks' && EP.components.tasks) return EP.components.tasks.render(event);
     if (tab === 'reports' && EP.components.reports) return EP.components.reports.render(event);
@@ -90,8 +99,20 @@
   }
 
   function wirePanel(root, event, tab, refresh) {
-    if (tab === 'planner' && EP.components.planner) EP.components.planner.init(root, event);
-    if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root, event, refresh);
+    if (tab === 'planner' && root.querySelector('.checker-layout')) EP.components.planner.init(root, event);
+    if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root.querySelector('#tasksPanel'), event, refresh);
+    root.querySelectorAll('[data-requirement]').forEach(function (checkbox) {
+      checkbox.addEventListener('change', async function () {
+        checkbox.disabled = true;
+        try {
+          await store.toggleRequirement(checkbox.dataset.requirement);
+        } catch (error) {
+          checkbox.checked = !checkbox.checked;
+          checkbox.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
+      });
+    });
     if (tab === 'reports' && EP.components.reports) EP.components.reports.init(root);
     if (EP.animations) EP.animations.reveal(root);
     if (EP.ui) EP.ui.hydrateIcons(root);

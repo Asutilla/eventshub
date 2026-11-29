@@ -9,7 +9,7 @@
   var EP = global.EP = global.EP || {};
   var ui = EP.ui;
   var store = EP.store;
-  var MD = EP.MOCK_DATA || { aiSuggestions: [] };
+  var MD = EP.options;
 
   function responseFor(kind, event) {
     var reqs = store.getRequirementsForEvent(event.id);

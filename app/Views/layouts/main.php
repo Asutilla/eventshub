@@ -23,6 +23,8 @@
         // reached through a different host alias (localhost vs 127.0.0.1).
         var basePath = <?= json_encode(rtrim(parse_url(base_url(), PHP_URL_PATH) ?: '/', '/') . '/') ?>;
         window.EP.baseUrl = basePath;
+        window.EP.workspaceUrl = <?= json_encode(parse_url(site_url('workspace'), PHP_URL_PATH)) ?>;
+        window.EP.workspace = <?= json_encode($workspace, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         window.EP.accountConfig = <?= json_encode([
             'base' => rtrim(parse_url(site_url('account'), PHP_URL_PATH), '/') . '/',
             'user' => $currentUser,
@@ -71,7 +73,7 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script defer src="https://unpkg.com/@zxing/browser@latest"></script>
 
-    <script defer src="<?= base_url('js/mock-data.js') ?>"></script>
+    <script defer src="<?= base_url('js/workspace-options.js') ?>"></script>
     <script defer src="<?= base_url('js/account-store.js') ?>"></script>
     <script defer src="<?= base_url('js/event-store.js') ?>"></script>
     <script defer src="<?= base_url('js/theme.js') ?>"></script>

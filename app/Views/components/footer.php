@@ -17,6 +17,6 @@
   </div>
   <div class="app-footer__bottom">
     <span>© <?= date('Y') ?> EventsHub. All rights reserved.</span>
-    <span class="app-footer__note">Frontend demonstration · data stored locally in this browser</span>
+    <span class="app-footer__note">EventsHub · Event planning workspace</span>
   </div>
 </footer>

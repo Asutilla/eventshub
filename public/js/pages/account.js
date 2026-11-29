@@ -72,7 +72,7 @@
         loginForm.reset();
         setAvatar(result.user);
         if (EP.ui) EP.ui.toast('Welcome back, ' + result.user.name);
-        if (EP.navigation) EP.navigation.go('home');
+        global.location.assign(EP.baseUrl + 'home#home');
       });
     });
 
@@ -85,7 +85,7 @@
         signupForm.reset();
         setAvatar(result.user);
         if (EP.ui) EP.ui.toast('Your account is ready, ' + result.user.name);
-        if (EP.navigation) EP.navigation.go('home');
+        global.location.assign(EP.baseUrl + 'home#home');
       });
     });
 

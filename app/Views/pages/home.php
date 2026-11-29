@@ -3,10 +3,10 @@
  * Home page. Static content lives here; the schedule is hydrated by JS.
  */
 $features = [
-    ['icon' => 'calendar-check-2', 'title' => 'Event Planning', 'text' => 'Organize event details, schedules, venues, requirements, and budgets in one workspace.', 'tag' => 'Frontend demo', 'simulated' => false],
-    ['icon' => 'list-todo', 'title' => 'Task Delegation', 'text' => 'Assign responsibilities to organization members and monitor task completion.', 'tag' => 'Saved locally', 'simulated' => false],
-    ['icon' => 'users-round', 'title' => 'Attendee Management', 'text' => 'Help organizers coordinate participants and manage attendance.', 'tag' => 'Demo data', 'simulated' => false],
-    ['icon' => 'calendar-days', 'title' => 'Smart Scheduling', 'text' => 'Keep track of upcoming events, important activities, and deadlines.', 'tag' => 'Saved locally', 'simulated' => false],
+    ['icon' => 'calendar-check-2', 'title' => 'Event Planning', 'text' => 'Organize event details, schedules, venues, requirements, and budgets in one workspace.', 'tag' => 'Workspace', 'simulated' => false],
+    ['icon' => 'list-todo', 'title' => 'Task Delegation', 'text' => 'Assign responsibilities to organization members and monitor task completion.', 'tag' => 'Team tasks', 'simulated' => false],
+    ['icon' => 'users-round', 'title' => 'Attendee Management', 'text' => 'Help organizers coordinate participants and manage attendance.', 'tag' => 'Event roster', 'simulated' => false],
+    ['icon' => 'calendar-days', 'title' => 'Smart Scheduling', 'text' => 'Keep track of upcoming events, important activities, and deadlines.', 'tag' => 'Event calendar', 'simulated' => false],
     ['icon' => 'chart-no-axes-column', 'title' => 'Event Reports', 'text' => 'Review event progress, task completion, and planning summaries.', 'tag' => 'Calculated locally', 'simulated' => false],
 ];
 $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -19,7 +19,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <div class="hero__actions">
       <button type="button" class="btn btn--primary" data-route="events"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></button>
     </div>
-    <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Frontend demonstration · all data stays in this browser</span></p>
+    <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Sign in to see the events you organize or collaborate on.</span></p>
   </div>
 
   <div class="hero-art" aria-hidden="true">
