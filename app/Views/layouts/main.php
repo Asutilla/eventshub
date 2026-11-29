@@ -48,7 +48,6 @@
     </main>
 
     <?= view('components/footer') ?>
-    <?= view('components/search') ?>
     <?= view('components/event_wizard') ?>
 
     <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -63,6 +62,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Flip.min.js"></script>
     <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script defer src="https://unpkg.com/@zxing/browser@latest"></script>
 
     <script defer src="<?= base_url('js/mock-data.js') ?>"></script>
     <script defer src="<?= base_url('js/event-store.js') ?>"></script>
@@ -82,7 +83,6 @@
     <script defer src="<?= base_url('js/pages/calendar.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/about.js') ?>"></script>
     <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
-    <script defer src="<?= base_url('js/search.js') ?>"></script>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>
 </html>

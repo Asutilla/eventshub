@@ -55,3 +55,28 @@ test('brand views and page titles use EventsHub', () => {
   assert.match(joined, /EventsHub/);
   assert.doesNotMatch(joined, /Event Planner/i);
 });
+
+test('registrations and confirmed check-ins persist per event and prevent duplicates', () => {
+  const { store, values } = loadStore({ state: { events: [
+    { id: 'event-a', title: 'Event A', date: '2026-12-01' }, { id: 'event-b', title: 'Event B', date: '2026-12-02' }
+  ], tasks: [], requirements: [] } });
+  const first = store.addRegistration('event-a', 'Jordan Lee');
+  store.addRegistration('event-b', 'Jordan Lee');
+  assert.equal(store.getRegistrationsForEvent('event-a').length, 1);
+  assert.equal(store.findRegistrationByToken(first.token).eventId, 'event-a');
+  const checkedIn = store.checkInAttendee(first.id, 'qr');
+  assert.equal(checkedIn.method, 'qr');
+  assert.equal(store.checkInAttendee(first.id, 'qr'), null);
+  assert.equal(store.getCheckInsForEvent('event-a').length, 1);
+  assert.equal(store.getCheckInsForEvent('event-b').length, 0);
+  assert.ok(store.getCheckInsForEvent('event-a')[0].checkedInAt);
+  const persisted = JSON.parse(values.get(store.STORAGE_KEY));
+  assert.equal(persisted.registrations.length, 2);
+  assert.equal(persisted.checkIns.length, 1);
+});
+
+test('registration rejects empty names and unknown QR tokens do not match', () => {
+  const { store } = loadStore({ state: { events: [{ id: 'event-a', title: 'Event A', date: '2026-12-01' }], tasks: [], requirements: [] } });
+  assert.equal(store.addRegistration('event-a', '  '), null);
+  assert.equal(store.findRegistrationByToken('unknown-token'), null);
+});
