@@ -85,11 +85,11 @@
       };
     },
 
-    getEvents: function () { return state.events.slice().sort(byDate); },
+    getEvents: function () { return state.events.filter(function (event) { return !event.archived; }).sort(byDate); },
     getListedEvents: function () {
       var workspaceIds = new Set(state.events.map(function (event) { return event.id; }));
       var publicOnly = (state.publicEvents || []).filter(function (event) { return !workspaceIds.has(event.id); });
-      return state.events.concat(publicOnly).sort(byDate);
+      return store.getEvents().concat(publicOnly).sort(byDate);
     },
     getEvent: function (id) {
       return state.events.find(function (e) { return e.id === id; }) || null;
@@ -220,6 +220,10 @@
 
     setRegistrationOpen: function (eventId, open) {
       return write(eventId + '/registration-status', { open: open });
+    },
+
+    setArchived: function (eventId, archived) {
+      return write(eventId + '/archive-status', { archived: archived });
     },
 
     getProgress: function (eventId) {

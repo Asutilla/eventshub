@@ -8,7 +8,8 @@ class EventListing
     public function page(array $workspace, array $query): array
     {
         $cards = [];
-        foreach (EventWorkspace::listedEvents($workspace) as $event) {
+        $archived = ($query['view'] ?? null) === 'archived';
+        foreach (EventWorkspace::listedEvents($workspace, $archived) as $event) {
             if ($event['workspaceAccess']) {
                 $event['taskCount'] = $event['tasksDone'] = 0;
                 $event['requirementCount'] = $event['requirementsDone'] = 0;
@@ -18,10 +19,16 @@ class EventListing
             $cards[$event['id']] = $event;
         }
         foreach ($workspace['tasks'] as $task) {
+            if (! isset($cards[$task['eventId']])) {
+                continue;
+            }
             $cards[$task['eventId']]['taskCount']++;
             $cards[$task['eventId']]['tasksDone'] += (int) ($task['status'] === 'Completed');
         }
         foreach ($workspace['requirements'] as $requirement) {
+            if (! isset($cards[$requirement['eventId']])) {
+                continue;
+            }
             $cards[$requirement['eventId']]['requirementCount']++;
             $cards[$requirement['eventId']]['requirementsDone'] += (int) $requirement['done'];
         }
@@ -29,12 +36,13 @@ class EventListing
             ['Academic', 'Workshop', 'Community', 'Social', 'Competition', 'Other'], array_column($cards, 'category')
         ));
         $statuses = array_unique(array_merge(
-            ['Planning', 'Confirmed', 'In Progress', 'Completed', 'Registration open', 'Registration closed'], array_column($cards, 'status')
+            ['Planning', 'Confirmed', 'In Progress', 'Completed', 'Registration open', 'Registration closed'],
+            array_column($cards, 'status')
         ));
         $filters = [
             'q'        => is_string($query['q'] ?? null) ? trim($query['q']) : '',
             'category' => in_array($query['category'] ?? null, $categories, true) ? $query['category'] : '',
-            'status'   => in_array($query['status'] ?? null, $statuses, true) ? $query['status'] : '',
+            'status'   => ! $archived && in_array($query['status'] ?? null, $statuses, true) ? $query['status'] : '',
             'sort'     => in_array($query['sort'] ?? null, ['title', 'progress', 'budget'], true) ? $query['sort'] : 'date',
         ];
 
@@ -64,6 +72,6 @@ class EventListing
             };
         });
 
-        return compact('events', 'categories', 'statuses', 'filters');
+        return compact('events', 'categories', 'statuses', 'filters', 'archived');
     }
 }

@@ -10,6 +10,7 @@ if ($publicEvent['endTime'] !== '') {
   <a href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>">Back to Events</a>
   <div style="margin-top: 16px;">
     <span class="eyebrow"><?= esc($publicEvent['category']) ?></span>
+    <?php if ($publicEvent['archived']): ?><span class="badge badge--quiet">Archived</span><?php endif; ?>
     <h1 id="eventInfoTitle"><?= esc($publicEvent['title']) ?></h1>
     <p><?= nl2br(esc($publicEvent['description'] ?: 'No description provided.')) ?></p>
   </div>
@@ -34,7 +35,7 @@ if ($publicEvent['endTime'] !== '') {
     <?php elseif ($ticketSent === false): ?>
       <p>We couldn’t email your QR ticket.</p>
     <?php endif; ?>
-    <p>If you don’t have your QR code, give the organizer your name at check-in.</p>
+    <?php if (! $publicEvent['archived']): ?><p>If you don’t have your QR code, give the organizer your name at check-in.</p><?php endif; ?>
   <?php elseif (! $publicEvent['registrationOpen']): ?>
     <p class="badge">Registration closed</p>
   <?php elseif (! $workspaceAccess): ?>

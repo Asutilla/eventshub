@@ -41,15 +41,15 @@
   }
 
   function managerHtml(event) {
-    if (!managerOpen) return '';
+    if (!managerOpen && !event.archived) return '';
     var registrations = store.getRegistrationsForEvent(event.id);
     return '<section class="checker-registration-manager" aria-labelledby="checkerRegistrationTitle">' +
       '<div class="checker-section-heading"><div><span class="section-mini-title">Event roster</span><h3 id="checkerRegistrationTitle">Registered attendees</h3></div><span class="badge">' + registrations.length + '</span></div>' +
-      '<form class="checker-registration-form" id="checkerRegistrationForm"><label for="checkerAttendeeName">Attendee name</label><div><input id="checkerAttendeeName" name="name" required maxlength="100" placeholder="Enter a registered attendee name"><button class="btn btn--primary btn--sm" type="submit">Add attendee</button></div></form>' +
+       (event.archived ? '' : '<form class="checker-registration-form" id="checkerRegistrationForm"><label for="checkerAttendeeName">Attendee name</label><div><input id="checkerAttendeeName" name="name" required maxlength="100" placeholder="Enter a registered attendee name"><button class="btn btn--primary btn--sm" type="submit">Add attendee</button></div></form>') +
       (registrations.length ? '<div class="checker-registration-list">' + registrations.map(function (registration) {
         return '<article class="checker-registration"><div><strong>' + escape(registration.name) + '</strong><span>' + (store.getCheckInsForEvent(event.id).some(function (c) { return c.registrationId === registration.id; }) ? 'Checked in' : 'Not checked in') + '</span></div>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-show-qr="' + escape(registration.id) + '">Show QR</button><div class="checker-qr-code" id="checkerQr-' + escape(registration.id) + '" hidden></div></article>';
-      }).join('') + '</div>' : '<p class="muted checker-registration-empty">Add the names that are registered for this event. Each attendee receives a unique QR code.</p>') +
+           (event.archived ? '' : '<button type="button" class="btn btn--secondary btn--sm" data-show-qr="' + escape(registration.id) + '">Show QR</button><div class="checker-qr-code" id="checkerQr-' + escape(registration.id) + '" hidden></div>') + '</article>';
+       }).join('') + '</div>' : '<p class="muted checker-registration-empty">' + (event.archived ? 'No attendees were registered.' : 'Add the names that are registered for this event. Each attendee receives a unique QR code.') + '</p>') +
       '</section>';
   }
 
@@ -60,9 +60,10 @@
     var count = store.getCheckInsForEvent(event.id).length;
     return '<div class="checker-layout">' +
       '<section class="card checker-attendance-card" aria-labelledby="checkerAttendanceTitle">' +
-        '<div class="checker-section-heading"><div><span class="section-mini-title">Live attendance</span><h2 class="section-heading" id="checkerAttendanceTitle">Checked-in attendees</h2></div><span class="badge badge--success" id="checkerCount">' + count + ' present</span></div>' +
+        '<div class="checker-section-heading"><div><span class="section-mini-title">' + (event.archived ? 'Saved attendance' : 'Live attendance') + '</span><h2 class="section-heading" id="checkerAttendanceTitle">Checked-in attendees</h2></div><span class="badge badge--success" id="checkerCount">' + count + ' present</span></div>' +
         '<div id="checkerAttendanceList">' + checkedInHtml(event) + '</div>' +
       '</section>' +
+      (event.archived ? '<div class="card">' + managerHtml(event) + '</div>' :
       '<div class="checker-tools">' +
         '<section class="card checker-scanner-card" aria-labelledby="checkerScannerTitle">' +
           '<span class="section-mini-title">Organizer check-in</span><h2 class="section-heading" id="checkerScannerTitle">QR code scanner</h2>' +
@@ -78,7 +79,7 @@
           '<button type="button" class="btn btn--secondary btn--sm checker-manage-button" id="checkerManageRegistrations" aria-expanded="' + managerOpen + '">' + ui.icon('users-round') + (managerOpen ? 'Hide registrations' : 'Manage registrations') + '</button>' +
           '<div id="checkerRegistrationManager">' + managerHtml(event) + '</div>' +
         '</section>' +
-      '</div>' +
+      '</div>') +
     '</div>';
   }
 

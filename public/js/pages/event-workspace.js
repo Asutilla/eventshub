@@ -10,10 +10,12 @@
   var ui = EP.ui;
   var store = EP.store;
   var unsubscribe = null;
+  var archiveTimer;
 
   var TABS = ['details', 'planner', 'tasks', 'reports'];
 
   function statusBadge(event) {
+    if (event.archived) return '<span class="badge badge--quiet">Archived</span>';
     var cls = event.status === 'Confirmed' || event.status === 'Completed' ? 'badge--success' :
       event.status === 'In Progress' ? 'badge--warning' : '';
     return '<span class="badge ' + cls + '"><i class="status-dot' + (cls === 'badge--success' ? ' status-dot--success' : '') + '"></i>' + ui.escapeHtml(event.status || 'Planning') + '</span>';
@@ -35,6 +37,15 @@
         (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
       (status !== 'Private' ? ' <a href="' + ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/info') + '">Public details</a>' : '') +
       '</section>';
+  }
+
+  function archiveControls(event) {
+    return '<section class="card" aria-labelledby="archiveTitle">' +
+      '<div class="card__header"><div class="card__title-group">' +
+        '<h2 class="section-heading" id="archiveTitle">Event archive</h2>' +
+        '<p class="card__subtitle" id="archiveHint"></p>' +
+      '</div><button type="button" class="btn btn--secondary btn--sm" id="archiveEvent">' +
+        (event.archived ? 'Restore event' : 'Archive event') + '</button></div></section>';
   }
 
   function detailsPanel(event) {
@@ -70,10 +81,11 @@
           '</div>' +
           requirements.map(function (item) {
             return '<label><input type="checkbox" data-requirement="' + ui.escapeHtml(item.id) + '"' +
-              (item.done ? ' checked' : '') + (organizer ? '' : ' disabled') + '> ' + ui.escapeHtml(item.name) + '</label>';
+              (item.done ? ' checked' : '') + (organizer && !event.archived ? '' : ' disabled') + '> ' + ui.escapeHtml(item.name) + '</label>';
           }).join('<br>') +
         '</section>' +
-       '</div>' + (organizer ? registrationControls(event) : '');
+       '</div>' + (organizer && !event.archived ? registrationControls(event) : '') +
+       (organizer ? archiveControls(event) : '');
   }
 
   function notFoundHtml(id) {
@@ -112,14 +124,49 @@
     }
     var status = root.querySelector('#workspaceStatus');
     if (status) status.innerHTML = statusBadge(event);
+    var back = root.querySelector('#workspaceBack');
+    back.href = EP.urls.events + (event.archived ? '?view=archived' : '');
+    back.querySelector('span').textContent = event.archived ? 'Back to Archived' : 'Back to Events';
+    root.querySelector('#workspaceArchiveNote').hidden = !event.archived;
     var progress = root.querySelector('#workspaceProgress');
     if (progress) progress.innerHTML = '' +
       '<div class="meta-row"><span><strong>Planning progress</strong></span><span class="tabular-nums">' + p.overall + '% · ' + p.completedTasks + '/' + p.totalTasks + ' tasks done</span></div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + p.overall + '%"></div></div>';
   }
 
+  function wireArchiveControl(root, event) {
+    global.clearTimeout(archiveTimer);
+    var button = root.querySelector('#archiveEvent');
+    if (!button) return;
+    var hint = root.querySelector('#archiveHint');
+
+    function updateAvailability() {
+      var remaining = event.endTimestamp * 1000 - Date.now();
+      button.disabled = !event.archived && remaining > 0;
+      hint.textContent = event.archived ? 'Restore this event to make corrections. Registration stays closed.' :
+        (button.disabled ? 'Available after the scheduled end. Events without an end time can be archived the next day.' :
+          'Move this event out of active lists and keep its records and reports.');
+      if (button.disabled) archiveTimer = global.setTimeout(updateAvailability, Math.min(remaining, 2147483647));
+    }
+
+    updateAvailability();
+    button.addEventListener('click', async function () {
+      var archive = !event.archived;
+      if (archive && !global.confirm('Archive this event? Your team can still view its records and reports.')) return;
+      button.disabled = true;
+      try {
+        await store.setArchived(event.id, archive);
+        root.querySelector('#archiveEvent')?.focus();
+        ui.toast(archive ? 'Event archived' : 'Event restored');
+      } catch (error) {
+        updateAvailability();
+        ui.toast(error.message, 'warning');
+      }
+    });
+  }
+
   function wirePanel(root, event, tab, refresh) {
-    if (tab === 'planner' && root.querySelector('.checker-layout')) EP.components.planner.init(root, event);
+    if (tab === 'planner' && !event.archived && root.querySelector('.checker-layout')) EP.components.planner.init(root, event);
     if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root.querySelector('#tasksPanel'), event, refresh);
     var registrationButton = root.querySelector('[data-registration-open]');
     if (registrationButton) {
@@ -136,6 +183,7 @@
       });
     }
     root.querySelectorAll('[data-requirement]').forEach(function (checkbox) {
+      if (checkbox.disabled) return;
       checkbox.addEventListener('change', async function () {
         checkbox.disabled = true;
         try {
@@ -147,6 +195,7 @@
         }
       });
     });
+    wireArchiveControl(root, event);
     if (tab === 'reports' && EP.components.reports) EP.components.reports.init(root);
     if (EP.animations) EP.animations.reveal(root);
     if (EP.ui) EP.ui.hydrateIcons(root);
@@ -154,6 +203,7 @@
 
   function init(root, route) {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    global.clearTimeout(archiveTimer);
     if (!root) return;
     var event = store.getEvent(route.eventId);
     if (!event) {
@@ -183,7 +233,11 @@
     wirePanel(root, event, tab, refresh);
 
     unsubscribe = store.subscribe(function () {
-      if (!store.getEvent(event.id)) { root.innerHTML = notFoundHtml(route.eventId); return; }
+      if (!store.getEvent(event.id)) {
+        global.clearTimeout(archiveTimer);
+        root.innerHTML = notFoundHtml(route.eventId);
+        return;
+      }
       refresh();
     });
   }

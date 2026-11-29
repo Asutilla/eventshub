@@ -9,13 +9,16 @@ class EventWorkspace
         JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?))';
     public const PLANNING_RECORD_LIMIT = 20;
 
-    public static function listedEvents(array $workspace): array
+    public static function listedEvents(array $workspace, bool $archived = false): array
     {
         $events = [];
-        foreach ($workspace['publicEvents'] as $event) {
+        foreach ($archived ? [] : $workspace['publicEvents'] as $event) {
             $events[$event['id']] = $event + ['workspaceAccess' => false];
         }
         foreach ($workspace['events'] as $event) {
+            if (($event['archived'] ?? false) !== $archived) {
+                continue;
+            }
             $events[$event['id']] = $event + ['workspaceAccess' => true];
         }
         usort($events, static fn (array $a, array $b): int =>
@@ -70,7 +73,7 @@ class EventWorkspace
         $db = db_connect();
         $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
                 e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,
-                e.start_time AS startTime, COALESCE(TIME_FORMAT(e.end_time, '%H:%i'), '') AS endTime,
+                e.start_time AS startTime, e.end_time AS endTime, e.archived_at AS archivedAt,
                 CONCAT('db-user-', u.id) AS createdByUserId, u.name AS organizer
             FROM events e JOIN users u ON u.id=e.organizer_id
             WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
@@ -85,7 +88,11 @@ class EventWorkspace
             $event['id'] = (string) $event['id'];
             $event['startTimestamp'] = EventDiscovery::scheduledStart($event['date'], $event['startTime'])->getTimestamp();
             $event['startTime'] = substr($event['startTime'], 0, 5);
-            $event['registrationCanOpen'] = $event['startTimestamp'] > time();
+            $event['endTimestamp'] = EventDiscovery::scheduledEnd($event['date'], $event['endTime'])->getTimestamp();
+            $event['endTime'] = substr($event['endTime'] ?? '', 0, 5);
+            $event['archived'] = $event['archivedAt'] !== null;
+            unset($event['archivedAt']);
+            $event['registrationCanOpen'] = ! $event['archived'] && $event['startTimestamp'] > time();
             $owner = $event['createdByUserId'];
             $members[$owner] = ['id' => $owner, 'name' => $event['organizer']];
             $state['events'][] = $event;

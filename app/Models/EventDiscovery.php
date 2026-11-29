@@ -13,6 +13,7 @@ class EventDiscovery
     {
         $now = self::now();
         $events = $this->published()
+            ->where('archived_at', null)
             ->groupStart()
                 ->where('date >', $now->format('Y-m-d'))
                 ->orGroupStart()->where('date', $now->format('Y-m-d'))->where('start_time >', $now->format('H:i:s'))->groupEnd()
@@ -56,6 +57,13 @@ class EventDiscovery
         return self::scheduledStart($event['date'], $event['start_time'])->getTimestamp() <= time();
     }
 
+    public static function scheduledEnd(string $date, ?string $time): DateTimeImmutable
+    {
+        return $time === null || $time === ''
+            ? self::scheduledStart($date, '00:00')->modify('+1 day')
+            : self::scheduledStart($date, $time);
+    }
+
     private static function now(): DateTimeImmutable
     {
         return new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
@@ -64,7 +72,7 @@ class EventDiscovery
     private function published(): BaseBuilder
     {
         return db_connect()->table('events')
-            ->select('id, title, description, category, date, start_time, end_time, venue, registration_status')
+            ->select('id, title, description, category, date, start_time, end_time, venue, registration_status, archived_at')
             ->whereIn('registration_status', ['open', 'closed']);
     }
 
@@ -82,7 +90,8 @@ class EventDiscovery
             'startTimestamp' => $startTimestamp,
             'endTime' => substr($event['end_time'] ?? '', 0, 5),
             'venue' => $event['venue'],
-            'registrationOpen' => $event['registration_status'] === 'open' && $startTimestamp > time(),
+            'archived' => $event['archived_at'] !== null,
+            'registrationOpen' => $event['archived_at'] === null && $event['registration_status'] === 'open' && $startTimestamp > time(),
         ];
     }
 }

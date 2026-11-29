@@ -49,12 +49,12 @@ class Events extends BaseController
         $db->transException(true)->transBegin();
         try {
             // Use the same event lock as Open/Close and organizer roster edits.
-            $event = $db->query('SELECT title, date, start_time, end_time, venue, registration_status FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+            $event = $db->query('SELECT title, date, start_time, end_time, venue, registration_status, archived_at FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
             if (! $event || $event['registration_status'] === 'private') {
                 throw new DomainException('This event is not available.');
             }
             if (! (new EventDiscovery())->isRegistered($eventId, $userId)) {
-                if ($event['registration_status'] !== 'open' || EventDiscovery::hasStarted($event)) {
+                if ($event['archived_at'] !== null || $event['registration_status'] !== 'open' || EventDiscovery::hasStarted($event)) {
                     throw new DomainException('Registration for this event is closed.');
                 }
                 if ((new EventWorkspace())->canAccess($eventId, $userId)) {
@@ -110,11 +110,16 @@ class Events extends BaseController
             if ($eventId === null) {
                 $id = $this->createEvent($userId, $data);
             } else {
-                $event = $this->db->query('SELECT organizer_id, date, start_time, registration_status FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+                $event = $this->db->query('SELECT organizer_id, date, start_time, end_time, registration_status, archived_at FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
                 if (! $event || (int) $event['organizer_id'] !== $userId) {
                     throw new DomainException('Only the event organizer can change this event.', 403);
                 }
-                if ($action === 'registration-status') {
+                if ($action === 'archive-status') {
+                    $this->changeArchiveStatus($eventId, $event, $data);
+                    $id = $eventId;
+                } elseif ($event['archived_at'] !== null) {
+                    throw new DomainException('This event is archived. Restore it before making changes.', 409);
+                } elseif ($action === 'registration-status') {
                     $this->changeRegistrationStatus($eventId, $event, $data);
                     $id = $eventId;
                 } else {
@@ -133,6 +138,26 @@ class Events extends BaseController
             return $this->reply(['error' => 'Could not save the changes. Please try again.'], 500);
         }
         return $this->reply(['id' => (string) $id, 'state' => (new EventWorkspace())->forUser($userId)]);
+    }
+
+    private function changeArchiveStatus(string $eventId, array $event, array $data): void
+    {
+        $archive = $data['archived'] ?? null;
+        if (! is_bool($archive)) {
+            throw new DomainException('Choose whether to archive or restore the event.');
+        }
+        if ($archive === ($event['archived_at'] !== null)) {
+            return;
+        }
+        if ($archive && EventDiscovery::scheduledEnd($event['date'], $event['end_time'])->getTimestamp() > time()) {
+            throw new DomainException('This event can only be archived after its scheduled end.', 409);
+        }
+
+        $changes = ['archived_at' => $archive ? gmdate('Y-m-d H:i:s') : null];
+        if ($archive && $event['registration_status'] === 'open') {
+            $changes['registration_status'] = 'closed';
+        }
+        $this->db->table('events')->where('id', $eventId)->update($changes);
     }
 
     private function changeRegistrationStatus(string $eventId, array $event, array $data): void

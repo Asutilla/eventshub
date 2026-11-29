@@ -22,7 +22,7 @@ $statusClass = match ($event['status']) {
       <?php endif; ?>
       <h2 class="event-card__title"><?= esc($event['title']) ?></h2>
     </div>
-    <span class="badge <?= $statusClass ?>"><?= esc($event['status']) ?></span>
+    <span class="badge <?= ! empty($event['archived']) ? 'badge--quiet' : $statusClass ?>"><?= esc(! empty($event['archived']) ? 'Archived' : $event['status']) ?></span>
   </div>
   <p class="event-card__desc"><?= esc($event['description'] ?: 'No description provided.') ?></p>
   <div class="event-card__meta">
@@ -46,7 +46,7 @@ $statusClass = match ($event['status']) {
     </div>
   <?php endif; ?>
   <div class="event-card__foot">
-    <?php if ($workspaceAccess): ?><span class="meta-text">Manage requirements, tasks and reports inside the event.</span><?php endif; ?>
+    <?php if ($workspaceAccess): ?><span class="meta-text"><?= ! empty($event['archived']) ? 'View saved requirements, tasks and reports.' : 'Manage requirements, tasks and reports inside the event.' ?></span><?php endif; ?>
     <a class="btn btn--secondary btn--sm" href="<?= esc($url, 'attr') ?>"><?= $workspaceAccess ? 'View Event' : 'Details &amp; Register' ?> <i data-lucide="arrow-right" aria-hidden="true"></i></a>
   </div>
 </article>

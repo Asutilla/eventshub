@@ -31,7 +31,7 @@
 
   function canManageStatus(event) {
     var user = currentUser();
-    return !!(user && store.isEventOrganizer(event.id, user.id));
+    return !!(!event.archived && user && store.isEventOrganizer(event.id, user.id));
   }
 
   function sortByDeadline(tasks) {
