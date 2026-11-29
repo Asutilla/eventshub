@@ -8,6 +8,21 @@ class EventWorkspace
     private const ACCESS = '(e.organizer_id=? OR EXISTS (SELECT 1 FROM event_tasks t
         JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?))';
 
+    public static function listedEvents(array $workspace): array
+    {
+        $events = [];
+        foreach ($workspace['publicEvents'] as $event) {
+            $events[$event['id']] = $event + ['workspaceAccess' => false];
+        }
+        foreach ($workspace['events'] as $event) {
+            $events[$event['id']] = $event + ['workspaceAccess' => true];
+        }
+        usort($events, static fn (array $a, array $b): int =>
+            [$a['date'], $a['startTime'], $a['id']] <=> [$b['date'], $b['startTime'], $b['id']]);
+
+        return $events;
+    }
+
     public function canAccess(string $eventId, int $userId): bool
     {
         return $userId > 0 && db_connect()->query(

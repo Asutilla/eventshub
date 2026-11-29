@@ -26,7 +26,7 @@ if ($publicEvent['endTime'] !== '') {
   <?php elseif (! $publicEvent['registrationOpen']): ?>
     <p class="badge">Registration closed</p>
   <?php elseif (! $currentUser): ?>
-    <a class="btn btn--primary" href="<?= esc(parse_url(base_url('account'), PHP_URL_PATH) . '#account/register/' . $id, 'attr') ?>">Sign in to register</a>
+    <a class="btn btn--primary" href="<?= esc($urls['account'] . '?register=' . $id, 'attr') ?>">Sign in to register</a>
   <?php elseif (! $workspaceAccess): ?>
     <form method="post" action="<?= esc(parse_url(site_url("events/{$id}/register"), PHP_URL_PATH), 'attr') ?>">
       <?= csrf_field() ?>
@@ -34,6 +34,6 @@ if ($publicEvent['endTime'] !== '') {
     </form>
   <?php endif; ?>
   <?php if ($workspaceAccess): ?>
-    <a class="btn btn--secondary" href="<?= esc(parse_url(base_url("events/{$id}/details"), PHP_URL_PATH), 'attr') ?>">View Event</a>
+    <a class="btn btn--secondary" href="<?= esc(parse_url(site_url("events/{$id}/details"), PHP_URL_PATH), 'attr') ?>">View Event</a>
   <?php endif; ?>
 </section>

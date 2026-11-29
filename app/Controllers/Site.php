@@ -6,9 +6,12 @@ use App\Models\UserModel;
 use App\Models\EventWorkspace;
 use App\Models\EventDiscovery;
 use App\Models\EventListing;
+use App\Models\EventCalendar;
+use DateTimeImmutable;
+use DateTimeZone;
 
 /**
- * Serve the initial workspace for direct visits and client-side navigation.
+ * Render the requested page and pass its data to the shared layout.
  */
 class Site extends BaseController
 {
@@ -17,7 +20,7 @@ class Site extends BaseController
         $this->response->noCache();
         return view('layouts/main', array_merge([
             'currentUser' => (new UserModel())->sessionProfile(),
-            'workspace'   => $extra['workspace'] ?? (new EventWorkspace())->forUser((int) session()->get('accountId')),
+            'workspace'   => null,
             'title'       => $title,
             'activePage'  => $activePage,
             'contentView' => $view,
@@ -28,7 +31,26 @@ class Site extends BaseController
 
     public function home(): string
     {
-        return $this->render('pages/home', 'EventsHub — Event planning workspace', 'home');
+        $workspace = (new EventWorkspace())->forUser((int) session()->get('accountId'));
+        $today = $this->today()->format('Y-m-d');
+        $upcoming = array_values(array_filter(
+            EventWorkspace::listedEvents($workspace),
+            static fn (array $event): bool => $event['date'] >= $today
+        ));
+        $selectedId = $this->request->getGet('milestone');
+        $selected = $upcoming[0] ?? null;
+        foreach ($upcoming as $event) {
+            if ($event['id'] === $selectedId) {
+                $selected = $event;
+                break;
+            }
+        }
+
+        return $this->render('pages/home', 'EventsHub — Event planning workspace', 'home', [
+            'workspace' => $workspace,
+            'upcoming'  => $upcoming,
+            'selected'  => $selected,
+        ]);
     }
 
     public function events(): string
@@ -47,7 +69,8 @@ class Site extends BaseController
             return $this->notFound();
         }
         return $this->render('pages/event', 'Event Workspace — EventsHub', 'events', [
-            'eventId' => is_string($eventId) ? $eventId : '',
+            'workspace' => (new EventWorkspace())->forUser((int) session()->get('accountId')),
+            'eventId' => $eventId,
             'tab'     => is_string($tab) && in_array($tab, ['details', 'planner', 'tasks', 'reports'], true) ? $tab : 'details',
         ]);
     }
@@ -71,7 +94,11 @@ class Site extends BaseController
 
     public function calendar(): string
     {
-        return $this->render('pages/calendar', 'Calendar — EventsHub', 'calendar');
+        $workspace = (new EventWorkspace())->forUser((int) session()->get('accountId'));
+        return $this->render('pages/calendar', 'Calendar — EventsHub', 'calendar', [
+            'workspace' => $workspace,
+            'calendar'  => (new EventCalendar())->page($workspace, $this->request->getGet(), $this->today()),
+        ]);
     }
 
     public function about(): string
@@ -81,7 +108,16 @@ class Site extends BaseController
 
     public function account(): string
     {
-        return $this->render('pages/account', 'Account — EventsHub', 'account');
+        $eventId = $this->request->getGet('register');
+        $destination = is_string($eventId) && ctype_digit($eventId) ? "events/{$eventId}/info" : 'home';
+        return $this->render('pages/account', 'Account — EventsHub', 'account', [
+            'afterSignIn' => parse_url(site_url($destination), PHP_URL_PATH),
+        ]);
+    }
+
+    private function today(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('today', new DateTimeZone(config('App')->appTimezone));
     }
 
     public function notFound(): string

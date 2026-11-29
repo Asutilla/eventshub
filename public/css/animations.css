@@ -9,11 +9,8 @@
 @keyframes ep-pop-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes ep-pulse-ring { 0% { box-shadow: 0 0 0 0 var(--accent-line); } 70% { box-shadow: 0 0 0 12px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-.anim-item { opacity: 0; }
-html.no-gsap .anim-item, html.reduced-motion .anim-item { opacity: 1; }
+html.has-gsap:not(.reduced-motion) .anim-item { opacity: 0; }
 
-.page-enter { animation: ep-fade-up 500ms var(--ease) both; }
-.page-exit { opacity: 0; transform: translateY(-8px); transition: opacity 150ms var(--ease), transform 150ms var(--ease); }
 
 .hero-float--one { animation: ep-float 7s ease-in-out infinite; }
 .hero-float--two { animation: ep-float 9s ease-in-out infinite 0.8s; }

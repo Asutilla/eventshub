@@ -19,7 +19,7 @@
     button.title = user.name;
   }
 
-  function init(root, route) {
+  function init(root) {
     if (!root) return;
     var account = EP.account;
     var loginForm = root.querySelector('#accountLoginForm');
@@ -32,9 +32,7 @@
     var modeLabel = root.querySelector('#accountModeLabel');
     var title = root.querySelector('#accountFormTitle');
     var subtitle = root.querySelector('#accountFormSubtitle');
-    var next = route.registrationEventId
-      ? EP.navigation.publicEventUrl(route.registrationEventId)
-      : EP.baseUrl + 'home#home';
+    var next = root.querySelector('[data-account-page]').dataset.afterSignIn;
 
     function showMode(mode) {
       var signup = mode === 'signup';

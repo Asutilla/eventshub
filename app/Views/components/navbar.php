@@ -1,7 +1,7 @@
 <header class="topbar" id="topbar">
   <div class="topbar__inner">
 
-    <a class="brand" href="<?= esc(parse_url(site_url(), PHP_URL_PATH) ?: '/', 'attr') ?>" data-nav-brand aria-label="EventsHub — go to Home">
+    <a class="brand" href="<?= esc($urls['home'], 'attr') ?>" aria-label="EventsHub — go to Home">
       <span class="brand__mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="3" y="6" width="26" height="23" rx="6" stroke="currentColor" stroke-width="1.8"/>
@@ -17,10 +17,10 @@
     </a>
 
     <nav class="nav-pill-wrap" aria-label="Main navigation">
-      <div class="nav-pill" id="navPillBar" role="tablist" aria-label="Website sections">
+      <div class="nav-pill" id="navPillBar">
         <span class="nav-pill__indicator" id="navPillIndicator" aria-hidden="true"></span>
         <?php foreach (['home' => 'Home', 'events' => 'Events', 'calendar' => 'Calendar', 'about-us' => 'About Us'] as $route => $label): ?>
-          <a href="<?= esc(parse_url(site_url($route), PHP_URL_PATH), 'attr') ?>" class="nav-link<?= $activePage === $route ? ' is-active' : '' ?>" data-route="<?= $route ?>" role="tab" aria-selected="<?= $activePage === $route ? 'true' : 'false' ?>"><?= $label ?></a>
+          <a href="<?= esc($urls[$route], 'attr') ?>" class="nav-link<?= $activePage === $route ? ' is-active' : '' ?>"<?= $activePage === $route ? ' aria-current="page"' : '' ?>><?= $label ?></a>
         <?php endforeach; ?>
       </div>
     </nav>
@@ -71,7 +71,7 @@
       <div class="account-menu-wrap" id="accountMenuWrap">
         <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">EH</button>
         <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>
-          <button type="button" role="menuitem" data-account-menu-action="profile"><i data-lucide="user-round"></i><span>My Profile</span></button>
+          <a href="<?= esc($urls['account'], 'attr') ?>" role="menuitem"><i data-lucide="user-round"></i><span>My Profile</span></a>
           <button type="button" role="menuitem" data-account-menu-action="logout"><i data-lucide="log-out"></i><span>Log out</span></button>
         </div>
       </div>

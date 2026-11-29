@@ -1,6 +1,6 @@
-<section class="account-page" aria-labelledby="accountPageTitle" data-account-page>
+<section class="account-page" aria-labelledby="accountPageTitle" data-account-page data-after-sign-in="<?= esc($afterSignIn, 'attr') ?>">
   <div class="account-page__story">
-    <a class="account-page__brand" href="#home" data-nav-brand aria-label="EventsHub home">
+    <a class="account-page__brand" href="<?= esc($urls['home'], 'attr') ?>" aria-label="EventsHub home">
       <span class="brand__mark" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
       <span><strong>EventsHub</strong><small>Event planning workspace</small></span>
     </a>
@@ -14,7 +14,7 @@
         <span class="badge badge--success">On track</span>
       </div>
     </div>
-    <a class="account-page__back" href="#home" data-route="home"><i data-lucide="arrow-left"></i> Back to EventsHub</a>
+    <a class="account-page__back" href="<?= esc($urls['home'], 'attr') ?>"><i data-lucide="arrow-left"></i> Back to EventsHub</a>
   </div>
 
   <div class="account-page__form-side">

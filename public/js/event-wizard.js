@@ -132,7 +132,7 @@
   function open() {
     if (!EP.account.getCurrentUserSync()) {
       ui.toast('Sign in to create an event.');
-      EP.navigation.go('account');
+      global.location.assign(EP.urls.account);
       return;
     }
     lastFocus = document.activeElement;
@@ -511,7 +511,7 @@
     modified = false;
     close();
     ui.toast('Event created — ' + created.title);
-    if (EP.navigation) EP.navigation.go({ page: 'events', eventId: created.id, tab: 'details' });
+    global.location.assign(EP.urls.events + '/' + encodeURIComponent(created.id) + '/details');
   }
 
   EP.wizard = { init: init, open: open, isOpen: function () { return overlay && !overlay.hidden; } };

@@ -19,13 +19,13 @@ $tabs = [
   <div class="workspace-head__progress" id="workspaceProgress"></div>
 </section>
 
-<nav class="tabs" role="tablist" aria-label="Event sections">
-  <?php foreach ($tabs as $tab) : ?>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-event-tab="<?= esc($tab['id'], 'attr') ?>">
-      <i data-lucide="<?= esc($tab['icon'], 'attr') ?>" aria-hidden="true"></i><span><?= esc($tab['label']) ?></span>
-    </button>
+<nav class="tabs" aria-label="Event sections">
+  <?php foreach ($tabs as $section) : ?>
+    <a class="tab<?= $tab === $section['id'] ? ' is-active' : '' ?>" href="<?= esc(parse_url(site_url("events/{$eventId}/{$section['id']}"), PHP_URL_PATH), 'attr') ?>"<?= $tab === $section['id'] ? ' aria-current="page"' : '' ?>>
+      <i data-lucide="<?= esc($section['icon'], 'attr') ?>" aria-hidden="true"></i><span><?= esc($section['label']) ?></span>
+    </a>
   <?php endforeach; ?>
 </nav>
 
-<div id="workspacePanel" class="workspace-panel" role="tabpanel"></div>
+<div id="workspacePanel" class="workspace-panel"></div>
 <div id="aiMount"></div>

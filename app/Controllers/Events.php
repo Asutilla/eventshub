@@ -39,8 +39,8 @@ class Events extends BaseController
         $session = session();
         $userId = (int) $session->get('accountId');
         if (! $userId) {
-            $accountPath = parse_url(base_url('account'), PHP_URL_PATH);
-            return $this->response->noCache()->redirect($accountPath . '#account/register/' . $eventId, 'location', 303);
+            $accountPath = parse_url(site_url('account'), PHP_URL_PATH);
+            return $this->response->noCache()->redirect($accountPath . '?register=' . $eventId, 'location', 303);
         }
 
         $db = db_connect();
@@ -80,7 +80,7 @@ class Events extends BaseController
             }
         }
 
-        return $this->response->noCache()->redirect(parse_url(base_url("events/{$eventId}/info"), PHP_URL_PATH), 'location', 303);
+        return $this->response->noCache()->redirect(parse_url(site_url("events/{$eventId}/info"), PHP_URL_PATH), 'location', 303);
     }
 
     private function write(string $action, ?string $eventId = null): ResponseInterface

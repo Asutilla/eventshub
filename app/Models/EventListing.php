@@ -8,15 +8,13 @@ class EventListing
     public function page(array $workspace, array $query): array
     {
         $cards = [];
-        foreach ($workspace['publicEvents'] as $event) {
-            $event['workspaceAccess'] = false;
-            $event['status'] = $event['registrationOpen'] ? 'Registration open' : 'Registration closed';
-            $cards[$event['id']] = $event;
-        }
-        foreach ($workspace['events'] as $event) {
-            $event['workspaceAccess'] = true;
-            $event['taskCount'] = $event['tasksDone'] = 0;
-            $event['requirementCount'] = $event['requirementsDone'] = 0;
+        foreach (EventWorkspace::listedEvents($workspace) as $event) {
+            if ($event['workspaceAccess']) {
+                $event['taskCount'] = $event['tasksDone'] = 0;
+                $event['requirementCount'] = $event['requirementsDone'] = 0;
+            } else {
+                $event['status'] = $event['registrationOpen'] ? 'Registration open' : 'Registration closed';
+            }
             $cards[$event['id']] = $event;
         }
         foreach ($workspace['tasks'] as $task) {
@@ -58,13 +56,12 @@ class EventListing
             $events[] = $card;
         }
         usort($events, static function (array $a, array $b) use ($filters): int {
-            $order = match ($filters['sort']) {
+            return match ($filters['sort']) {
                 'title'    => strcasecmp($a['title'], $b['title']),
                 'progress' => ($b['progress'] ?? 0) <=> ($a['progress'] ?? 0),
                 'budget'   => ($b['budgetCents'] ?? 0) <=> ($a['budgetCents'] ?? 0),
                 default    => 0,
             };
-            return $order ?: [$a['date'], $a['startTime'], $a['id']] <=> [$b['date'], $b['startTime'], $b['id']];
         });
 
         return compact('events', 'categories', 'statuses', 'filters');

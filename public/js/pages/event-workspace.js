@@ -33,7 +33,7 @@
       '<span class="badge">' + status + '</span> ' +
       (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '">' +
         (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
-      (status !== 'Private' ? ' <a href="' + ui.escapeHtml(EP.navigation.publicEventUrl(event.id)) + '">Public details</a>' : '') +
+      (status !== 'Private' ? ' <a href="' + ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/info') + '">Public details</a>' : '') +
       '</section>';
   }
 
@@ -80,7 +80,7 @@
     return '<div class="empty-state" style="min-height:420px;">' + ui.icon('calendar-x') +
       '<strong>Event not found</strong>' +
       '<p>The event "' + ui.escapeHtml(id || '') + '" is not available to this account.</p>' +
-      '<a class="btn btn--primary btn--sm" href="' + ui.escapeHtml(EP.eventsUrl) + '">Back to Events</a>' +
+      '<a class="btn btn--primary btn--sm" href="' + ui.escapeHtml(EP.urls.events) + '">Back to Events</a>' +
       '</div>';
   }
 
@@ -155,12 +155,6 @@
       return;
     }
     var tab = TABS.indexOf(route.tab) >= 0 ? route.tab : 'details';
-    root.querySelectorAll('.tab[data-event-tab]').forEach(function (btn) {
-      var isActive = btn.getAttribute('data-event-tab') === tab;
-      btn.setAttribute('data-event-id', event.id);
-      btn.classList.toggle('is-active', isActive);
-      btn.setAttribute('aria-selected', String(isActive));
-    });
 
     aiMount(event);
 
@@ -195,12 +189,6 @@
     EP.components.ai.init(mount, event);
   }
 
-  function destroy() {
-    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-    if (EP.components.planner && EP.components.planner.destroy) EP.components.planner.destroy();
-    if (EP.components.tasks) EP.components.tasks.reset();
-  }
-
   EP.pages = EP.pages || {};
-  EP.pages.eventWorkspace = { init: init, destroy: destroy };
+  EP.pages.eventWorkspace = { init: init };
 })(window);

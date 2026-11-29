@@ -132,13 +132,13 @@ h1, h2, h3 { letter-spacing: -0.035em; line-height: 1.12; font-weight: 700; }
   backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 .account-menu[hidden] { display: none; }
-.account-menu button {
+.account-menu :is(button, a) {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 11px;
   border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text);
   text-align: left; font: inherit; font-size: .82rem; cursor: pointer;
 }
-.account-menu button:hover, .account-menu button:focus-visible { outline: 0; background: var(--surface-muted); }
-.account-menu button svg { width: 16px; height: 16px; color: var(--text-muted); }
+.account-menu :is(button, a):is(:hover, :focus-visible) { outline: 0; background: var(--surface-muted); }
+.account-menu :is(button, a) svg { width: 16px; height: 16px; color: var(--text-muted); }
 .account-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, .8fr); min-height: min(720px, calc(100vh - 230px)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-md); }
 .account-page__story { display: flex; flex-direction: column; justify-content: space-between; min-height: 620px; padding: clamp(26px, 5vw, 60px); background: radial-gradient(circle at 85% 18%, var(--accent-soft), transparent 34%), var(--surface-muted); }
 .account-page__brand { display: inline-flex; align-items: center; gap: 12px; width: fit-content; }

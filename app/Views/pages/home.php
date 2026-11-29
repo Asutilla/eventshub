@@ -1,7 +1,4 @@
 <?php
-/**
- * Home page. Static content lives here; the schedule is hydrated by JS.
- */
 $features = [
     ['icon' => 'calendar-check-2', 'title' => 'Event Planning', 'text' => 'Organize event details, schedules, venues, requirements, and budgets in one workspace.', 'tag' => 'Workspace', 'simulated' => false],
     ['icon' => 'list-todo', 'title' => 'Task Delegation', 'text' => 'Assign responsibilities to organization members and monitor task completion.', 'tag' => 'Team tasks', 'simulated' => false],
@@ -66,7 +63,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   </div>
 </section>
 
-<div id="scheduleMount"></div>
+<?= view('components/event_schedule', ['upcoming' => $upcoming, 'selected' => $selected]) ?>
 
 <section class="closing-cta anim-item" aria-labelledby="ctaTitle">
   <span class="eyebrow">Get started</span>
