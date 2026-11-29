@@ -25,13 +25,8 @@ if ($publicEvent['endTime'] !== '') {
     <p class="badge badge--success" role="status">You’re registered</p>
   <?php elseif (! $publicEvent['registrationOpen']): ?>
     <p class="badge">Registration closed</p>
-  <?php elseif (! $currentUser): ?>
-    <a class="btn btn--primary" href="<?= esc($urls['account'] . '?register=' . $id, 'attr') ?>">Sign in to register</a>
   <?php elseif (! $workspaceAccess): ?>
-    <form method="post" action="<?= esc(parse_url(site_url("events/{$id}/register"), PHP_URL_PATH), 'attr') ?>">
-      <?= csrf_field() ?>
-      <button class="btn btn--primary" type="submit">Register</button>
-    </form>
+    <?= view('components/event_registration', ['eventId' => $id, 'currentUser' => $currentUser], ['saveData' => false]) ?>
   <?php endif; ?>
   <?php if ($workspaceAccess): ?>
     <a class="btn btn--secondary" href="<?= esc(parse_url(site_url("events/{$id}/details"), PHP_URL_PATH), 'attr') ?>">View Event</a>

@@ -10,21 +10,22 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 ?>
 <section class="hero anim-item" aria-labelledby="heroTitle">
   <div class="hero__copy">
-    <span class="eyebrow">Event planning for your organization</span>
-    <h1 class="hero__title" id="heroTitle">Great events begin with a <em>better plan.</em></h1>
-    <p class="hero__lead">Plan school events, organize your team, delegate responsibilities, and manage schedules in one workspace.</p>
+    <span class="eyebrow">Campus events for students</span>
+    <h1 class="hero__title" id="heroTitle">Find your next <em>campus event.</em></h1>
+    <p class="hero__lead">Discover upcoming workshops, competitions, and student activities, then register to attend. Planning an event of your own? You can organize it here, too.</p>
     <div class="hero__actions">
-      <a class="btn btn--primary" href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></a>
+      <a class="btn btn--primary" href="#upcoming-events"><i data-lucide="arrow-down" aria-hidden="true"></i><span>Browse events</span></a>
+      <a class="btn btn--secondary" href="#for-organizers">Organize an event</a>
     </div>
-    <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Sign in to see the events you organize or collaborate on.</span></p>
+    <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Anyone can browse. Sign in to register.</span></p>
   </div>
 
   <div class="hero-art" aria-hidden="true">
     <div class="hero-art__halo"></div>
     <div class="hero-art__board">
       <div class="hero-board__head">
-        <span>Preparation overview</span>
-        <span class="badge badge--success"><i class="status-dot status-dot--success"></i> On track</span>
+        <span>Campus calendar</span>
+        <span class="badge badge--success">Student life</span>
       </div>
       <div class="hero-board__grid">
         <?php foreach ($days as $i => $day) : ?>
@@ -37,19 +38,77 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         <div class="hero-board__row"><span class="hero-board__check"><i data-lucide="circle" aria-hidden="true"></i></span><span class="hero-board__line short"></span><span class="hero-board__line"></span></div>
       </div>
     </div>
-    <div class="hero-float hero-float--one"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Schedule ready</span></div>
-    <div class="hero-float hero-float--two"><i data-lucide="list-checks" aria-hidden="true"></i><span>12 tasks assigned</span></div>
-    <div class="hero-float hero-float--three"><span class="hero-float__ring"></span><span>74% prepared</span></div>
+    <div class="hero-float hero-float--one"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Find campus events</span></div>
+    <div class="hero-float hero-float--two"><i data-lucide="map-pin" aria-hidden="true"></i><span>See where it’s happening</span></div>
+    <div class="hero-float hero-float--three"><i data-lucide="ticket" aria-hidden="true"></i><span>Register to attend</span></div>
   </div>
 </section>
 
-<section class="section-block" aria-labelledby="whatWeDoTitle">
+<section class="section-block home-events" id="upcoming-events" aria-labelledby="upcomingEventsTitle">
+  <div class="section-head-block">
+    <div>
+      <span class="eyebrow">For students</span>
+      <h2 class="section-heading" id="upcomingEventsTitle">Upcoming campus events</h2>
+      <p class="section-lead">See what’s happening on campus and register for events you’d like to attend.</p>
+    </div>
+    <a class="btn btn--secondary" href="<?= esc($urls['events'], 'attr') ?>">Browse all events <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <?php if ($studentEvents === []): ?>
+    <div class="empty-state">
+      <i data-lucide="calendar" aria-hidden="true"></i>
+      <strong>No upcoming public events yet</strong>
+      <p>Check back for new workshops, competitions, and campus activities.</p>
+    </div>
+  <?php else: ?>
+    <div class="events-grid">
+      <?php foreach ($studentEvents as $event): ?>
+        <?php
+        $id = $event['id'];
+        $detailsUrl = parse_url(site_url("events/{$id}/info"), PHP_URL_PATH);
+        $starts = new DateTimeImmutable($event['date'] . ' ' . $event['startTime']);
+        $registered = in_array($id, $registeredEventIds, true);
+        ?>
+        <article class="card event-card">
+          <div class="event-card__top">
+            <div>
+              <span class="badge"><?= esc($event['category'] ?: 'Other') ?></span>
+              <h3 class="event-card__title"><?= esc($event['title']) ?></h3>
+            </div>
+            <?php if ($registered): ?>
+              <span class="badge badge--success">You’re registered</span>
+            <?php elseif ($event['registrationOpen']): ?>
+              <span class="badge badge--success">Registration open</span>
+            <?php else: ?>
+              <span class="badge">Registration closed</span>
+            <?php endif; ?>
+          </div>
+          <?php if ($event['description'] !== ''): ?>
+            <p class="event-card__desc"><?= esc($event['description']) ?></p>
+          <?php endif; ?>
+          <div class="event-card__meta">
+            <span class="event-card__meta-item"><i data-lucide="calendar" aria-hidden="true"></i><time datetime="<?= esc($starts->format('Y-m-d\TH:i'), 'attr') ?>"><?= esc($starts->format('M d · g:i A')) ?></time></span>
+            <span class="event-card__meta-item"><i data-lucide="map-pin" aria-hidden="true"></i><?= esc($event['venue'] ?: 'Venue TBA') ?></span>
+          </div>
+          <div class="event-card__foot">
+            <a class="btn btn--secondary" href="<?= esc($detailsUrl, 'attr') ?>">Event details</a>
+            <?php if ($event['registrationOpen'] && ! $registered && ! in_array($id, $teamEventIds, true)): ?>
+              <?= view('components/event_registration', ['eventId' => $id, 'currentUser' => $currentUser], ['saveData' => false]) ?>
+            <?php endif; ?>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+</section>
+
+<section class="section-block" id="for-organizers" aria-labelledby="whatWeDoTitle">
   <div class="section-head-block anim-item">
     <div>
-      <span class="eyebrow">What we do</span>
+      <span class="eyebrow">For organizers</span>
       <h2 class="section-heading" id="whatWeDoTitle">Everything you need to plan successful events.</h2>
+      <p class="section-lead">We help student leaders and school organizations simplify event planning, improve teamwork, and stay organized from preparation to completion.</p>
     </div>
-    <p class="section-lead">We help student leaders and school organizations simplify event planning, improve teamwork, and stay organized from preparation to completion.</p>
+    <button type="button" class="btn btn--secondary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>New event</span></button>
   </div>
   <div class="feature-grid">
     <?php foreach ($features as $feature) : ?>
@@ -69,5 +128,5 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <span class="eyebrow">Get started</span>
   <h2 id="ctaTitle">Plan together. Achieve more.</h2>
   <p>Bring your organization together and turn your next event into a successful experience.</p>
-  <a class="btn btn--primary" href="<?= esc(parse_url(site_url('events'), PHP_URL_PATH), 'attr') ?>"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Start Planning</span></a>
+  <button type="button" class="btn btn--primary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>Create an event</span></button>
 </section>

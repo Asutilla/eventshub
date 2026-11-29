@@ -32,7 +32,13 @@ class Site extends BaseController
 
     public function home(): string
     {
-        $workspace = (new EventWorkspace())->forUser((int) session()->get('accountId'));
+        $userId = (int) session()->get('accountId');
+        $workspace = (new EventWorkspace())->forUser($userId);
+        $studentEvents = $workspace['publicEvents'];
+        // Keep chronological order within each group, with open registration first.
+        usort($studentEvents, static fn (array $a, array $b): int => $b['registrationOpen'] <=> $a['registrationOpen']);
+        $studentEvents = array_slice($studentEvents, 0, 4);
+
         $today = $this->today()->format('Y-m-d');
         $upcoming = array_values(array_filter(
             EventWorkspace::listedEvents($workspace),
@@ -47,10 +53,13 @@ class Site extends BaseController
             }
         }
 
-        return $this->render('pages/home', 'EventsHub — Event planning workspace', 'home', [
-            'workspace' => $workspace,
-            'upcoming'  => $upcoming,
-            'selected'  => $selected,
+        return $this->render('pages/home', 'EventsHub — Find campus events or organize your own', 'home', [
+            'workspace'          => $workspace,
+            'studentEvents'      => $studentEvents,
+            'registeredEventIds' => (new EventDiscovery())->registeredEventIds($userId, array_column($studentEvents, 'id')),
+            'teamEventIds'       => array_column($workspace['events'], 'id'),
+            'upcoming'           => $upcoming,
+            'selected'           => $selected,
         ]);
     }
 

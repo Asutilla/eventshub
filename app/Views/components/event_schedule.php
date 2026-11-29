@@ -48,7 +48,7 @@
       <?php if ($selected['workspaceAccess']): ?>
         <span class="tabular-nums">Budget ₱<?= number_format($selected['budgetCents'] / 100, $selected['budgetCents'] % 100 ? 2 : 0) ?></span>
       <?php else: ?>
-        <a href="<?= esc(parse_url(site_url("events/{$selected['id']}/info"), PHP_URL_PATH), 'attr') ?>">Details &amp; Register</a>
+        <a href="<?= esc(parse_url(site_url("events/{$selected['id']}/info"), PHP_URL_PATH), 'attr') ?>"><?= $selected['registrationOpen'] ? 'Details &amp; Register' : 'Event details' ?></a>
       <?php endif; ?>
     </div>
   <?php endif; ?>

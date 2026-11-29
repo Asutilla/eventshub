@@ -34,6 +34,18 @@ class EventDiscovery
         return db_connect()->table('event_registrations')->where(['event_id' => $eventId, 'user_id' => $userId])->countAllResults() > 0;
     }
 
+    public function registeredEventIds(int $userId, array $eventIds): array
+    {
+        if ($userId <= 0 || $eventIds === []) {
+            return [];
+        }
+
+        $rows = db_connect()->table('event_registrations')->select('event_id')
+            ->where('user_id', $userId)->whereIn('event_id', $eventIds)->get()->getResultArray();
+
+        return array_map('strval', array_column($rows, 'event_id'));
+    }
+
     public static function hasStarted(array $event): bool
     {
         $timezone = new DateTimeZone(config('App')->appTimezone);
