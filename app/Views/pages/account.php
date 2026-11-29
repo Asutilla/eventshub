@@ -1,7 +1,9 @@
 <section class="account-page" aria-labelledby="accountPageTitle" data-account-page data-after-sign-in="<?= esc($afterSignIn, 'attr') ?>">
   <div class="account-page__story">
     <a class="account-page__brand" href="<?= esc($urls['home'], 'attr') ?>" aria-label="EventsHub home">
-      <span class="brand__mark" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
+      <span class="brand__mark">
+        <img src="<?= esc(base_url('images/eventshub-mark.svg'), 'attr') ?>" alt="" width="30" height="30">
+      </span>
       <span><strong>EventsHub</strong><small>Event planning workspace</small></span>
     </a>
     <div class="account-page__message">

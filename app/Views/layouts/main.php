@@ -13,7 +13,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="EventsHub — a workspace for planning school events, delegating tasks and organizing schedules.">
     <title><?= esc($title ?? 'EventsHub — Event planning workspace') ?></title>
-    <link rel="icon" href="<?= base_url('favicon.ico') ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= esc(base_url('images/eventshub-mark.svg'), 'attr') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">

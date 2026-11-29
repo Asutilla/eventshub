@@ -2,13 +2,8 @@
   <div class="topbar__inner">
 
     <a class="brand" href="<?= esc($urls['home'], 'attr') ?>" aria-label="EventsHub — go to Home">
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="3" y="6" width="26" height="23" rx="6" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M3 13h26M10 3v6M22 3v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <rect x="9" y="17" width="5" height="5" rx="1.6" fill="currentColor"/>
-          <rect x="18" y="17" width="5" height="5" rx="1.6" fill="currentColor" opacity=".45"/>
-        </svg>
+      <span class="brand__mark">
+        <img src="<?= esc(base_url('images/eventshub-mark.svg'), 'attr') ?>" alt="" width="26" height="26">
       </span>
       <span class="brand__text">
         <span class="brand__name">EventsHub</span>
