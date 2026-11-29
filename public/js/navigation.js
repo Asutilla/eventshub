@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  var MAIN = ['home', 'events', 'calendar', 'about-us'];
+  var MAIN = ['home', 'events', 'calendar', 'about-us', 'account'];
   var TABS = ['details', 'planner', 'tasks', 'reports'];
   var LEGACY = {
     overview: 'home', planner: 'home', tasks: 'home',
@@ -102,6 +102,9 @@
       if (global.innerWidth <= 980 && global.innerWidth > 760 && typeof active.scrollIntoView === 'function') {
         active.scrollIntoView({ behavior: global.EP.animations.reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
       }
+    } else if (!active) {
+      var indicator = document.getElementById('navPillIndicator');
+      if (indicator) indicator.style.opacity = '0';
     }
   }
 

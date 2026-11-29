@@ -13,4 +13,5 @@ $routes->get('events', 'Site::events');
 $routes->get('events/(:segment)/(:segment)', 'Site::event/$1/$2');
 $routes->get('calendar', 'Site::calendar');
 $routes->get('about-us', 'Site::about');
+$routes->get('account', 'Site::account');
 $routes->set404Override('App\Controllers\Site::notFound');

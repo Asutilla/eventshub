@@ -55,7 +55,7 @@
     <?php
     // Server-rendered page markup. The client clones the matching template on
     // hash navigation so no page content is duplicated in JavaScript.
-    foreach (['home', 'events', 'event', 'calendar', 'about'] as $pageView) : ?>
+    foreach (['home', 'events', 'event', 'calendar', 'about', 'account'] as $pageView) : ?>
         <template id="view-<?= esc($pageView, 'attr') ?>"><?= view('pages/' . $pageView) ?></template>
     <?php endforeach; ?>
 
@@ -66,6 +66,7 @@
     <script defer src="https://unpkg.com/@zxing/browser@latest"></script>
 
     <script defer src="<?= base_url('js/mock-data.js') ?>"></script>
+    <script defer src="<?= base_url('js/account-store.js') ?>"></script>
     <script defer src="<?= base_url('js/event-store.js') ?>"></script>
     <script defer src="<?= base_url('js/theme.js') ?>"></script>
     <script defer src="<?= base_url('js/appearance.js') ?>"></script>
@@ -82,6 +83,7 @@
     <script defer src="<?= base_url('js/pages/event-workspace.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/calendar.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/about.js') ?>"></script>
+    <script defer src="<?= base_url('js/pages/account.js') ?>"></script>
     <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>

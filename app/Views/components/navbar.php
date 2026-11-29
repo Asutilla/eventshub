@@ -69,7 +69,7 @@
         </div>
       </div>
 
-      <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Demo profile: Alex Reyes (demonstration only)" title="Demo profile — no authentication">AR</button>
+      <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account">EH</button>
 
     </div>
   </div>

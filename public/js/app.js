@@ -55,6 +55,9 @@
     } else if (route.page === 'about-us') {
       currentPage = 'about';
       EP.pages.about.init(container);
+    } else if (route.page === 'account') {
+      currentPage = 'account';
+      EP.pages.account.init(container);
     } else {
       currentPage = 'home';
       EP.pages.home.init(container);
@@ -66,8 +69,12 @@
     if (themeBtn) themeBtn.addEventListener('click', function () { EP.theme.toggle(); });
 
     var avatar = document.getElementById('avatarBtn');
-    if (avatar) avatar.addEventListener('click', function () {
-      EP.ui.toast('Demo profile only — no authentication is implemented.');
+    if (avatar) avatar.addEventListener('click', function () { EP.navigation.go('account'); });
+    if (avatar && EP.account) EP.account.getCurrentUser().then(function (user) {
+      if (!user) return;
+      avatar.textContent = user.name.trim().split(/\s+/).map(function (part) { return part.charAt(0); }).slice(0, 2).join('').toUpperCase();
+      avatar.setAttribute('aria-label', 'Account: ' + user.name);
+      avatar.title = user.name;
     });
 
     document.addEventListener('click', function (e) {

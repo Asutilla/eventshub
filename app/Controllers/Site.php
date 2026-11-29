@@ -47,6 +47,11 @@ class Site extends BaseController
         return $this->render('pages/about', 'About Us — EventsHub', 'about-us');
     }
 
+    public function account(): string
+    {
+        return $this->render('pages/account', 'Account — EventsHub', 'account');
+    }
+
     public function notFound(): string
     {
         service('response')->setStatusCode(404);
