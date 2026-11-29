@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="EventsHub — an AI-powered workspace for planning school events, delegating tasks and organizing schedules.">
-    <title><?= esc($title ?? 'EventsHub — AI-powered workspace') ?></title>
+    <meta name="description" content="EventsHub — a workspace for planning school events, delegating tasks and organizing schedules.">
+    <title><?= esc($title ?? 'EventsHub — Event planning workspace') ?></title>
     <link rel="icon" href="<?= base_url('favicon.ico') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

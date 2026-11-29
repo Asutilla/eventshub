@@ -14,12 +14,6 @@
       </div>
     </div>
 
-    <nav class="app-footer__links" aria-label="Footer navigation">
-      <a href="#home" data-route="home">Home</a>
-      <a href="#events" data-route="events">Events</a>
-      <a href="#calendar" data-route="calendar">Calendar</a>
-      <a href="#about-us" data-route="about-us">About Us</a>
-    </nav>
   </div>
   <div class="app-footer__bottom">
     <span>© <?= date('Y') ?> EventsHub. All rights reserved.</span>

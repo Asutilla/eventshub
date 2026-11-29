@@ -12,7 +12,7 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">EventsHub</span>
-        <span class="brand__subtitle">AI-powered workspace</span>
+        <span class="brand__subtitle">Event planning workspace</span>
       </span>
     </a>
 
