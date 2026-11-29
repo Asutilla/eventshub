@@ -38,6 +38,9 @@
     var head = parts[0] || 'home';
 
     if (MAIN.indexOf(head) >= 0) {
+      if (head === 'account' && parts[1] === 'register' && /^\d+$/.test(parts[2] || '')) {
+        return { page: 'account', registrationEventId: parts[2] };
+      }
       if (head === 'events' && parts.length >= 2) {
         return {
           page: 'events',
@@ -70,6 +73,7 @@
     if (route.page === 'events' && route.eventId && route.tab) {
       return '#events/' + encodeURIComponent(route.eventId) + '/' + route.tab;
     }
+    if (route.page === 'account' && route.registrationEventId) return '#account/register/' + route.registrationEventId;
     return '#' + (MAIN.indexOf(route.page) >= 0 ? route.page : 'home');
   }
 
@@ -122,7 +126,8 @@
       global.history.pushState({ route: desiredAbsolute }, '', desiredAbsolute);
     }
 
-    var same = route.page === current.page && route.eventId === current.eventId && route.tab === current.tab && !opts.force;
+    var same = route.page === current.page && route.eventId === current.eventId && route.tab === current.tab &&
+      route.registrationEventId === current.registrationEventId && !current.publicEvent && !opts.force;
     if (same) return;
 
     var myToken = ++token;
@@ -175,8 +180,22 @@
     var brand = document.querySelector('[data-nav-brand]');
     if (brand) brand.addEventListener('click', function (e) { e.preventDefault(); go('home'); });
 
-    global.addEventListener('hashchange', function () { go(global.location.hash, { updateHash: false }); });
-    global.addEventListener('popstate', function () { go(global.location.hash || parsePath(), { updateHash: false }); });
+    function onHistory() {
+      if (isPublicEventPage()) {
+        if (!current.publicEvent) global.location.reload();
+        return;
+      }
+      go(global.location.hash || parsePath(), { updateHash: false });
+    }
+    global.addEventListener('hashchange', onHistory);
+    global.addEventListener('popstate', onHistory);
+
+    // Public details use a server-rendered page and a normal registration form.
+    if (isPublicEventPage()) {
+      current = { page: 'events', publicEvent: true };
+      setActive(current);
+      return;
+    }
 
     var initial = global.location.hash ? parse(global.location.hash) : parsePath();
     // An unknown server path already rendered the CodeIgniter 404 view.
@@ -197,6 +216,15 @@
     go(initial, { updateHash: false, initial: true, force: true });
   }
 
+  function isPublicEventPage() {
+    var relative = global.location.pathname.slice(basePath().length);
+    return /^\/(?:index\.php\/)?events\/\d+\/info\/?$/.test(relative);
+  }
+
+  function publicEventUrl(id) {
+    return baseUrl() + 'events/' + encodeURIComponent(id) + '/info';
+  }
+
   global.EP = global.EP || {};
   global.EP.navigation = {
     init: init,
@@ -205,6 +233,7 @@
     parsePath: parsePath,
     toHash: toHash,
     urlFor: urlFor,
+    publicEventUrl: publicEventUrl,
     current: function () { return Object.assign({}, current); },
     mainRoutes: MAIN.slice(),
     tabs: TABS.slice()

@@ -26,6 +26,20 @@ test('starts empty and does not use the browser or demo events', () => {
   assert.equal(open().getEvents().length, 0);
 });
 
+test('public listings do not grant access to an event workspace', () => {
+  const date = '2027-01-15';
+  const owned = { id: '1', title: 'My event', date, createdByUserId: 'db-user-1' };
+  const store = open({
+    ...empty,
+    events: [owned],
+    publicEvents: [{ id: '1', title: 'My event', date }, { id: '2', title: 'Public meetup', date }]
+  });
+  assert.deepEqual(Array.from(store.getListedEvents(), event => event.id), ['1', '2']);
+  assert.equal(store.getEvent('1'), owned);
+  assert.equal(store.getEvent('2'), null);
+  assert.equal(store.getEventRole('2', 'db-user-1'), '');
+});
+
 test('publishes only confirmed server records, with assignments, requirement progress and per-event attendance', async () => {
   const event = { id: '1', date: '2026-12-01', budgetCents: 10000, createdByUserId: 'db-user-1' };
   const state = { ...empty, events: [event], tasks: [{ id: '1', eventId: '1', status: 'Todo', budgetCents: 4500, assigneeIds: ['db-user-2'] }],

@@ -5,21 +5,31 @@ namespace App\Models;
 /** Read the records used by the event list, schedule, and workspace together. */
 class EventWorkspace
 {
+    private const ACCESS = '(e.organizer_id=? OR EXISTS (SELECT 1 FROM event_tasks t
+        JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?))';
+
+    public function canAccess(string $eventId, int $userId): bool
+    {
+        return $userId > 0 && db_connect()->query(
+            'SELECT 1 FROM events e WHERE e.id=? AND ' . self::ACCESS,
+            [$eventId, $userId, $userId]
+        )->getNumRows() > 0;
+    }
+
     public function forUser(?int $userId): array
     {
-        $state = ['events' => [], 'tasks' => [], 'requirements' => [], 'members' => [], 'registrations' => [], 'checkIns' => []];
+        $state = ['events' => [], 'tasks' => [], 'requirements' => [], 'members' => [], 'registrations' => [], 'checkIns' => [],
+            'publicEvents' => (new EventDiscovery())->upcoming()];
         if (! $userId) {
             return $state;
         }
         $db = db_connect();
         $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
-                e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt,
+                e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,
                 TIME_FORMAT(e.start_time, '%H:%i') AS startTime, COALESCE(TIME_FORMAT(e.end_time, '%H:%i'), '') AS endTime,
                 CONCAT('db-user-', u.id) AS createdByUserId, u.name AS organizer
             FROM events e JOIN users u ON u.id=e.organizer_id
-            WHERE e.organizer_id=? OR EXISTS (SELECT 1 FROM event_tasks t
-                JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?)
-            ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
+            WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
         $me = $db->table('users')->select('id, name')->where('id', $userId)->get()->getRowArray();
         $members = [];
         if ($me) {
@@ -29,6 +39,7 @@ class EventWorkspace
         $owned = [];
         foreach ($events as $event) {
             $event['id'] = (string) $event['id'];
+            $event['registrationCanOpen'] = ! EventDiscovery::hasStarted(['date' => $event['date'], 'start_time' => $event['startTime']]);
             $owner = $event['createdByUserId'];
             $members[$owner] = ['id' => $owner, 'name' => $event['organizer']];
             $state['events'][] = $event;

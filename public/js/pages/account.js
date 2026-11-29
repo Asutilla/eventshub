@@ -19,7 +19,7 @@
     button.title = user.name;
   }
 
-  function init(root) {
+  function init(root, route) {
     if (!root) return;
     var account = EP.account;
     var loginForm = root.querySelector('#accountLoginForm');
@@ -32,6 +32,9 @@
     var modeLabel = root.querySelector('#accountModeLabel');
     var title = root.querySelector('#accountFormTitle');
     var subtitle = root.querySelector('#accountFormSubtitle');
+    var next = route.registrationEventId
+      ? EP.navigation.publicEventUrl(route.registrationEventId)
+      : EP.baseUrl + 'home#home';
 
     function showMode(mode) {
       var signup = mode === 'signup';
@@ -72,7 +75,7 @@
         loginForm.reset();
         setAvatar(result.user);
         if (EP.ui) EP.ui.toast('Welcome back, ' + result.user.name);
-        global.location.assign(EP.baseUrl + 'home#home');
+        global.location.assign(next);
       });
     });
 
@@ -85,7 +88,7 @@
         signupForm.reset();
         setAvatar(result.user);
         if (EP.ui) EP.ui.toast('Your account is ready, ' + result.user.name);
-        global.location.assign(EP.baseUrl + 'home#home');
+        global.location.assign(next);
       });
     });
 

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\EventWorkspace;
+use App\Models\EventDiscovery;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
 use DomainException;
@@ -33,6 +34,55 @@ class Events extends BaseController
         return $this->write($action, $eventId);
     }
 
+    public function attend(string $eventId): ResponseInterface
+    {
+        $session = session();
+        $userId = (int) $session->get('accountId');
+        if (! $userId) {
+            $accountPath = parse_url(base_url('account'), PHP_URL_PATH);
+            return $this->response->noCache()->redirect($accountPath . '#account/register/' . $eventId, 'location', 303);
+        }
+
+        $db = db_connect();
+        $db->transException(true)->transBegin();
+        try {
+            // Use the same event lock as Open/Close and organizer roster edits.
+            $event = $db->query('SELECT date, start_time, registration_status FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+            if (! $event || $event['registration_status'] === 'private') {
+                throw new DomainException('This event is not available.');
+            }
+            if (! (new EventDiscovery())->isRegistered($eventId, $userId)) {
+                if ($event['registration_status'] !== 'open' || EventDiscovery::hasStarted($event)) {
+                    throw new DomainException('Registration for this event is closed.');
+                }
+                if ((new EventWorkspace())->canAccess($eventId, $userId)) {
+                    throw new DomainException('You are already on the organizing team for this event.');
+                }
+                $user = $db->table('users')->select('name')->where('id', $userId)->get()->getRowArray();
+                if (! $user) {
+                    throw new DomainException('Sign in again before registering.');
+                }
+                $db->table('event_registrations')->insert([
+                    'event_id' => $eventId, 'user_id' => $userId, 'name' => $user['name'],
+                    'token' => bin2hex(random_bytes(24)),
+                ]);
+            }
+            if (! $db->transStatus() || ! $db->transCommit()) {
+                throw new \RuntimeException('Registration transaction failed.');
+            }
+        } catch (Throwable $e) {
+            $db->transRollback();
+            if ($e instanceof DomainException) {
+                $session->setFlashdata('registrationError', $e->getMessage());
+            } else {
+                log_message('error', 'Registration failed: {error}', ['error' => $e->getMessage()]);
+                $session->setFlashdata('registrationError', 'Could not register. Please try again.');
+            }
+        }
+
+        return $this->response->noCache()->redirect(parse_url(base_url("events/{$eventId}/info"), PHP_URL_PATH), 'location', 303);
+    }
+
     private function write(string $action, ?string $eventId = null): ResponseInterface
     {
         $userId = (int) session()->get('accountId');
@@ -49,11 +99,16 @@ class Events extends BaseController
             if ($eventId === null) {
                 $id = $this->createEvent($userId, $data);
             } else {
-                $event = $this->db->query('SELECT organizer_id FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+                $event = $this->db->query('SELECT organizer_id, date, start_time, registration_status FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
                 if (! $event || (int) $event['organizer_id'] !== $userId) {
                     throw new DomainException('Only the event organizer can change this event.', 403);
                 }
-                $id = $this->changeEvent($eventId, $action, $data);
+                if ($action === 'registration-status') {
+                    $this->changeRegistrationStatus($eventId, $event, $data);
+                    $id = $eventId;
+                } else {
+                    $id = $this->changeEvent($eventId, $action, $data);
+                }
             }
             if (! $this->db->transStatus() || ! $this->db->transCommit()) {
                 throw new \RuntimeException('Event transaction failed.');
@@ -67,6 +122,21 @@ class Events extends BaseController
             return $this->reply(['error' => 'Could not save the changes. Please try again.'], 500);
         }
         return $this->reply(['id' => (string) $id, 'state' => (new EventWorkspace())->forUser($userId)]);
+    }
+
+    private function changeRegistrationStatus(string $eventId, array $event, array $data): void
+    {
+        $open = $data['open'] ?? null;
+        if (! is_bool($open)) {
+            throw new DomainException('Choose whether to open or close registration.');
+        }
+        if ($open && EventDiscovery::hasStarted($event)) {
+            throw new DomainException('Registration can only open before the event starts.');
+        }
+        if (! $open && $event['registration_status'] === 'private') {
+            return;
+        }
+        $this->db->table('events')->where('id', $eventId)->update(['registration_status' => $open ? 'open' : 'closed']);
     }
 
     private function createEvent(int $owner, array $data): string

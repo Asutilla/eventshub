@@ -22,7 +22,16 @@
   }
 
   function eventsOn(dateISO) {
-    return store.getEvents().filter(function (e) { return e.date === dateISO; });
+    return store.getListedEvents().filter(function (e) { return e.date === dateISO; });
+  }
+
+  function eventLink(event, className, workspaceLabel, publicLabel) {
+    if (store.getEvent(event.id)) {
+      return '<button type="button" class="' + className + '" data-event-tab="details" data-event-id="' +
+        ui.escapeHtml(event.id) + '">' + ui.escapeHtml(workspaceLabel) + '</button>';
+    }
+    return '<a class="' + className + '" href="' + ui.escapeHtml(EP.navigation.publicEventUrl(event.id)) + '">' +
+      ui.escapeHtml(publicLabel) + '</a>';
   }
 
   function dayCell(dateISO, dayNumber, muted) {
@@ -63,7 +72,7 @@
       days.push('<div class="calendar-day' + (dateISO === ui.todayISO() ? ' is-today' : '') + (dateISO === selected ? ' is-selected' : '') + '">' +
         '<span class="calendar-day__num">' + ui.escapeHtml(ui.formatShortDate(dateISO)) + '</span>' +
         (list.length ? list.map(function (e) {
-          return '<button type="button" class="calendar-day__tag" data-event-tab="details" data-event-id="' + ui.escapeHtml(e.id) + '">' + ui.escapeHtml(e.title) + '</button>';
+           return eventLink(e, 'calendar-day__tag', e.title, e.title);
         }).join('') : '<span class="calendar-day__more">No events</span>') +
         '</div>');
     }
@@ -81,7 +90,7 @@
         (list.length ? '<div class="selected-date-events">' + list.map(function (e) {
           return '<div class="selected-event-row">' +
             '<div><strong>' + ui.escapeHtml(e.title) + '</strong><div class="meta-text">' + ui.escapeHtml(ui.formatTime(e.startTime)) + ' · ' + ui.escapeHtml(e.venue || 'Venue TBA') + '</div></div>' +
-            '<button type="button" class="btn btn--secondary btn--sm" data-event-tab="details" data-event-id="' + ui.escapeHtml(e.id) + '">Open Event ' + ui.icon('arrow-right') + '</button>' +
+             eventLink(e, 'btn btn--secondary btn--sm', 'Open Event', 'Details & Register') +
           '</div>';
         }).join('') + '</div>' : '<div class="empty-state">' + ui.icon('calendar') + '<strong>No events on this date</strong><p>Select another date or create a new event.</p></div>') +
       '</section>';

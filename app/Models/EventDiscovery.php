@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Database\BaseBuilder;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/** The event information available outside the organizer's workspace. */
+class EventDiscovery
+{
+    public function upcoming(): array
+    {
+        $now = self::now();
+        $events = $this->published()
+            ->groupStart()
+                ->where('date >', $now->format('Y-m-d'))
+                ->orGroupStart()->where('date', $now->format('Y-m-d'))->where('start_time >', $now->format('H:i:s'))->groupEnd()
+            ->groupEnd()
+            ->orderBy('date')->orderBy('start_time')->get()->getResultArray();
+
+        return array_map([$this, 'format'], $events);
+    }
+
+    public function find(string $eventId): ?array
+    {
+        $event = $this->published()->where('id', $eventId)->get()->getRowArray();
+
+        return $event ? $this->format($event) : null;
+    }
+
+    public function isRegistered(string $eventId, int $userId): bool
+    {
+        return db_connect()->table('event_registrations')->where(['event_id' => $eventId, 'user_id' => $userId])->countAllResults() > 0;
+    }
+
+    public static function hasStarted(array $event): bool
+    {
+        $timezone = new DateTimeZone(config('App')->appTimezone);
+        $start = new DateTimeImmutable($event['date'] . ' ' . $event['start_time'], $timezone);
+
+        return $start <= self::now();
+    }
+
+    private static function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
+    }
+
+    private function published(): BaseBuilder
+    {
+        return db_connect()->table('events')
+            ->select('id, title, description, category, date, start_time, end_time, venue, registration_status')
+            ->whereIn('registration_status', ['open', 'closed']);
+    }
+
+    private function format(array $event): array
+    {
+        return [
+            'id' => (string) $event['id'],
+            'title' => $event['title'],
+            'description' => $event['description'],
+            'category' => $event['category'],
+            'date' => $event['date'],
+            'startTime' => substr($event['start_time'], 0, 5),
+            'endTime' => substr($event['end_time'] ?? '', 0, 5),
+            'venue' => $event['venue'],
+            'registrationOpen' => $event['registration_status'] === 'open' && ! self::hasStarted($event),
+        ];
+    }
+}

@@ -57,7 +57,7 @@
       EP.pages.about.init(container);
     } else if (route.page === 'account') {
       currentPage = 'account';
-      EP.pages.account.init(container);
+      EP.pages.account.init(container, route);
     } else {
       currentPage = 'home';
       EP.pages.home.init(container);

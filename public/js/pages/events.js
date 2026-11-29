@@ -19,8 +19,9 @@
 
   function filtered() {
     var q = filters.query.trim().toLowerCase();
-    var list = store.getEvents().filter(function (e) {
-      if (filters.status !== 'all' && e.status !== filters.status) return false;
+    var list = store.getListedEvents().filter(function (e) {
+      var status = e.status || (e.registrationOpen ? 'Registration open' : 'Registration closed');
+      if (filters.status !== 'all' && status !== filters.status) return false;
       if (filters.category !== 'all' && e.category !== filters.category) return false;
       if (!q) return true;
       return [e.title, e.description, e.venue, e.category, e.status]
@@ -32,7 +33,20 @@
     return list;
   }
 
+  function publicCard(event) {
+    return '<article class="card event-card anim-item">' +
+      '<div class="event-card__top"><div><span class="badge">' + ui.escapeHtml(event.category) + '</span>' +
+      '<h2 class="event-card__title">' + ui.escapeHtml(event.title) + '</h2></div>' +
+      '<span class="badge">' + (event.registrationOpen ? 'Registration open' : 'Registration closed') + '</span></div>' +
+      '<p class="event-card__desc">' + ui.escapeHtml(event.description || 'No description provided.') + '</p>' +
+      '<div class="event-card__meta">' + ui.escapeHtml(ui.formatShortDate(event.date)) + ' · ' +
+      ui.escapeHtml(ui.formatTime(event.startTime)) + ' · ' + ui.escapeHtml(event.venue) + '</div>' +
+      '<div class="event-card__foot"><a class="btn btn--secondary btn--sm" href="' +
+      ui.escapeHtml(EP.navigation.publicEventUrl(event.id)) + '">Details &amp; Register ' + ui.icon('arrow-right') + '</a></div></article>';
+  }
+
   function eventCard(event) {
+    if (!store.getEvent(event.id)) return publicCard(event);
     var progress = store.getProgress(event.id);
     var taskPercent = progress.totalTasks ? Math.round((progress.completedTasks / progress.totalTasks) * 100) : 0;
     var role = currentUser ? store.getEventRole(event.id, currentUser.id) : '';
@@ -108,7 +122,7 @@
       search.value = filters.query;
       search.addEventListener('input', function () { filters.query = search.value; refresh(root); });
     }
-    fillSelect(root.querySelector('#eventsStatus'), store.getStatuses(), filters.status);
+    fillSelect(root.querySelector('#eventsStatus'), store.getStatuses().concat(['Registration open', 'Registration closed']), filters.status);
     fillSelect(root.querySelector('#eventsCategory'), store.getCategories(), filters.category);
     var sort = root.querySelector('#eventsSort');
     if (sort) sort.value = filters.sort;

@@ -23,6 +23,20 @@
     return '<div class="info-list__row"><span>' + ui.escapeHtml(label) + '</span><span>' + ui.escapeHtml(value === null || value === undefined ? '—' : value) + '</span></div>';
   }
 
+  function registrationControls(event) {
+    var open = event.registrationStatus === 'open' && event.registrationCanOpen;
+    var status = event.registrationStatus === 'private' ? 'Private' : (open ? 'Open' : 'Closed');
+    return '<section class="card" aria-labelledby="registrationTitle">' +
+      '<h2 class="section-heading" id="registrationTitle">Student registration</h2>' +
+      '<p class="muted">' + (status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
+        'New sign-ups stop when registration closes or the event starts.') + '</p>' +
+      '<span class="badge">' + status + '</span> ' +
+      (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '">' +
+        (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
+      (status !== 'Private' ? ' <a href="' + ui.escapeHtml(EP.navigation.publicEventUrl(event.id)) + '">Public details</a>' : '') +
+      '</section>';
+  }
+
   function detailsPanel(event) {
     var p = store.getProgress(event.id);
     var organizer = store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id);
@@ -59,7 +73,7 @@
               (item.done ? ' checked' : '') + (organizer ? '' : ' disabled') + '> ' + ui.escapeHtml(item.name) + '</label>';
           }).join('<br>') +
         '</section>' +
-      '</div>';
+       '</div>' + (organizer ? registrationControls(event) : '');
   }
 
   function notFoundHtml(id) {
@@ -101,6 +115,20 @@
   function wirePanel(root, event, tab, refresh) {
     if (tab === 'planner' && root.querySelector('.checker-layout')) EP.components.planner.init(root, event);
     if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root.querySelector('#tasksPanel'), event, refresh);
+    var registrationButton = root.querySelector('[data-registration-open]');
+    if (registrationButton) {
+      registrationButton.addEventListener('click', async function () {
+        registrationButton.disabled = true;
+        var open = registrationButton.dataset.registrationOpen === 'true';
+        try {
+          await store.setRegistrationOpen(event.id, open);
+          ui.toast(open ? 'Registration opened' : 'Registration closed');
+        } catch (error) {
+          registrationButton.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
+      });
+    }
     root.querySelectorAll('[data-requirement]').forEach(function (checkbox) {
       checkbox.addEventListener('change', async function () {
         checkbox.disabled = true;

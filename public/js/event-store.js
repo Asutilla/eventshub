@@ -73,6 +73,11 @@
     },
 
     getEvents: function () { return state.events.slice().sort(byDate); },
+    getListedEvents: function () {
+      var workspaceIds = new Set(state.events.map(function (event) { return event.id; }));
+      var publicOnly = (state.publicEvents || []).filter(function (event) { return !workspaceIds.has(event.id); });
+      return state.events.concat(publicOnly).sort(byDate);
+    },
     getEvent: function (id) {
       return state.events.find(function (e) { return e.id === id; }) || null;
     },
@@ -111,7 +116,7 @@
     },
     getUpcomingEvents: function (referenceDate) {
       var today = referenceDate || new Date().toISOString().slice(0, 10);
-      return state.events.filter(function (e) { return String(e.date) >= today; }).sort(byDate);
+      return store.getListedEvents().filter(function (e) { return String(e.date) >= today; });
     },
 
     getAllTasks: function () { return state.tasks.slice(); },
@@ -198,6 +203,10 @@
     toggleRequirement: function (id) {
       var req = store.getRequirement(id);
       return write(req.eventId + '/requirement', { id: id, done: !req.done });
+    },
+
+    setRegistrationOpen: function (eventId, open) {
+      return write(eventId + '/registration-status', { open: open });
     },
 
     getProgress: function (eventId) {

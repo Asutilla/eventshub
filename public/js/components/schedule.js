@@ -17,6 +17,10 @@
 
   function summaryHtml(event) {
     if (!event) return '<span>No event selected</span><span>—</span>';
+    if (!store.getEvent(event.id)) {
+      return '<span>Selected: <strong>' + ui.escapeHtml(event.title) + '</strong></span>' +
+        '<a href="' + ui.escapeHtml(EP.navigation.publicEventUrl(event.id)) + '">Details &amp; Register</a>';
+    }
     return '<span>Selected: <strong>' + ui.escapeHtml(event.title) + '</strong> · ' + ui.escapeHtml(event.status || 'Planning') + '</span>' +
       '<span class="tabular-nums">Budget ' + ui.escapeHtml(store.formatCurrency(event.budgetCents)) + '</span>';
   }
@@ -34,7 +38,7 @@
           '<span class="timeline-event__title">' + ui.escapeHtml(event.title) + '</span>' +
           '<span class="timeline-event__foot">' +
             '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
-            '<span class="tabular-nums">' + ui.icon('users') + Number(event.attendees || 0) + '</span>' +
+             (store.getEvent(event.id) ? '<span class="tabular-nums">' + ui.icon('users') + Number(event.attendees || 0) + '</span>' : '') +
           '</span>' +
         '</button>' +
       '</div>';
@@ -62,7 +66,7 @@
     }
 
     if (!selectedId || !events.some(function (e) { return e.id === selectedId; })) selectedId = events[0].id;
-    var selected = store.getEvent(selectedId) || events[0];
+    var selected = events.find(function (event) { return event.id === selectedId; });
 
     return '' +
       '<section class="card timeline-card anim-item" aria-labelledby="scheduleHeading">' +
@@ -83,7 +87,7 @@
 
   function select(id, root) {
     var scope = root || document;
-    var event = store.getEvent(id);
+    var event = orderedEvents().find(function (item) { return item.id === id; });
     if (!event) return;
     selectedId = id;
     scope.querySelectorAll('.timeline-item').forEach(function (node) {
