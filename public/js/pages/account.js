@@ -1,5 +1,5 @@
 /* ========================================================================
-   Account demo page: login and sign-up backed by the local account store.
+   Account forms backed by the EventsHub account service.
    ======================================================================== */
 
 (function (global) {
@@ -39,7 +39,7 @@
       signupForm.hidden = !signup;
       modeLabel.textContent = signup ? 'Get started' : 'Welcome back';
       title.textContent = signup ? 'Create your account' : 'Sign in';
-      subtitle.textContent = signup ? 'Create a local demo account to try EventsHub.' : 'Use your local demo account to continue.';
+      subtitle.textContent = signup ? 'Create your EventsHub account.' : 'Use your EventsHub account to continue.';
       switchLine.innerHTML = signup
         ? 'Already have an account? <button type="button" data-account-mode="login">Sign in</button>'
         : 'New to EventsHub? <button type="button" data-account-mode="signup">Create an account</button>';

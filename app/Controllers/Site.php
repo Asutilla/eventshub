@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\UserModel;
+
 /**
  * Serves the frontend pages. These methods only select views: all event data,
  * state, navigation and interaction stay in the browser (no database/models).
@@ -10,7 +12,9 @@ class Site extends BaseController
 {
     private function render(string $view, string $title, string $activePage, array $extra = []): string
     {
+        $this->response->noCache();
         return view('layouts/main', array_merge([
+            'currentUser' => (new UserModel())->sessionProfile(),
             'title'       => $title,
             'activePage'  => $activePage,
             'contentView' => $view,

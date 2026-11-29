@@ -92,7 +92,7 @@
         if (firstItem) firstItem.focus();
       }
     });
-    if (accountMenu) accountMenu.addEventListener('click', function (event) {
+    if (accountMenu) accountMenu.addEventListener('click', async function (event) {
       var action = event.target.closest('[data-account-menu-action]');
       if (!action) return;
       closeAccountMenu();
@@ -100,13 +100,13 @@
         EP.navigation.go('account');
         return;
       }
-      if (EP.account && !EP.account.signOut()) {
-        if (EP.ui) EP.ui.toast('You could not be signed out because browser storage is unavailable', 'warning');
+      var result = await EP.account.signOut();
+      if (!result.ok) {
+        if (EP.ui) EP.ui.toast(result.error, 'warning');
         return;
       }
-      setAccountAvatar(null);
-      EP.navigation.go({ page: 'account' }, { force: true });
-      if (EP.ui) EP.ui.toast('You have signed out');
+      global.history.replaceState(null, '', EP.baseUrl + 'account#account');
+      global.location.reload();
     });
     document.addEventListener('click', function (event) {
       if (accountMenuWrap && !accountMenuWrap.contains(event.target)) closeAccountMenu();

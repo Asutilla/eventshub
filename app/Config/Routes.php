@@ -14,4 +14,11 @@ $routes->get('events/(:segment)/(:segment)', 'Site::event/$1/$2');
 $routes->get('calendar', 'Site::calendar');
 $routes->get('about-us', 'Site::about');
 $routes->get('account', 'Site::account');
+$routes->group('account', ['filter' => 'csrf'], static function (RouteCollection $routes): void {
+    $routes->post('signup', 'Account::signup');
+    $routes->post('login', 'Account::login');
+    $routes->post('profile', 'Account::profile');
+    $routes->post('password', 'Account::password');
+    $routes->post('logout', 'Account::logout');
+});
 $routes->set404Override('App\Controllers\Site::notFound');

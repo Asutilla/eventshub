@@ -23,6 +23,12 @@
         // reached through a different host alias (localhost vs 127.0.0.1).
         var basePath = <?= json_encode(rtrim(parse_url(base_url(), PHP_URL_PATH) ?: '/', '/') . '/') ?>;
         window.EP.baseUrl = basePath;
+        window.EP.accountConfig = <?= json_encode([
+            'base' => rtrim(parse_url(site_url('account'), PHP_URL_PATH), '/') . '/',
+            'user' => $currentUser,
+            'csrfName' => csrf_token(),
+            'csrf' => csrf_hash(),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
       })();
     </script>
     <link rel="stylesheet" href="<?= base_url('css/themes.css') ?>">
