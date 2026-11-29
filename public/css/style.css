@@ -176,6 +176,49 @@ h1, h2, h3 { letter-spacing: -0.035em; line-height: 1.12; font-weight: 700; }
 .account-form__error[hidden] { display: none; }
 .account-card__switch { margin: 22px 0 0; text-align: center; color: var(--text-muted); font-size: .76rem; }
 .account-card__switch button { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 700; cursor: pointer; }
+.account-verification {
+  --code-focus: #3366a8;
+  --verify-button: #142037;
+  --verify-button-text: #fff;
+  text-align: center;
+}
+[data-theme="dark"] .account-verification {
+  --code-focus: #91bfff;
+  --verify-button: #dce8f9;
+  --verify-button-text: #142037;
+}
+.account-verification .account-card__heading { margin-bottom: 22px; }
+.account-verification .account-card__heading p { overflow-wrap: anywhere; }
+.account-verification .account-form { justify-items: center; }
+.account-code {
+  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 12px); width: min(100%, 244px);
+}
+.account-code__cell {
+  min-height: 48px; aspect-ratio: 0.88; display: grid; place-items: center;
+  border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-raised);
+  color: var(--text); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+/* One real input keeps paste, mobile code autofill and keyboard editing native. */
+.account-form .account-code__input {
+  position: absolute; inset: 0; height: 100%; z-index: 1; opacity: 0;
+  font-size: 1rem; cursor: text;
+}
+.account-code:focus-within .account-code__cell.is-current {
+  outline: 2px solid var(--code-focus); outline-offset: -1px;
+}
+.account-code:focus-within .account-code__cell.is-selected {
+  background: color-mix(in srgb, var(--code-focus) 20%, var(--surface-raised));
+}
+.account-verification__expiry { margin: 0; white-space: normal; }
+.account-verification__expiry.badge--success { color: var(--accent-strong); }
+.btn.account-verification__continue {
+  min-width: 145px; min-height: 44px; background: var(--verify-button); color: var(--verify-button-text);
+  letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.75rem;
+}
+.account-verification__resend { margin: 0; }
+.account-verification__resend button { color: var(--code-focus); min-height: 32px; text-decoration: underline; }
+.account-verification__resend button:disabled { color: var(--text-muted); cursor: default; text-decoration: none; }
 .account-page__notice { display: flex; align-items: center; gap: 8px; width: min(420px, 100%); margin: 18px 0 0; color: var(--text-faint); font-size: .68rem; }
 .account-page__notice svg { width: 15px; height: 15px; flex: none; color: var(--accent); }
 .account-profile { display: grid; justify-items: center; text-align: center; }

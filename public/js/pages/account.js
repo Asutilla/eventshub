@@ -37,6 +37,7 @@
     var cancel = root.querySelector('#verificationCancel');
     var verify = verificationForm.querySelector('[type="submit"]');
     var code = verificationForm.elements.code;
+    var codeCells = Array.from(verificationForm.querySelectorAll('.account-code__cell'));
     var challenge = null;
     var purpose = null;
     var expiresAt = 0;
@@ -79,17 +80,33 @@
       target.hidden = !message;
     }
 
+    function formatCountdown(seconds) {
+      return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+
+    function renderCode() {
+      var start = code.selectionStart;
+      var end = code.selectionEnd;
+      var current = Math.min(start, codeCells.length - 1);
+      codeCells.forEach(function (cell, index) {
+        cell.textContent = code.value[index] || '';
+        cell.classList.toggle('is-current', index === current);
+        cell.classList.toggle('is-selected', index >= start && index < end);
+      });
+    }
+
     function updateVerificationControls() {
       var now = Date.now();
       var secondsLeft = Math.max(0, Math.ceil((expiresAt - now) / 1000));
       var wait = Math.max(0, Math.ceil((retryAt - now) / 1000));
-      verify.disabled = busy || !challenge || !secondsLeft;
+      verify.disabled = busy || !challenge || !secondsLeft || code.value.length !== codeCells.length;
       resend.disabled = busy || !challenge || wait > 0;
       cancel.disabled = busy;
       verificationExpiry.textContent = secondsLeft
-        ? 'Code expires in ' + secondsLeft + ' seconds.'
+        ? 'Code expires in ' + formatCountdown(secondsLeft)
         : challenge ? 'Request a new code to continue.' : 'Go back to start again.';
-      resend.textContent = wait > 0 ? 'Resend code in ' + wait + 's' : 'Resend code';
+      verificationExpiry.classList.toggle('badge--success', secondsLeft > 0);
+      resend.textContent = wait > 0 ? 'Resend in ' + formatCountdown(wait) : 'Resend code';
     }
 
     function setChallenge(value) {
@@ -107,10 +124,11 @@
       authCard.hidden = true;
       profileCard.hidden = true;
       verificationCard.hidden = false;
+      code.value = '';
       setChallenge(result.verification);
       showError(verificationError, result.error);
-      code.value = '';
       code.focus();
+      renderCode();
       if (timer === null) timer = global.setInterval(updateVerificationControls, 500);
     }
 
@@ -137,6 +155,29 @@
       if (result.ok) saved(result.user);
     }
 
+    code.addEventListener('input', function () {
+      var digits = code.value.replace(/[^0-9]/g, '').slice(0, codeCells.length);
+      if (code.value !== digits) {
+        var caret = code.value.slice(0, code.selectionStart).replace(/[^0-9]/g, '').length;
+        code.value = digits;
+        code.setSelectionRange(caret, caret);
+      }
+      renderCode();
+      updateVerificationControls();
+    });
+    document.addEventListener('selectionchange', function () {
+      if (document.activeElement === code) renderCode();
+    });
+    code.addEventListener('click', function (event) {
+      if (event.detail !== 1 || code.selectionStart !== code.selectionEnd) return;
+      var index = codeCells.findIndex(function (cell) {
+        return event.clientX <= cell.getBoundingClientRect().right;
+      });
+      var digit = index < 0 ? code.value.length : Math.min(index, code.value.length);
+      code.setSelectionRange(digit, digit + 1);
+      renderCode();
+    });
+
     verificationForm.addEventListener('submit', async function (event) {
       event.preventDefault();
       if (verify.disabled) return;
@@ -156,7 +197,9 @@
       if ('verification' in result) setChallenge(result.verification);
       showError(verificationError, result.error);
       updateVerificationControls();
+      code.focus();
       code.select();
+      renderCode();
     });
 
     resend.addEventListener('click', async function () {

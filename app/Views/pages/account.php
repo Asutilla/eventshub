@@ -43,20 +43,25 @@
       <p class="account-card__switch" id="accountModeSwitch">New to EventsHub? <button type="button" data-account-mode="signup">Create an account</button></p>
     </section>
 
-    <section class="account-card card" id="accountVerificationCard" aria-labelledby="verificationTitle" hidden>
+    <section class="account-card account-verification card" id="accountVerificationCard" aria-labelledby="verificationTitle" hidden>
       <div class="account-card__heading">
-        <span class="section-mini-title">Email verification</span>
-        <h2 id="verificationTitle">Check your email</h2>
-        <p>Enter the four-digit code for <strong id="verificationEmail"></strong>.</p>
+        <h2 id="verificationTitle">Verify your email</h2>
+        <p id="verificationInstructions">Enter the 4-digit code sent to <strong id="verificationEmail"></strong>.</p>
       </div>
       <form id="accountVerificationForm" class="account-form" method="post">
-        <label>Verification code
-          <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" aria-describedby="verificationExpiry" required>
-        </label>
-        <p class="account-form__hint" id="verificationExpiry"></p>
+        <div class="account-code">
+          <label class="sr-only" for="verificationCode">Verification code</label>
+          <input class="account-code__input" id="verificationCode" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" aria-describedby="verificationInstructions verificationExpiry" required>
+          <?php for ($digit = 0; $digit < 4; $digit++): ?>
+            <span class="account-code__cell" aria-hidden="true"></span>
+          <?php endfor; ?>
+        </div>
+        <p class="badge account-verification__expiry" id="verificationExpiry"></p>
         <p class="account-form__error" id="verificationError" role="alert" hidden></p>
-        <button type="submit" class="btn btn--primary account-form__submit">Verify email</button>
-        <button type="button" class="btn btn--secondary" id="verificationResend">Resend code</button>
+        <button type="submit" class="btn btn--primary account-verification__continue">Continue</button>
+        <p class="account-card__switch account-verification__resend">
+          Didn’t receive a code? <button type="button" id="verificationResend">Resend code</button>
+        </p>
       </form>
       <p class="account-card__switch"><button type="button" id="verificationCancel">Go back</button></p>
     </section>
