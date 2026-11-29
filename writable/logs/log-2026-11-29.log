@@ -509,3 +509,1270 @@ in SYSTEMPATH\Security\Security.php on line 208.
 12 SYSTEMPATH\Common.php(1268): CodeIgniter\View\View->render('layouts/main', [], true)
 13 Standard input code(13): view('layouts/main', [...])
 DEBUG - 2026-11-29 17:42:03 --> Session: Initialization under CLI aborted.
+ERROR - 2026-11-29 19:17:36 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:36 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:36 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:36 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:36\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-29 19:17:38 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:38 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:38 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:38 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-29 19:17:38 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:38 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:38 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:38 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:38\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-29 19:17:39 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:39 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:39 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:39 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-29 19:17:39 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:39 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:39 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:39 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:39\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-29 19:17:45 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:45 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:45 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:45 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:45\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-29 19:17:46 --> Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:46 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+[Method: GET, Route: home]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 2 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 3 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 4 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 5 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 6 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 7 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+11 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:46 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 4 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 5 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 6 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-29 19:17:46 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.events' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN (\'open\',\'closed\')
+AND   (
+`date` > \'2026-11-29\'
+OR    (
+`date` = \'2026-11-29\'
+AND `start_time` > \'19:17:46\'
+  )
+ )
+ORDER BY `date`, `start_time`')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 5 APPPATH\Models\EventDiscovery.php(20): CodeIgniter\Database\BaseBuilder->get()
+ 6 APPPATH\Models\EventWorkspace.php(37): App\Models\EventDiscovery->upcoming()
+ 7 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(3)
+ 8 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 9 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+10 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+14 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')

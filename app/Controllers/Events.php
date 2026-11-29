@@ -2,8 +2,9 @@
 
 namespace App\Controllers;
 
-use App\Models\EventWorkspace;
+use App\Libraries\EventTicketMailer;
 use App\Models\EventDiscovery;
+use App\Models\EventWorkspace;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
 use DomainException;
@@ -43,11 +44,12 @@ class Events extends BaseController
             return $this->response->noCache()->redirect($accountPath . '?register=' . $eventId, 'location', 303);
         }
 
+        $token = null;
         $db = db_connect();
         $db->transException(true)->transBegin();
         try {
             // Use the same event lock as Open/Close and organizer roster edits.
-            $event = $db->query('SELECT date, start_time, registration_status FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+            $event = $db->query('SELECT title, date, start_time, end_time, venue, registration_status FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
             if (! $event || $event['registration_status'] === 'private') {
                 throw new DomainException('This event is not available.');
             }
@@ -58,13 +60,14 @@ class Events extends BaseController
                 if ((new EventWorkspace())->canAccess($eventId, $userId)) {
                     throw new DomainException('You are already on the organizing team for this event.');
                 }
-                $user = $db->table('users')->select('name')->where('id', $userId)->get()->getRowArray();
+                $user = $db->table('users')->select('name, email, email_verified_at')->where('id', $userId)->get()->getRowArray();
                 if (! $user) {
                     throw new DomainException('Sign in again before registering.');
                 }
+                $token = bin2hex(random_bytes(24));
                 $db->table('event_registrations')->insert([
                     'event_id' => $eventId, 'user_id' => $userId, 'name' => $user['name'],
-                    'token' => bin2hex(random_bytes(24)),
+                    'token' => $token,
                 ]);
             }
             if (! $db->transStatus() || ! $db->transCommit()) {
@@ -72,12 +75,20 @@ class Events extends BaseController
             }
         } catch (Throwable $e) {
             $db->transRollback();
+            $token = null;
             if ($e instanceof DomainException) {
                 $session->setFlashdata('registrationError', $e->getMessage());
             } else {
                 log_message('error', 'Registration failed: {error}', ['error' => $e->getMessage()]);
                 $session->setFlashdata('registrationError', 'Could not register. Please try again.');
             }
+        }
+
+        // Send once, after the new registration is committed and the event lock is released.
+        if ($token !== null) {
+            $sent = $user['email_verified_at'] !== null
+                && (new EventTicketMailer())->send($user['email'], $user['name'], $event, $token);
+            $session->setFlashdata('registrationTicket', ['eventId' => $eventId, 'sent' => $sent]);
         }
 
         return $this->response->noCache()->redirect(parse_url(site_url("events/{$eventId}/info"), PHP_URL_PATH), 'location', 303);

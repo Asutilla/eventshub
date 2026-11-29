@@ -1,3 +1,4 @@
 /.agents/ 
 .env
+/vendor/
 /writable/session/ci_session*

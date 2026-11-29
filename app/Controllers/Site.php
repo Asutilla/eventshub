@@ -93,12 +93,14 @@ class Site extends BaseController
             return $this->notFound();
         }
         $userId = (int) session()->get('accountId');
+        $ticket = session()->getFlashdata('registrationTicket');
 
         return $this->render('pages/event_info', $event['title'] . ' — EventsHub', 'events', [
             'publicEvent'       => $event,
             'alreadyRegistered' => $userId > 0 && $discovery->isRegistered($eventId, $userId),
             'workspaceAccess'   => (new EventWorkspace())->canAccess($eventId, $userId),
             'registrationError' => session()->getFlashdata('registrationError'),
+            'ticketSent'        => ($ticket['eventId'] ?? null) === $eventId ? $ticket['sent'] : null,
         ]);
     }
 

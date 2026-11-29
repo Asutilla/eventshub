@@ -23,6 +23,12 @@ if ($publicEvent['endTime'] !== '') {
   <?php endif; ?>
   <?php if ($alreadyRegistered): ?>
     <p class="badge badge--success" role="status">You’re registered</p>
+    <?php if ($ticketSent === true): ?>
+      <p>We sent a QR ticket to your verified email.</p>
+    <?php elseif ($ticketSent === false): ?>
+      <p>We couldn’t email your QR ticket.</p>
+    <?php endif; ?>
+    <p>If you don’t have your QR code, give the organizer your name at check-in.</p>
   <?php elseif (! $publicEvent['registrationOpen']): ?>
     <p class="badge">Registration closed</p>
   <?php elseif (! $workspaceAccess): ?>
