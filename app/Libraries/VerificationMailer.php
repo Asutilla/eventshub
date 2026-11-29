@@ -20,8 +20,21 @@ class VerificationMailer
             $email->setFrom($config->fromEmail, $config->fromName ?: 'EventsHub');
             $email->setTo($recipient);
             $email->setSubject('Your EventsHub verification code');
-            $email->setMessage("Your EventsHub verification code is {$code}.\n\n"
-                . "It expires in 2 minutes. If you did not request this code, you can ignore this email.");
+            $email->setMailType('html');
+
+            // Embed the logo so the email doesn't depend on an externally hosted image.
+            $logoPath = FCPATH . 'images/eventshub-mark.png';
+            $logoCid = $email->attach($logoPath, 'inline') === false ? false : $email->setAttachmentCID($logoPath);
+            $expiry = 'This code expires in 2 minutes.';
+            $ignore = 'If you did not request this code, you can ignore this email.';
+
+            $email->setMessage(view('emails/verification', [
+                'logoCid' => $logoCid,
+                'code'    => $code,
+                'expiry'  => $expiry,
+                'ignore'  => $ignore,
+            ], ['saveData' => false]));
+            $email->setAltMessage("Your EventsHub verification code is {$code}.\n\n{$expiry}\n{$ignore}");
             if ($email->send()) {
                 return true;
             }
