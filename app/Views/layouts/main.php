@@ -32,6 +32,12 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
         window.EP.workspaceUrl = <?= json_encode(parse_url(site_url('workspace'), PHP_URL_PATH)) ?>;
         window.EP.workspace = <?= json_encode($workspace, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         <?php endif; ?>
+        <?php if ($isWorkspace): ?>
+        window.EP.assistantConfig = <?= json_encode([
+            'enabled' => \App\Libraries\EventPlanningAssistant::isConfigured(),
+            'maxQuestionLength' => \App\Libraries\EventPlanningAssistant::MAX_QUESTION_LENGTH,
+        ]) ?>;
+        <?php endif; ?>
         window.EP.accountConfig = <?= json_encode([
             'base' => rtrim(parse_url(site_url('account'), PHP_URL_PATH), '/') . '/',
             'user' => $currentUser,

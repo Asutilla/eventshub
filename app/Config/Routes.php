@@ -14,6 +14,7 @@ $routes->get('calendar', 'Site::calendar');
 $routes->get('workspace', 'Events::state');
 $routes->get('workspace/token', 'Events::token');
 $routes->post('workspace/create', 'Events::create', ['filter' => 'csrf']);
+$routes->post('workspace/(:num)/assistant', 'EventAssistant::ask/$1', ['filter' => 'csrf']);
 $routes->post('workspace/(:num)/(:segment)', 'Events::change/$1/$2', ['filter' => 'csrf']);
 $routes->get('about-us', 'Site::about');
 $routes->get('account', 'Site::account');

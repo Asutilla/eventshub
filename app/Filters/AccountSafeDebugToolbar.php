@@ -13,7 +13,10 @@ class AccountSafeDebugToolbar extends DebugToolbar
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
         if (isset($_SESSION[EmailVerification::SESSION_KEY])
-            || ($request instanceof IncomingRequest && preg_match('~^account(?:/|$)~', trim($request->getUri()->getRoutePath(), '/')))) {
+            || ($request instanceof IncomingRequest && preg_match(
+                '~^(?:account(?:/|$)|workspace/\d+/assistant$)~',
+                trim($request->getUri()->getRoutePath(), '/')
+            ))) {
             return null;
         }
         return parent::after($request, $response, $arguments);

@@ -27,6 +27,15 @@
 # app.CSPEnabled = false
 
 #--------------------------------------------------------------------
+# EVENT PLANNING ASSISTANT
+#--------------------------------------------------------------------
+
+# Enable PHP cURL and run php spark migrate before setting the OpenAI key in .env.
+# Quick answers need no key. AI questions are limited to 30 per account per UTC day.
+# OPENAI_API_KEY = ''
+# EVENT_ASSISTANT_MODEL = 'gpt-4.1-mini'
+
+#--------------------------------------------------------------------
 # DATABASE
 #--------------------------------------------------------------------
 

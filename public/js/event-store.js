@@ -26,27 +26,32 @@
     });
   }
 
+  async function request(path, fields, action) {
+    // Fetch the current token on each attempt (including after a lost response).
+    var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
+    if (!token.ok) throw new Error('Could not connect. Please try again.');
+    var session = await token.json();
+    if (!session.userId || session.userId !== EP.account.getCurrentUserSync()?.id) {
+      throw new Error('Your session has changed. Sign in again before ' + action + '.');
+    }
+    var config = EP.accountConfig;
+    config.csrf = session.csrf;
+    var body = Object.assign({}, fields, { [config.csrfName]: session.csrf });
+    var response = await global.fetch(EP.workspaceUrl + '/' + path, {
+      method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    var result = await response.json().catch(function () { return null; }) || {};
+    // A slow assistant reply must not replace a token refreshed by a newer request.
+    if (config.csrf === session.csrf && result.csrf) config.csrf = result.csrf;
+    return { response: response, result: result };
+  }
+
   async function write(path, fields) {
     if (saving) throw new Error('A save is in progress.');
     saving = true;
     try {
-      var config = EP.accountConfig;
-      var body = Object.assign({}, fields);
-      // Fetch the current token on each attempt (including after a lost response).
-      var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
-      if (!token.ok) throw new Error('Could not connect. Please try again.');
-      var session = await token.json();
-      if (!session.userId || session.userId !== EP.account.getCurrentUserSync()?.id) {
-        throw new Error('Your session has changed. Sign in again before saving.');
-      }
-      config.csrf = session.csrf;
-      body[config.csrfName] = config.csrf;
-      var response = await global.fetch(EP.workspaceUrl + '/' + path, {
-        method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-      });
-      var result = await response.json();
-      if (result.csrf) config.csrf = result.csrf;
+      var { response, result } = await request(path, fields, 'saving');
       if (!response.ok || !result.state) throw new Error(result.error || 'Could not save. Please try again.');
       state = result.state;
       notify();
@@ -63,6 +68,14 @@
 
   var store = {
     getState: function () { return state; },
+
+    askAboutEvent: async function (eventId, question) {
+      var { response, result } = await request(encodeURIComponent(eventId) + '/assistant', { question: question }, 'asking a question');
+      if (!response.ok || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
+        throw new Error(result.error || 'Could not ask the assistant. Try again or use Quick answers.');
+      }
+      return result;
+    },
 
     subscribe: function (fn) {
       if (typeof fn === 'function') listeners.push(fn);

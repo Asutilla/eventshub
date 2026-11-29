@@ -7,6 +7,7 @@ class EventWorkspace
 {
     private const ACCESS = '(e.organizer_id=? OR EXISTS (SELECT 1 FROM event_tasks t
         JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?))';
+    public const PLANNING_RECORD_LIMIT = 20;
 
     public static function listedEvents(array $workspace): array
     {
@@ -29,6 +30,34 @@ class EventWorkspace
             'SELECT 1 FROM events e WHERE e.id=? AND ' . self::ACCESS,
             [$eventId, $userId, $userId]
         )->getNumRows() > 0;
+    }
+
+    /** Read only the planning fields needed for one authorized event. */
+    public function planningRecords(string $eventId, int $userId): ?array
+    {
+        $db = db_connect();
+        $event = $db->query(
+            'SELECT e.title, e.date, e.start_time, e.category FROM events e WHERE e.id=? AND ' . self::ACCESS,
+            [$eventId, $userId, $userId]
+        )->getRowArray();
+        if ($event === null) {
+            return null;
+        }
+
+        // Include one extra row to detect truncation. Prioritize unfinished, dated work.
+        $limit = self::PLANNING_RECORD_LIMIT + 1;
+        $tasks = $db->table('event_tasks t')
+            ->select('t.id, t.title, t.due_date, t.status')
+            ->select('EXISTS (SELECT 1 FROM task_assignees a WHERE a.task_id=t.id) AS assigned', false)
+            ->where('t.event_id', $eventId)
+            ->orderBy("t.status = 'Completed', t.due_date IS NULL", '', false)
+            ->orderBy('t.due_date')->orderBy('t.id')->limit($limit)->get()->getResultArray();
+        $requirements = $db->table('event_requirements')
+            ->select('id, name, deadline, done')->where('event_id', $eventId)
+            ->orderBy('done, deadline IS NULL', '', false)
+            ->orderBy('deadline')->orderBy('id')->limit($limit)->get()->getResultArray();
+
+        return ['event' => $event, 'tasks' => $tasks, 'requirements' => $requirements];
     }
 
     public function forUser(?int $userId): array

@@ -198,6 +198,11 @@ class Database extends Config
         // we are currently running an automated test suite, so that
         // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
+            if (strcasecmp($this->tests['DBDriver'], $this->default['DBDriver']) === 0
+                && strcasecmp(trim($this->tests['database']), trim($this->default['database'])) === 0
+                && $this->tests['database'] !== ':memory:') {
+                throw new \LogicException('The test database must be separate from the EventsHub application database.');
+            }
             $this->defaultGroup = 'tests';
         }
     }
