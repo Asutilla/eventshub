@@ -49,6 +49,8 @@
   .audience-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .timeline-card { padding: 24px 18px 18px; }
   .timeline-item { width: 220px; }
+  .task-deadline-timeline { padding: 20px 18px 16px; }
+  .task-timeline-details { grid-template-columns: 1fr; gap: 14px; }
   .calendar-grid { gap: 4px; padding: 10px; }
   .calendar-day { min-height: 74px; padding: 7px; }
   .calendar-day__tag { font-size: 0.58rem; }
@@ -70,6 +72,7 @@
   .hero-float--three { left: 0; font-size: 0.66rem; }
   .stat-strip { gap: 8px; }
   .task-budget-summary { grid-template-columns: 1fr; gap: 10px; }
+  .task-timeline-details__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-card { padding: 14px; }
   .calendar-day { min-height: 62px; }
   .calendar-day__num { font-size: 0.7rem; }

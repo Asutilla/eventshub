@@ -11,11 +11,13 @@
   var filters = { query: '', status: 'all' };
   var formOpen = false;
   var editingId = null;
+  var selectedTaskId = null;
 
   function reset() {
     filters = { query: '', status: 'all' };
     formOpen = false;
     editingId = null;
+    selectedTaskId = null;
   }
 
   function memberName(id) {
@@ -45,6 +47,16 @@
     });
   }
 
+  function sortTimelineByDeadline(tasks) {
+    return tasks.slice().sort(function (a, b) {
+      var aDate = String(a.dueDate || '');
+      var bDate = String(b.dueDate || '');
+      if (!aDate && bDate) return 1;
+      if (aDate && !bDate) return -1;
+      return aDate.localeCompare(bDate) || String(a.title || '').localeCompare(String(b.title || ''));
+    });
+  }
+
   function budgetSummaryHtml(event) {
     var summary = store.getBudgetSummary(event.id);
     var width = Math.max(0, Math.min(100, summary.percent));
@@ -66,6 +78,10 @@
     return ids.length ? ids.map(memberName).join(', ') : 'Unassigned';
   }
 
+  function taskDeadline(task) {
+    return task.dueDate ? ui.formatShortDate(task.dueDate) : 'No deadline';
+  }
+
   function filtered(event) {
     var q = filters.query.trim().toLowerCase();
     return sortByDeadline(store.getTasksForEvent(event.id)).filter(function (t) {
@@ -74,6 +90,52 @@
       return [t.title, t.description, memberNames(t), t.dueDate]
         .some(function (v) { return String(v || '').toLowerCase().indexOf(q) >= 0; });
     });
+  }
+
+  function timelineDetailsHtml(task) {
+    if (!task) {
+      return '<div class="task-timeline-details task-timeline-details--empty"><span class="section-mini-title">Task details</span><p>Select a task to inspect its deadline and assignment.</p></div>';
+    }
+    var done = task.status === 'Completed';
+    return '' +
+      '<div class="task-timeline-details" id="taskTimelineDetails" aria-live="polite">' +
+        '<div class="task-timeline-details__heading"><span class="section-mini-title">Selected task</span><h3>' + ui.escapeHtml(task.title) + '</h3><p>' + ui.escapeHtml(task.description || 'No description provided.') + '</p></div>' +
+        '<dl class="task-timeline-details__grid">' +
+          '<div><dt>Deadline</dt><dd>' + ui.escapeHtml(taskDeadline(task)) + '</dd></div>' +
+          '<div><dt>Assigned to</dt><dd>' + ui.escapeHtml(memberNames(task)) + '</dd></div>' +
+          '<div><dt>Status</dt><dd><span class="badge' + (done ? ' badge--success' : '') + '">' + ui.escapeHtml(task.status || 'Todo') + '</span></dd></div>' +
+          '<div><dt>Budget</dt><dd>' + ui.escapeHtml(store.formatCurrency(task.budgetCents)) + '</dd></div>' +
+        '</dl>' +
+      '</div>';
+  }
+
+  function timelineHtml(event, visibleTasks) {
+    var tasks = sortTimelineByDeadline(visibleTasks || []);
+    if (!tasks.some(function (task) { return task.id === selectedTaskId; })) selectedTaskId = tasks.length ? tasks[0].id : null;
+    var selectedTask = tasks.find(function (task) { return task.id === selectedTaskId; }) || null;
+    var items = tasks.map(function (task, index) {
+      var selected = task.id === selectedTaskId;
+      var done = task.status === 'Completed';
+      var deadline = taskDeadline(task);
+      return '' +
+        '<div class="timeline-item task-deadline-timeline__item' + (selected ? ' is-selected' : '') + (done ? ' is-completed' : '') + '" data-task-timeline-item="' + ui.escapeHtml(task.id) + '">' +
+          '<div class="timeline-item__top">' +
+            '<button type="button" class="timeline-dot" data-task-milestone="' + ui.escapeHtml(task.id) + '" aria-label="Select task ' + (index + 1) + ': ' + ui.escapeHtml(task.title) + '" aria-pressed="' + selected + '"></button>' +
+            '<span class="timeline-item__date">' + ui.escapeHtml(deadline) + '</span>' +
+          '</div>' +
+          '<button type="button" class="timeline-event task-deadline-timeline__task" data-task-milestone="' + ui.escapeHtml(task.id) + '" aria-pressed="' + selected + '">' +
+            '<span class="timeline-event__time">' + ui.escapeHtml(task.status || 'Todo') + '</span>' +
+            '<span class="timeline-event__title">' + ui.escapeHtml(task.title) + '</span>' +
+            '<span class="timeline-event__foot"><span>' + ui.icon('users') + ui.escapeHtml(memberNames(task)) + '</span><span>' + ui.escapeHtml(store.formatCurrency(task.budgetCents)) + '</span></span>' +
+          '</button>' +
+        '</div>';
+    }).join('');
+    return '' +
+      '<section class="card task-deadline-timeline" aria-labelledby="taskTimelineHeading">' +
+        '<div class="card__header"><div class="card__title-group"><span class="eyebrow">Deadlines</span><h2 class="section-heading" id="taskTimelineHeading">Task timeline</h2><p class="card__subtitle">Select a task to inspect its deadline and assignment.</p></div></div>' +
+        (tasks.length ? '<div class="timeline-viewport" tabindex="0" aria-label="Task deadlines, scroll horizontally for more"><div class="timeline-track">' + items + '</div></div>' : '<div class="empty-state">' + ui.icon('calendar-x') + '<strong>No tasks match</strong><p>Try another search or status filter to see task deadlines.</p></div>') +
+        timelineDetailsHtml(selectedTask) +
+      '</section>';
   }
 
   function statsHtml(event) {
@@ -141,8 +203,8 @@
       '</article>';
   }
 
-  function listHtml(event) {
-    var list = filtered(event);
+  function listHtml(event, visibleTasks) {
+    var list = visibleTasks || filtered(event);
     if (!list.length) {
       return '<div class="empty-state">' + ui.icon('list-todo') + '<strong>No tasks match</strong><p>Try another filter or add a new task for this event.</p></div>';
     }
@@ -150,6 +212,7 @@
   }
 
   function render(event) {
+    var visibleTasks = filtered(event);
     return '' +
       '<div class="workspace-panel" id="tasksPanel">' +
         budgetSummaryHtml(event) +
@@ -160,26 +223,53 @@
             store.getTaskStatuses().map(function (s) { return '<option value="' + ui.escapeHtml(s) + '"' + (filters.status === s ? ' selected' : '') + '>' + ui.escapeHtml(s) + '</option>'; }).join('') + '</select>' +
           (canManageStatus(event) ? '<button type="button" class="btn btn--primary btn--sm" data-action="task-form-open">' + ui.icon('plus') + '<span>Add Task</span></button>' : '') +
         '</div>' +
+        '<div id="taskTimelineWrap">' + timelineHtml(event, visibleTasks) + '</div>' +
         '<div id="taskFormSlot">' + formHtml(event) + '</div>' +
-        '<div id="taskListWrap">' + listHtml(event) + '</div>' +
+        '<div id="taskListWrap">' + listHtml(event, visibleTasks) + '</div>' +
       '</div>';
   }
 
-  function refreshList(root, event) {
-    var wrap = root && root.querySelector('#taskListWrap');
-    if (!wrap) return;
-    wrap.innerHTML = listHtml(event);
-    if (EP.ui) EP.ui.hydrateIcons(wrap);
+  function refreshViews(root, event) {
+    var visibleTasks = filtered(event);
+    var timeline = root && root.querySelector('#taskTimelineWrap');
+    var list = root && root.querySelector('#taskListWrap');
+    if (timeline) timeline.innerHTML = timelineHtml(event, visibleTasks);
+    if (list) list.innerHTML = listHtml(event, visibleTasks);
+    if (EP.ui) {
+      if (timeline) EP.ui.hydrateIcons(timeline);
+      if (list) EP.ui.hydrateIcons(list);
+    }
+  }
+
+  function selectTimelineTask(id, root, event) {
+    var task = store.getTask(id);
+    if (!task || task.eventId !== event.id) return;
+    var visibleTasks = filtered(event);
+    if (!visibleTasks.some(function (item) { return item.id === task.id; })) return;
+    selectedTaskId = task.id;
+    refreshViews(root, event);
+    var timeline = root.querySelector('#taskTimelineWrap');
+    if (!timeline || !timeline.querySelectorAll) return;
+    Array.prototype.some.call(timeline.querySelectorAll('[data-task-milestone]'), function (control) {
+      if (control.getAttribute('data-task-milestone') !== task.id) return false;
+      if (typeof control.focus === 'function') control.focus();
+      return true;
+    });
   }
 
   function init(root, event, refresh) {
     if (!root) return;
     var search = root.querySelector('#taskSearch');
-    if (search) search.addEventListener('input', function () { filters.query = search.value; refreshList(root, event); });
+    if (search) search.addEventListener('input', function () { filters.query = search.value; refreshViews(root, event); });
     var status = root.querySelector('#taskStatusFilter');
-    if (status) status.addEventListener('change', function () { filters.status = status.value; refreshList(root, event); });
+    if (status) status.addEventListener('change', function () { filters.status = status.value; refreshViews(root, event); });
 
     root.addEventListener('click', function (e) {
+      var milestone = e.target.closest('[data-task-milestone]');
+      if (milestone && root.contains(milestone)) {
+        selectTimelineTask(milestone.getAttribute('data-task-milestone'), root, event);
+        return;
+      }
       var action = e.target.closest('[data-action]');
       if (action) {
         var name = action.getAttribute('data-action');
