@@ -11,7 +11,7 @@ function loadStore(seed = {}) {
     localStorage: { getItem: key => values.get(key) || null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) },
     EP: { MOCK_DATA: { events: [], tasks: [], requirements: [], team: [
       { id: 'member-1', name: 'Alex Reyes' }, { id: 'member-2', name: 'Bianca Santos' }
-    ], categories: [], statuses: [], taskStatuses: ['Pending', 'In Progress', 'Completed'], priorities: ['Low', 'Medium', 'High'] } }
+    ], categories: [], statuses: [], taskStatuses: ['Todo', 'Completed'], priorities: ['Low', 'Medium', 'High'] } }
   };
   context.window = context;
   vm.runInNewContext(fs.readFileSync('public/js/event-store.js', 'utf8'), context);
@@ -79,4 +79,31 @@ test('registration rejects empty names and unknown QR tokens do not match', () =
   const { store } = loadStore({ state: { events: [{ id: 'event-a', title: 'Event A', date: '2026-12-01' }], tasks: [], requirements: [] } });
   assert.equal(store.addRegistration('event-a', '  '), null);
   assert.equal(store.findRegistrationByToken('unknown-token'), null);
+});
+
+test('legacy Pending and In Progress tasks normalize to Todo when loaded', () => {
+  const { store } = loadStore({ state: {
+    events: [{ id: 'event-a', title: 'Event A', date: '2026-12-01', createdByUserId: 'organizer-1' }],
+    tasks: [
+      { id: 'pending-task', eventId: 'event-a', status: 'Pending' },
+      { id: 'progress-task', eventId: 'event-a', status: 'In Progress' },
+      { id: 'completed-task', eventId: 'event-a', status: 'Completed' }
+    ], requirements: []
+  } });
+  assert.equal(store.getTask('pending-task').status, 'Todo');
+  assert.equal(store.getTask('progress-task').status, 'Todo');
+  assert.equal(store.getTask('completed-task').status, 'Completed');
+  assert.deepEqual(Array.from(store.getTaskStatuses()), ['Todo', 'Completed']);
+});
+
+test('new event tasks default to Todo and organizer toggles status in two states', () => {
+  const { store } = loadStore();
+  const event = store.addEvent({ title: 'Expo', date: '2026-12-10', createdByUserId: 'organizer-1' }, [
+    { title: 'Decorations', assigneeIds: ['member-1'] }
+  ], []);
+  const task = store.getTasksForEvent(event.id)[0];
+  assert.equal(task.status, 'Todo');
+  assert.equal(store.toggleTaskStatus(task.id, 'organizer-1').status, 'Completed');
+  assert.equal(store.toggleTaskStatus(task.id, 'organizer-1').status, 'Todo');
+  assert.equal(store.toggleTaskStatus(task.id, 'collaborator-1'), null);
 });

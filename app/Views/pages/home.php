@@ -18,7 +18,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <p class="hero__lead">Plan school events, organize your team, delegate responsibilities, and manage schedules in one workspace.</p>
     <div class="hero__actions">
       <button type="button" class="btn btn--primary" data-route="events"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></button>
-      <button type="button" class="btn btn--secondary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>Create an Event</span></button>
     </div>
     <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Frontend demonstration · all data stays in this browser</span></p>
   </div>

@@ -69,7 +69,13 @@
         </div>
       </div>
 
-      <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account">EH</button>
+      <div class="account-menu-wrap" id="accountMenuWrap">
+        <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">EH</button>
+        <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>
+          <button type="button" role="menuitem" data-account-menu-action="profile"><i data-lucide="user-round"></i><span>My Profile</span></button>
+          <button type="button" role="menuitem" data-account-menu-action="logout"><i data-lucide="log-out"></i><span>Log out</span></button>
+        </div>
+      </div>
 
     </div>
   </div>

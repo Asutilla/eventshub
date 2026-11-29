@@ -47,7 +47,7 @@
     }
 
     var tasks = store.getAllTasks().filter(function (t) {
-      return matches(q, [t.title, t.description, t.status, t.priority]);
+      return matches(q, [t.title, t.description, t.status]);
     });
     if (tasks.length) {
       groups.push({ label: 'Tasks', items: tasks.map(function (t) {

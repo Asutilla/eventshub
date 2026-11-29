@@ -20,6 +20,10 @@
     return Object.prototype.toString.call(value) === '[object Array]';
   }
 
+  function normalizeTaskStatus(status) {
+    return status === 'Completed' ? 'Completed' : 'Todo';
+  }
+
   function validRecord(item, key) {
     return item && typeof item === 'object' && typeof item.id === 'string' && item.id &&
       (key === 'events' ? typeof item.date === 'string' :
@@ -55,6 +59,7 @@
           result[key] = saved[key];
         }
       });
+      result.tasks.forEach(function (task) { task.status = normalizeTaskStatus(task.status); });
       return result;
     } catch (err) {
       return fresh;
@@ -128,6 +133,21 @@
     canChangeTaskStatus: function (taskId, userId) {
       var task = store.getTask(taskId);
       return !!(task && store.isEventOrganizer(task.eventId, userId));
+    },
+    getBudgetSummary: function (eventId) {
+      var event = store.getEvent(eventId);
+      var total = event ? Math.max(0, Number(event.budgetCents) || 0) : 0;
+      var allocated = store.getTasksForEvent(eventId).reduce(function (sum, task) {
+        return sum + Math.max(0, Number(task.budgetCents) || 0);
+      }, 0);
+      var remaining = total - allocated;
+      return {
+        totalBudgetCents: total,
+        allocatedCents: allocated,
+        remainingCents: remaining,
+        percent: total ? Math.round((allocated / total) * 100) : 0,
+        overBudget: remaining < 0
+      };
     },
     getUpcomingEvents: function (referenceDate) {
       var today = referenceDate || new Date().toISOString().slice(0, 10);
@@ -215,7 +235,6 @@
     getCategories: function () { return clone(MD.categories || []); },
     getStatuses: function () { return clone(MD.statuses || []); },
     getTaskStatuses: function () { return clone(MD.taskStatuses || []); },
-    getPriorities: function () { return clone(MD.priorities || []); },
 
     addEvent: function (event, tasks, requirements) {
       var record = Object.assign({}, event, { id: event.id || uid('evt'), createdAt: new Date().toISOString() });
@@ -225,6 +244,7 @@
         if (!isArray(savedTask.assigneeIds)) savedTask.assigneeIds = savedTask.assigneeId ? [savedTask.assigneeId] : [];
         if (savedTask.budgetCents == null) savedTask.budgetCents = 0;
         if (savedTask.instructions == null) savedTask.instructions = '';
+        savedTask.status = normalizeTaskStatus(savedTask.status);
         state.tasks.push(savedTask);
       });
       (requirements || []).forEach(function (req) {
@@ -245,9 +265,9 @@
     addTask: function (task, actorUserId) {
       var record = Object.assign({}, task, { id: task.id || uid('task') });
       if (!isArray(record.assigneeIds)) record.assigneeIds = record.assigneeId ? [record.assigneeId] : [];
-      if (!record.status) record.status = 'Pending';
-      if (record.status !== 'Pending' && !store.isEventOrganizer(record.eventId, actorUserId)) return null;
-      if (record.budgetCents == null) record.budgetCents = 0;
+      record.status = normalizeTaskStatus(record.status);
+      if (!store.isEventOrganizer(record.eventId, actorUserId)) return null;
+      record.budgetCents = Math.max(0, Number(record.budgetCents) || 0);
       if (record.instructions == null) record.instructions = '';
       if (!record.eventId || !record.title) return null;
       state.tasks.push(record);
@@ -257,13 +277,17 @@
     updateTask: function (id, patch, actorUserId) {
       var task = store.getTask(id);
       if (!task) return null;
-      if (patch && Object.prototype.hasOwnProperty.call(patch, 'status') && !store.canChangeTaskStatus(id, actorUserId)) return null;
+      if (!store.isEventOrganizer(task.eventId, actorUserId)) return null;
       Object.assign(task, patch || {});
+      task.status = normalizeTaskStatus(task.status);
+      task.budgetCents = Math.max(0, Number(task.budgetCents) || 0);
       if (!isArray(task.assigneeIds)) task.assigneeIds = task.assigneeId ? [task.assigneeId] : [];
       commit();
       return task;
     },
-    deleteTask: function (id) {
+    deleteTask: function (id, actorUserId) {
+      var task = store.getTask(id);
+      if (!task || !store.isEventOrganizer(task.eventId, actorUserId)) return false;
       var i = state.tasks.findIndex(function (t) { return t.id === id; });
       if (i < 0) return false;
       state.tasks.splice(i, 1);
@@ -273,8 +297,7 @@
     toggleTaskStatus: function (id, actorUserId) {
       var task = store.getTask(id);
       if (!task || !store.canChangeTaskStatus(id, actorUserId)) return null;
-      var cycle = MD.taskStatuses || ['Pending', 'In Progress', 'Completed'];
-      var next = cycle[(cycle.indexOf(task.status) + 1) % cycle.length];
+      var next = task.status === 'Completed' ? 'Todo' : 'Completed';
       return store.updateTask(id, { status: next }, actorUserId);
     },
 
@@ -301,8 +324,7 @@
       return {
         totalTasks: tasks.length,
         completedTasks: doneTasks,
-        pendingTasks: tasks.filter(function (t) { return t.status === 'Pending'; }).length,
-        inProgressTasks: tasks.filter(function (t) { return t.status === 'In Progress'; }).length,
+        todoTasks: tasks.filter(function (t) { return t.status !== 'Completed'; }).length,
         totalRequirements: reqs.length,
         doneRequirements: doneReqs,
         overall: total ? Math.round((done / total) * 100) : 0

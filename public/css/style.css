@@ -124,6 +124,21 @@ h1, h2, h3 { letter-spacing: -0.035em; line-height: 1.12; font-weight: 700; }
   border: 1px solid var(--border-strong); background: linear-gradient(145deg, var(--accent-soft), var(--surface));
   color: var(--text); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
 }
+.account-menu-wrap { position: relative; }
+.account-menu {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 120; width: 190px;
+  padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--surface-raised); box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+.account-menu[hidden] { display: none; }
+.account-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 11px;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text);
+  text-align: left; font: inherit; font-size: .82rem; cursor: pointer;
+}
+.account-menu button:hover, .account-menu button:focus-visible { outline: 0; background: var(--surface-muted); }
+.account-menu button svg { width: 16px; height: 16px; color: var(--text-muted); }
 .account-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, .8fr); min-height: min(720px, calc(100vh - 230px)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-md); }
 .account-page__story { display: flex; flex-direction: column; justify-content: space-between; min-height: 620px; padding: clamp(26px, 5vw, 60px); background: radial-gradient(circle at 85% 18%, var(--accent-soft), transparent 34%), var(--surface-muted); }
 .account-page__brand { display: inline-flex; align-items: center; gap: 12px; width: fit-content; }
@@ -170,6 +185,12 @@ h1, h2, h3 { letter-spacing: -0.035em; line-height: 1.12; font-weight: 700; }
 .account-profile h2 { margin: 0 0 14px; }
 .account-profile > p { margin: 0 0 5px; font-weight: 600; }
 .account-profile .account-profile__email { margin-bottom: 22px; color: var(--text-muted); font-size: .8rem; font-weight: 400; }
+.account-profile__settings { width: 100%; padding-top: 20px; border-top: 1px solid var(--border); text-align: left; }
+.account-profile__settings h3 { margin: 0 0 14px; font-size: 1rem; }
+.account-password-form { display: grid; gap: 13px; }
+.account-password-form > label { display: grid; gap: 7px; color: var(--text); font-size: .76rem; font-weight: 700; }
+.account-password-form input { width: 100%; padding: 12px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); outline: 0; background: var(--surface-muted); color: var(--text); font-size: .82rem; font-weight: 400; }
+.account-password-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .topbar__new { white-space: nowrap; }
 
 /* Appearance popover */

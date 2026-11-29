@@ -24,6 +24,8 @@
     var account = EP.account;
     var loginForm = root.querySelector('#accountLoginForm');
     var signupForm = root.querySelector('#accountSignUpForm');
+    var profileForm = root.querySelector('#accountProfileForm');
+    var passwordForm = root.querySelector('#accountPasswordForm');
     var authCard = root.querySelector('#accountAuthCard');
     var profileCard = root.querySelector('#accountProfileCard');
     var switchLine = root.querySelector('#accountModeSwitch');
@@ -51,21 +53,14 @@
       root.querySelector('#accountProfileInitials').textContent = initials(user.name);
       root.querySelector('#accountProfileName').textContent = user.name;
       root.querySelector('#accountProfileEmail').textContent = user.email;
+      profileForm.querySelector('[name="name"]').value = user.name;
+      profileForm.querySelector('[name="email"]').value = user.email;
       setAvatar(user);
     }
 
     root.addEventListener('click', function (event) {
       var modeButton = event.target.closest('[data-account-mode]');
       if (modeButton) { showMode(modeButton.getAttribute('data-account-mode')); return; }
-      if (event.target.closest('#accountSignOut')) {
-        account.signOut();
-        profileCard.hidden = true;
-        authCard.hidden = false;
-        showMode('login');
-        var avatar = document.getElementById('avatarBtn');
-        if (avatar) { avatar.textContent = 'EH'; avatar.setAttribute('aria-label', 'Open account'); avatar.title = 'Account'; }
-        if (EP.ui) EP.ui.toast('You have signed out');
-      }
     });
 
     loginForm.addEventListener('submit', function (event) {
@@ -75,8 +70,9 @@
       account.login({ email: data.get('email'), password: data.get('password') }).then(function (result) {
         if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
         loginForm.reset();
-        showProfile(result.user);
+        setAvatar(result.user);
         if (EP.ui) EP.ui.toast('Welcome back, ' + result.user.name);
+        if (EP.navigation) EP.navigation.go('home');
       });
     });
 
@@ -87,8 +83,35 @@
       account.signUp({ name: data.get('name'), email: data.get('email'), password: data.get('password') }).then(function (result) {
         if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
         signupForm.reset();
-        showProfile(result.user);
+        setAvatar(result.user);
         if (EP.ui) EP.ui.toast('Your account is ready, ' + result.user.name);
+        if (EP.navigation) EP.navigation.go('home');
+      });
+    });
+
+    profileForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var data = new FormData(profileForm);
+      var error = root.querySelector('#accountProfileError');
+      account.updateProfile({ name: data.get('name'), email: data.get('email') }).then(function (result) {
+        if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
+        error.textContent = '';
+        error.hidden = true;
+        showProfile(result.user);
+        if (EP.ui) EP.ui.toast('Your profile has been updated');
+      });
+    });
+
+    passwordForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var data = new FormData(passwordForm);
+      var error = root.querySelector('#accountPasswordError');
+      account.changePassword({ currentPassword: data.get('currentPassword'), newPassword: data.get('newPassword') }).then(function (result) {
+        if (!result.ok) { error.textContent = result.error; error.hidden = false; return; }
+        passwordForm.reset();
+        error.textContent = '';
+        error.hidden = true;
+        if (EP.ui) EP.ui.toast('Your password has been updated');
       });
     });
 

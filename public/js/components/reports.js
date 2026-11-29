@@ -11,14 +11,12 @@
 
   function calculate(event) {
     var p = store.getProgress(event.id);
-    var reqs = store.getRequirementsForEvent(event.id);
-    var allocated = reqs.reduce(function (sum, r) { return sum + (Number(r.costCents) || 0); }, 0);
+    var allocated = store.getBudgetSummary(event.id).allocatedCents;
     var budget = Number(event.budgetCents) || 0;
     return {
       totalTasks: p.totalTasks,
       completedTasks: p.completedTasks,
-      pendingTasks: p.pendingTasks,
-      inProgressTasks: p.inProgressTasks,
+      todoTasks: p.todoTasks,
       completion: p.totalTasks ? Math.round((p.completedTasks / p.totalTasks) * 100) : 0,
       preparation: p.overall,
       requirements: p.totalRequirements,
@@ -54,8 +52,7 @@
 
   function bars(r) {
     var rows = [
-      { label: 'Pending', value: r.pendingTasks, color: true },
-      { label: 'In progress', value: r.inProgressTasks, color: true },
+      { label: 'Todo', value: r.todoTasks, color: true },
       { label: 'Completed', value: r.completedTasks, color: true },
       { label: 'Reqs done', value: r.doneRequirements, color: false }
     ];
@@ -79,9 +76,8 @@
       '<div class="workspace-panel">' +
         '<div class="stat-strip">' +
           statCard('Total tasks', r.totalTasks) +
+          statCard('Todo', r.todoTasks) +
           statCard('Completed', r.completedTasks) +
-          statCard('Pending', r.pendingTasks) +
-          statCard('In progress', r.inProgressTasks) +
         '</div>' +
 
         '<div class="chart-grid">' +
@@ -113,11 +109,11 @@
             '<h2 class="section-heading">Event summary</h2>' +
             '<div class="budget-summary">' +
               '<div class="budget-summary__item"><span>Total budget</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.budget)) + '</strong></div>' +
-              '<div class="budget-summary__item"><span>Allocated</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.allocated)) + '</strong></div>' +
+              '<div class="budget-summary__item"><span>Allocated to tasks</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.allocated)) + '</strong></div>' +
               '<div class="budget-summary__item' + (r.remaining < 0 ? ' is-over' : '') + '"><span>Remaining</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.remaining)) + '</strong></div>' +
               '<div class="budget-summary__item"><span>Expected attendees</span><strong class="tabular-nums">' + r.attendees + '</strong></div>' +
             '</div>' +
-            '<p class="card__subtitle">Values update automatically when tasks or requirements change.</p>' +
+            '<p class="card__subtitle">Task allocations update when organizers change task budgets.</p>' +
           '</section>' +
         '</div>' +
       '</div>';

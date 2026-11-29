@@ -8,14 +8,16 @@
   var EP = global.EP = global.EP || {};
   var ui = EP.ui;
   var store = EP.store;
-  var filters = { query: '', status: 'all', priority: 'all' };
+  var filters = { query: '', status: 'all' };
   var formOpen = false;
   var editingId = null;
+  var selectedTaskId = null;
 
   function reset() {
-    filters = { query: '', status: 'all', priority: 'all' };
+    filters = { query: '', status: 'all' };
     formOpen = false;
     editingId = null;
+    selectedTaskId = null;
   }
 
   function memberName(id) {
@@ -32,20 +34,108 @@
     return !!(user && store.isEventOrganizer(event.id, user.id));
   }
 
+  function sortByDeadline(tasks) {
+    return tasks.slice().sort(function (a, b) {
+      var aCompleted = a.status === 'Completed';
+      var bCompleted = b.status === 'Completed';
+      if (aCompleted !== bCompleted) return aCompleted ? 1 : -1;
+      var aDate = String(a.dueDate || '');
+      var bDate = String(b.dueDate || '');
+      if (!aDate && bDate) return 1;
+      if (aDate && !bDate) return -1;
+      return aDate.localeCompare(bDate) || String(a.title || '').localeCompare(String(b.title || ''));
+    });
+  }
+
+  function sortTimelineByDeadline(tasks) {
+    return tasks.slice().sort(function (a, b) {
+      var aDate = String(a.dueDate || '');
+      var bDate = String(b.dueDate || '');
+      if (!aDate && bDate) return 1;
+      if (aDate && !bDate) return -1;
+      return aDate.localeCompare(bDate) || String(a.title || '').localeCompare(String(b.title || ''));
+    });
+  }
+
+  function budgetSummaryHtml(event) {
+    var summary = store.getBudgetSummary(event.id);
+    var width = Math.max(0, Math.min(100, summary.percent));
+    return '' +
+      '<section class="card task-budget-card" aria-labelledby="taskBudgetTitle">' +
+        '<div class="task-budget-card__heading"><h2 id="taskBudgetTitle">Live budget allocation</h2><span class="badge' + (summary.overBudget ? ' badge--warning' : ' badge--success') + '">' + summary.percent + '%</span></div>' +
+        '<div class="task-budget-summary">' +
+          '<div><span>Total budget</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(summary.totalBudgetCents)) + '</strong></div>' +
+          '<div><span>Allocated</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(summary.allocatedCents)) + '</strong></div>' +
+          '<div><span>Remaining</span><strong class="tabular-nums' + (summary.overBudget ? ' is-over' : '') + '">' + ui.escapeHtml(store.formatCurrency(summary.remainingCents)) + '</strong></div>' +
+        '</div>' +
+        '<div class="progress-track" aria-label="' + summary.percent + ' percent of event budget allocated"><div class="progress-fill' + (summary.overBudget ? ' is-over' : '') + '" style="width:' + width + '%"></div></div>' +
+        (summary.overBudget ? '<p class="task-budget-card__warning" role="status">Task allocations exceed the event budget by ' + ui.escapeHtml(store.formatCurrency(-summary.remainingCents)) + '.</p>' : '') +
+      '</section>';
+  }
+
   function memberNames(task) {
     var ids = store.getTaskAssigneeIds(task);
     return ids.length ? ids.map(memberName).join(', ') : 'Unassigned';
   }
 
+  function taskDeadline(task) {
+    return task.dueDate ? ui.formatShortDate(task.dueDate) : 'No deadline';
+  }
+
   function filtered(event) {
     var q = filters.query.trim().toLowerCase();
-    return store.getTasksForEvent(event.id).filter(function (t) {
+    return sortByDeadline(store.getTasksForEvent(event.id)).filter(function (t) {
       if (filters.status !== 'all' && t.status !== filters.status) return false;
-      if (filters.priority !== 'all' && t.priority !== filters.priority) return false;
       if (!q) return true;
       return [t.title, t.description, memberNames(t), t.dueDate]
         .some(function (v) { return String(v || '').toLowerCase().indexOf(q) >= 0; });
     });
+  }
+
+  function timelineDetailsHtml(task) {
+    if (!task) {
+      return '<div class="task-timeline-details task-timeline-details--empty"><span class="section-mini-title">Task details</span><p>Select a task to inspect its deadline and assignment.</p></div>';
+    }
+    var done = task.status === 'Completed';
+    return '' +
+      '<div class="task-timeline-details" id="taskTimelineDetails" aria-live="polite">' +
+        '<div class="task-timeline-details__heading"><span class="section-mini-title">Selected task</span><h3>' + ui.escapeHtml(task.title) + '</h3><p>' + ui.escapeHtml(task.description || 'No description provided.') + '</p></div>' +
+        '<dl class="task-timeline-details__grid">' +
+          '<div><dt>Deadline</dt><dd>' + ui.escapeHtml(taskDeadline(task)) + '</dd></div>' +
+          '<div><dt>Assigned to</dt><dd>' + ui.escapeHtml(memberNames(task)) + '</dd></div>' +
+          '<div><dt>Status</dt><dd><span class="badge' + (done ? ' badge--success' : '') + '">' + ui.escapeHtml(task.status || 'Todo') + '</span></dd></div>' +
+          '<div><dt>Budget</dt><dd>' + ui.escapeHtml(store.formatCurrency(task.budgetCents)) + '</dd></div>' +
+        '</dl>' +
+      '</div>';
+  }
+
+  function timelineHtml(event, visibleTasks) {
+    var tasks = sortTimelineByDeadline(visibleTasks || []);
+    if (!tasks.some(function (task) { return task.id === selectedTaskId; })) selectedTaskId = tasks.length ? tasks[0].id : null;
+    var selectedTask = tasks.find(function (task) { return task.id === selectedTaskId; }) || null;
+    var items = tasks.map(function (task, index) {
+      var selected = task.id === selectedTaskId;
+      var done = task.status === 'Completed';
+      var deadline = taskDeadline(task);
+      return '' +
+        '<div class="timeline-item task-deadline-timeline__item' + (selected ? ' is-selected' : '') + (done ? ' is-completed' : '') + '" data-task-timeline-item="' + ui.escapeHtml(task.id) + '">' +
+          '<div class="timeline-item__top">' +
+            '<button type="button" class="timeline-dot" data-task-milestone="' + ui.escapeHtml(task.id) + '" aria-label="Select task ' + (index + 1) + ': ' + ui.escapeHtml(task.title) + '" aria-pressed="' + selected + '"></button>' +
+            '<span class="timeline-item__date">' + ui.escapeHtml(deadline) + '</span>' +
+          '</div>' +
+          '<button type="button" class="timeline-event task-deadline-timeline__task" data-task-milestone="' + ui.escapeHtml(task.id) + '" aria-pressed="' + selected + '">' +
+            '<span class="timeline-event__time">' + ui.escapeHtml(task.status || 'Todo') + '</span>' +
+            '<span class="timeline-event__title">' + ui.escapeHtml(task.title) + '</span>' +
+            '<span class="timeline-event__foot"><span>' + ui.icon('users') + ui.escapeHtml(memberNames(task)) + '</span><span>' + ui.escapeHtml(store.formatCurrency(task.budgetCents)) + '</span></span>' +
+          '</button>' +
+        '</div>';
+    }).join('');
+    return '' +
+      '<section class="card task-deadline-timeline" aria-labelledby="taskTimelineHeading">' +
+        '<div class="card__header"><div class="card__title-group"><span class="eyebrow">Deadlines</span><h2 class="section-heading" id="taskTimelineHeading">Task timeline</h2><p class="card__subtitle">Select a task to inspect its deadline and assignment.</p></div></div>' +
+        (tasks.length ? '<div class="timeline-viewport" tabindex="0" aria-label="Task deadlines, scroll horizontally for more"><div class="timeline-track">' + items + '</div></div>' : '<div class="empty-state">' + ui.icon('calendar-x') + '<strong>No tasks match</strong><p>Try another search or status filter to see task deadlines.</p></div>') +
+        timelineDetailsHtml(selectedTask) +
+      '</section>';
   }
 
   function statsHtml(event) {
@@ -53,8 +143,7 @@
     return '' +
       '<div class="stat-strip">' +
         '<div class="card stat-card anim-item"><span class="stat-card__label">Total tasks</span><span class="stat-card__value tabular-nums">' + p.totalTasks + '</span></div>' +
-        '<div class="card stat-card anim-item"><span class="stat-card__label">Pending</span><span class="stat-card__value tabular-nums">' + p.pendingTasks + '</span></div>' +
-        '<div class="card stat-card anim-item"><span class="stat-card__label">In progress</span><span class="stat-card__value tabular-nums">' + p.inProgressTasks + '</span></div>' +
+        '<div class="card stat-card anim-item"><span class="stat-card__label">Todo</span><span class="stat-card__value tabular-nums">' + p.todoTasks + '</span></div>' +
         '<div class="card stat-card anim-item"><span class="stat-card__label">Completed</span><span class="stat-card__value tabular-nums">' + p.completedTasks + '</span></div>' +
       '</div>';
   }
@@ -71,9 +160,6 @@
         }
       });
     }
-    var priorities = store.getPriorities();
-    var statuses = store.getTaskStatuses();
-    var statusEditable = canManageStatus(event);
     return '' +
       '<form class="card anim-item" id="taskForm" style="margin-bottom:18px;">' +
         '<div class="card__header" style="margin-bottom:16px;"><h2 class="section-heading">' + (task ? 'Edit task' : 'Add a task') + '</h2>' +
@@ -85,13 +171,7 @@
             members.map(function (m) { return '<label><input type="checkbox" name="assigneeIds" value="' + ui.escapeHtml(m.id) + '"' + (task && store.getTaskAssigneeIds(task).indexOf(m.id) >= 0 ? ' checked' : '') + '><span>' + ui.escapeHtml(m.name) + '</span></label>'; }).join('') +
           '</div></div>' +
           '<div class="field"><label for="taskDue">Deadline</label><input type="date" id="taskDue" name="dueDate" value="' + ui.escapeHtml(task ? task.dueDate : event.date) + '"></div>' +
-          '<div class="field"><label for="taskPriority">Priority</label><select id="taskPriority" name="priority">' +
-            priorities.map(function (p) { return '<option value="' + ui.escapeHtml(p) + '"' + (task && task.priority === p ? ' selected' : '') + '>' + ui.escapeHtml(p) + '</option>'; }).join('') +
-          '</select></div>' +
-          '<div class="field"><label for="taskStatus">Status</label><select id="taskStatus" name="status"' + (statusEditable ? '' : ' disabled aria-describedby="taskStatusHelp"') + '>' +
-            statuses.map(function (s) { return '<option value="' + ui.escapeHtml(s) + '"' + ((task ? task.status === s : s === 'Pending') ? ' selected' : '') + '>' + ui.escapeHtml(s) + '</option>'; }).join('') +
-          '</select></div>' +
-          (statusEditable ? '' : '<p class="muted" id="taskStatusHelp">Only the event organizer can change task status.</p>') +
+          '<div class="field"><label for="taskBudget">Allocated budget (₱)</label><input type="number" min="0" step="0.01" id="taskBudget" name="budget" value="' + ui.escapeHtml(task ? ((Number(task.budgetCents) || 0) / 100).toFixed((Number(task.budgetCents) || 0) % 100 ? 2 : 0) : '0') + '" inputmode="decimal" placeholder="0"></div>' +
         '</div>' +
         '<div style="margin-top:16px; display:flex; gap:10px;"><button type="submit" class="btn btn--primary btn--sm">' + (task ? 'Save Changes' : 'Add Task') + '</button>' +
           '<button type="button" class="btn btn--secondary btn--sm" data-action="task-form-cancel">Cancel</button></div>' +
@@ -102,7 +182,7 @@
     var done = task.status === 'Completed';
     var event = store.getEvent(task.eventId);
     var statusEditable = event && canManageStatus(event);
-    var priorityClass = task.priority === 'High' ? 'badge--warning' : task.priority === 'Medium' ? '' : 'badge--quiet';
+    var budget = store.formatCurrency(task.budgetCents);
     return '' +
       '<article class="card task-card' + (done ? ' is-done' : '') + '" data-task-row="' + ui.escapeHtml(task.id) + '">' +
         '<button type="button" class="task-card__check' + (done ? ' is-done' : '') + '" data-toggle-task="' + ui.escapeHtml(task.id) + '" aria-pressed="' + done + '" aria-label="' + (statusEditable ? 'Change status of ' + ui.escapeHtml(task.title) : 'Only the event organizer can change task status') + '"' + (statusEditable ? '' : ' disabled title="Only the event organizer can change task status"') + '>' + (done ? ui.icon('check') : '') + '</button>' +
@@ -112,19 +192,19 @@
           '<div class="task-card__meta">' +
             '<span>' + ui.icon('user') + ui.escapeHtml(memberNames(task)) + '</span>' +
             '<span>' + ui.icon('calendar-days') + ui.escapeHtml(ui.formatShortDate(task.dueDate)) + '</span>' +
-            '<span class="badge ' + priorityClass + '">' + ui.escapeHtml(task.priority || 'Medium') + '</span>' +
-            '<span class="badge' + (done ? ' badge--success' : '') + '">' + ui.escapeHtml(task.status || 'Pending') + '</span>' +
+            '<span>' + ui.icon('wallet') + ui.escapeHtml(budget) + '</span>' +
+            '<span class="badge' + (done ? ' badge--success' : '') + '">' + ui.escapeHtml(task.status || 'Todo') + '</span>' +
           '</div>' +
         '</div>' +
-        '<div class="task-card__actions">' +
+        (statusEditable ? '<div class="task-card__actions">' +
           '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-edit-task="' + ui.escapeHtml(task.id) + '" aria-label="Edit task">' + ui.icon('pencil') + '</button>' +
           '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-delete-task="' + ui.escapeHtml(task.id) + '" aria-label="Delete task">' + ui.icon('trash-2') + '</button>' +
-        '</div>' +
+        '</div>' : '') +
       '</article>';
   }
 
-  function listHtml(event) {
-    var list = filtered(event);
+  function listHtml(event, visibleTasks) {
+    var list = visibleTasks || filtered(event);
     if (!list.length) {
       return '<div class="empty-state">' + ui.icon('list-todo') + '<strong>No tasks match</strong><p>Try another filter or add a new task for this event.</p></div>';
     }
@@ -132,60 +212,88 @@
   }
 
   function render(event) {
+    var visibleTasks = filtered(event);
     return '' +
       '<div class="workspace-panel" id="tasksPanel">' +
+        budgetSummaryHtml(event) +
         statsHtml(event) +
         '<div class="toolbar">' +
           '<div class="search-field">' + ui.icon('search') + '<input type="search" id="taskSearch" placeholder="Search tasks…" value="' + ui.escapeHtml(filters.query) + '" aria-label="Search tasks"></div>' +
           '<select class="select-field" id="taskStatusFilter" aria-label="Filter tasks by status"><option value="all">All statuses</option>' +
             store.getTaskStatuses().map(function (s) { return '<option value="' + ui.escapeHtml(s) + '"' + (filters.status === s ? ' selected' : '') + '>' + ui.escapeHtml(s) + '</option>'; }).join('') + '</select>' +
-          '<select class="select-field" id="taskPriorityFilter" aria-label="Filter tasks by priority"><option value="all">All priorities</option>' +
-            store.getPriorities().map(function (p) { return '<option value="' + ui.escapeHtml(p) + '"' + (filters.priority === p ? ' selected' : '') + '>' + ui.escapeHtml(p) + '</option>'; }).join('') + '</select>' +
-          '<button type="button" class="btn btn--primary btn--sm" data-action="task-form-open">' + ui.icon('plus') + '<span>Add Task</span></button>' +
+          (canManageStatus(event) ? '<button type="button" class="btn btn--primary btn--sm" data-action="task-form-open">' + ui.icon('plus') + '<span>Add Task</span></button>' : '') +
         '</div>' +
+        '<div id="taskTimelineWrap">' + timelineHtml(event, visibleTasks) + '</div>' +
         '<div id="taskFormSlot">' + formHtml(event) + '</div>' +
-        '<div id="taskListWrap">' + listHtml(event) + '</div>' +
+        '<div id="taskListWrap">' + listHtml(event, visibleTasks) + '</div>' +
       '</div>';
   }
 
-  function refreshList(root, event) {
-    var wrap = root && root.querySelector('#taskListWrap');
-    if (!wrap) return;
-    wrap.innerHTML = listHtml(event);
-    if (EP.ui) EP.ui.hydrateIcons(wrap);
+  function refreshViews(root, event) {
+    var visibleTasks = filtered(event);
+    var timeline = root && root.querySelector('#taskTimelineWrap');
+    var list = root && root.querySelector('#taskListWrap');
+    if (timeline) timeline.innerHTML = timelineHtml(event, visibleTasks);
+    if (list) list.innerHTML = listHtml(event, visibleTasks);
+    if (EP.ui) {
+      if (timeline) EP.ui.hydrateIcons(timeline);
+      if (list) EP.ui.hydrateIcons(list);
+    }
+  }
+
+  function selectTimelineTask(id, root, event) {
+    var task = store.getTask(id);
+    if (!task || task.eventId !== event.id) return;
+    var visibleTasks = filtered(event);
+    if (!visibleTasks.some(function (item) { return item.id === task.id; })) return;
+    selectedTaskId = task.id;
+    refreshViews(root, event);
+    var timeline = root.querySelector('#taskTimelineWrap');
+    if (!timeline || !timeline.querySelectorAll) return;
+    Array.prototype.some.call(timeline.querySelectorAll('[data-task-milestone]'), function (control) {
+      if (control.getAttribute('data-task-milestone') !== task.id) return false;
+      if (typeof control.focus === 'function') control.focus();
+      return true;
+    });
   }
 
   function init(root, event, refresh) {
     if (!root) return;
     var search = root.querySelector('#taskSearch');
-    if (search) search.addEventListener('input', function () { filters.query = search.value; refreshList(root, event); });
+    if (search) search.addEventListener('input', function () { filters.query = search.value; refreshViews(root, event); });
     var status = root.querySelector('#taskStatusFilter');
-    if (status) status.addEventListener('change', function () { filters.status = status.value; refreshList(root, event); });
-    var priority = root.querySelector('#taskPriorityFilter');
-    if (priority) priority.addEventListener('change', function () { filters.priority = priority.value; refreshList(root, event); });
+    if (status) status.addEventListener('change', function () { filters.status = status.value; refreshViews(root, event); });
 
     root.addEventListener('click', function (e) {
+      var milestone = e.target.closest('[data-task-milestone]');
+      if (milestone && root.contains(milestone)) {
+        selectTimelineTask(milestone.getAttribute('data-task-milestone'), root, event);
+        return;
+      }
       var action = e.target.closest('[data-action]');
       if (action) {
         var name = action.getAttribute('data-action');
-        if (name === 'task-form-open') { formOpen = true; editingId = null; refresh(); return; }
+        if (name === 'task-form-open' && canManageStatus(event)) { formOpen = true; editingId = null; refresh(); return; }
         if (name === 'task-form-cancel') { formOpen = false; editingId = null; refresh(); return; }
       }
       var toggle = e.target.closest('[data-toggle-task]');
       if (toggle) {
+        var taskToToggle = store.getTask(toggle.getAttribute('data-toggle-task'));
+        if (!taskToToggle) return;
+        if (taskToToggle.status !== 'Completed' && !global.confirm('Mark "' + taskToToggle.title + '" as completed?')) return;
         var user = currentUser();
         var t = store.toggleTaskStatus(toggle.getAttribute('data-toggle-task'), user && user.id);
         if (t) ui.toast('Task marked ' + t.status.toLowerCase(), null, 'task-status');
         return;
       }
       var edit = e.target.closest('[data-edit-task]');
-      if (edit) { editingId = edit.getAttribute('data-edit-task'); formOpen = true; refresh(); return; }
+      if (edit && canManageStatus(event)) { editingId = edit.getAttribute('data-edit-task'); formOpen = true; refresh(); return; }
       var del = e.target.closest('[data-delete-task]');
       if (del) {
         var task = store.getTask(del.getAttribute('data-delete-task'));
         if (task && global.confirm('Delete "' + task.title + '"? This cannot be undone.')) {
-          store.deleteTask(task.id);
-          ui.toast('Task deleted');
+          var user = currentUser();
+          if (store.deleteTask(task.id, user && user.id)) ui.toast('Task deleted');
         }
       }
     });
@@ -202,23 +310,19 @@
         assigneeId: assigneeIds[0] || '',
         assigneeIds: assigneeIds,
         dueDate: String(data.get('dueDate') || ''),
-        priority: String(data.get('priority') || 'Medium')
+        budgetCents: store.parseCurrencyToCents(data.get('budget'))
       };
-      if (canManageStatus(event)) payload.status = String(data.get('status') || 'Pending');
       if (!payload.title) { ui.toast('A task title is required', 'warning'); return; }
       if (editingId) {
         var user = currentUser();
-        var previousTask = store.getTask(editingId);
-        var statusChanged = previousTask && payload.status !== undefined && previousTask.status !== payload.status;
         var updated = store.updateTask(editingId, payload, user && user.id);
-        if (!updated) { ui.toast('Only the event organizer can change task status', 'warning'); return; }
-        if (statusChanged) ui.toast('Task marked ' + updated.status.toLowerCase(), null, 'task-status');
-        else ui.toast('Task updated');
+        if (!updated) { ui.toast('Only the event organizer can edit this task', 'warning'); return; }
+        ui.toast('Task updated');
       }
       else {
         var creator = currentUser();
         var added = store.addTask(payload, creator && creator.id);
-        if (!added) { ui.toast('Only the event organizer can choose a task status', 'warning'); return; }
+        if (!added) { ui.toast('Only the event organizer can add tasks', 'warning'); return; }
         ui.toast('Task added');
       }
       editingId = null;

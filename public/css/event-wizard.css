@@ -100,6 +100,15 @@
 .budget-summary__item span { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
 .budget-summary__item strong { font-size: 1rem; }
 .budget-summary__item.is-over strong { color: var(--danger); }
+.wizard-budget-live { margin: 16px 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
+.wizard-budget-live__heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.wizard-budget-live__heading strong { font-size: .95rem; }
+.wizard-budget-live__numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 13px; }
+.wizard-budget-live__numbers > div { display: grid; gap: 4px; }
+.wizard-budget-live__numbers span { color: var(--text-muted); font-size: .72rem; }
+.wizard-budget-live__numbers strong { font-size: 1.08rem; }
+.wizard-budget-live__numbers strong.is-over, .wizard-budget-live__warning { color: var(--danger); }
+.wizard-budget-live__warning { margin: 11px 0 0; font-size: .78rem; }
 
 .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .review-block { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
@@ -109,6 +118,7 @@
 .review-block dl div { display: flex; justify-content: space-between; gap: 14px; font-size: 0.8rem; }
 .review-block dt { color: var(--text-muted); }
 .review-block dd { margin: 0; font-weight: 600; text-align: right; }
+.review-block dd.is-over { color: var(--danger); }
 .review-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 0.8rem; }
 .review-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .review-list li:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -128,11 +138,13 @@
   .builder-row button, .builder-row--task button { grid-column: 1 / -1; }
   .requirement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .delegation-summary { grid-template-columns: 1fr; }
+  .wizard-budget-live__numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 520px) {
   .requirement-grid, .delegation-fields { grid-template-columns: 1fr; }
   .delegation-fields__wide { grid-column: auto; }
   .delegation-summary > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wizard-budget-live__numbers { grid-template-columns: 1fr; }
   .requirement-custom { align-items: flex-start; flex-direction: column; }
 }

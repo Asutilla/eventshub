@@ -47,10 +47,27 @@
     <section class="account-card account-profile card" id="accountProfileCard" aria-labelledby="accountProfileTitle" hidden>
       <span class="account-profile__avatar" id="accountProfileInitials">EH</span>
       <span class="section-mini-title">Your local account</span>
-      <h2 id="accountProfileTitle">You’re signed in</h2>
+      <h2 id="accountProfileTitle">My profile</h2>
       <p id="accountProfileName"></p>
       <p class="account-profile__email" id="accountProfileEmail"></p>
-      <button class="btn btn--secondary account-form__submit" id="accountSignOut" type="button">Sign out</button>
+      <div class="account-profile__settings">
+        <h3>Profile details</h3>
+        <form id="accountProfileForm" class="account-password-form" novalidate>
+          <label>Your name<input type="text" name="name" autocomplete="name" required maxlength="80" placeholder="Your name"></label>
+          <label>Email address<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <p class="account-form__error" id="accountProfileError" role="alert" hidden></p>
+          <button class="btn btn--primary account-form__submit" type="submit">Save profile</button>
+        </form>
+      </div>
+      <div class="account-profile__settings">
+        <h3>Password settings</h3>
+        <form id="accountPasswordForm" class="account-password-form" novalidate>
+          <label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required placeholder="Enter your current password"></label>
+          <label>New password<input type="password" name="newPassword" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+          <p class="account-form__error" id="accountPasswordError" role="alert" hidden></p>
+          <button class="btn btn--primary account-form__submit" type="submit">Update password</button>
+        </form>
+      </div>
     </section>
 
     <p class="account-page__notice"><i data-lucide="shield-check"></i> Demo account data stays in this browser. This page does not connect to a server.</p>
