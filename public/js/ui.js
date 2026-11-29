@@ -57,17 +57,33 @@
   }
 
   var toastTimers = [];
-  function toast(message, kind) {
+  var keyedToastElements = {};
+  var keyedToastTimers = {};
+  function toast(message, kind, key) {
     var region = document.getElementById('toastRegion');
     if (!region) return;
+    if (key && keyedToastElements[key] && keyedToastElements[key].parentNode) {
+      keyedToastElements[key].parentNode.removeChild(keyedToastElements[key]);
+      global.clearTimeout(keyedToastTimers[key]);
+    }
     var el = document.createElement('div');
     el.className = 'toast';
     el.setAttribute('role', 'status');
+    if (key) el.setAttribute('data-toast-key', key);
     el.innerHTML = icon(kind === 'warning' ? 'triangle-alert' : 'circle-check') + '<span>' + escapeHtml(message) + '</span>';
     region.appendChild(el);
     var timer = global.setTimeout(function () {
       if (el.parentNode) el.parentNode.removeChild(el);
+      if (key && keyedToastElements[key] === el) {
+        delete keyedToastElements[key];
+        delete keyedToastTimers[key];
+      }
     }, 3600);
+    if (key) {
+      keyedToastElements[key] = el;
+      keyedToastTimers[key] = timer;
+      return;
+    }
     toastTimers.push(timer);
     if (toastTimers.length > 6) global.clearTimeout(toastTimers.shift());
   }

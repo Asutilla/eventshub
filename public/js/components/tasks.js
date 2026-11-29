@@ -23,6 +23,15 @@
     return m ? m.name : 'Unassigned';
   }
 
+  function currentUser() {
+    return EP.account && EP.account.getCurrentUserSync ? EP.account.getCurrentUserSync() : null;
+  }
+
+  function canManageStatus(event) {
+    var user = currentUser();
+    return !!(user && store.isEventOrganizer(event.id, user.id));
+  }
+
   function memberNames(task) {
     var ids = store.getTaskAssigneeIds(task);
     return ids.length ? ids.map(memberName).join(', ') : 'Unassigned';
@@ -53,9 +62,18 @@
   function formHtml(event) {
     if (!formOpen) return '';
     var task = editingId ? store.getTask(editingId) : null;
-    var members = store.getTeam();
+    var members = store.getAssignableUsers();
+    if (task) {
+      store.getTaskAssigneeIds(task).forEach(function (id) {
+        if (!members.some(function (member) { return member.id === id; })) {
+          var legacyMember = store.getMember(id);
+          if (legacyMember) members.push(legacyMember);
+        }
+      });
+    }
     var priorities = store.getPriorities();
     var statuses = store.getTaskStatuses();
+    var statusEditable = canManageStatus(event);
     return '' +
       '<form class="card anim-item" id="taskForm" style="margin-bottom:18px;">' +
         '<div class="card__header" style="margin-bottom:16px;"><h2 class="section-heading">' + (task ? 'Edit task' : 'Add a task') + '</h2>' +
@@ -70,9 +88,10 @@
           '<div class="field"><label for="taskPriority">Priority</label><select id="taskPriority" name="priority">' +
             priorities.map(function (p) { return '<option value="' + ui.escapeHtml(p) + '"' + (task && task.priority === p ? ' selected' : '') + '>' + ui.escapeHtml(p) + '</option>'; }).join('') +
           '</select></div>' +
-          '<div class="field"><label for="taskStatus">Status</label><select id="taskStatus" name="status">' +
-            statuses.map(function (s) { return '<option value="' + ui.escapeHtml(s) + '"' + (task && task.status === s ? ' selected' : '') + '>' + ui.escapeHtml(s) + '</option>'; }).join('') +
+          '<div class="field"><label for="taskStatus">Status</label><select id="taskStatus" name="status"' + (statusEditable ? '' : ' disabled aria-describedby="taskStatusHelp"') + '>' +
+            statuses.map(function (s) { return '<option value="' + ui.escapeHtml(s) + '"' + ((task ? task.status === s : s === 'Pending') ? ' selected' : '') + '>' + ui.escapeHtml(s) + '</option>'; }).join('') +
           '</select></div>' +
+          (statusEditable ? '' : '<p class="muted" id="taskStatusHelp">Only the event organizer can change task status.</p>') +
         '</div>' +
         '<div style="margin-top:16px; display:flex; gap:10px;"><button type="submit" class="btn btn--primary btn--sm">' + (task ? 'Save Changes' : 'Add Task') + '</button>' +
           '<button type="button" class="btn btn--secondary btn--sm" data-action="task-form-cancel">Cancel</button></div>' +
@@ -81,10 +100,12 @@
 
   function taskCard(task) {
     var done = task.status === 'Completed';
+    var event = store.getEvent(task.eventId);
+    var statusEditable = event && canManageStatus(event);
     var priorityClass = task.priority === 'High' ? 'badge--warning' : task.priority === 'Medium' ? '' : 'badge--quiet';
     return '' +
       '<article class="card task-card' + (done ? ' is-done' : '') + '" data-task-row="' + ui.escapeHtml(task.id) + '">' +
-        '<button type="button" class="task-card__check' + (done ? ' is-done' : '') + '" data-toggle-task="' + ui.escapeHtml(task.id) + '" aria-pressed="' + done + '" aria-label="Change status of ' + ui.escapeHtml(task.title) + '">' + (done ? ui.icon('check') : '') + '</button>' +
+        '<button type="button" class="task-card__check' + (done ? ' is-done' : '') + '" data-toggle-task="' + ui.escapeHtml(task.id) + '" aria-pressed="' + done + '" aria-label="' + (statusEditable ? 'Change status of ' + ui.escapeHtml(task.title) : 'Only the event organizer can change task status') + '"' + (statusEditable ? '' : ' disabled title="Only the event organizer can change task status"') + '>' + (done ? ui.icon('check') : '') + '</button>' +
         '<div>' +
           '<h3 class="task-card__title">' + ui.escapeHtml(task.title) + '</h3>' +
           '<p class="task-card__desc">' + ui.escapeHtml(task.description || 'No description provided.') + '</p>' +
@@ -152,8 +173,9 @@
       }
       var toggle = e.target.closest('[data-toggle-task]');
       if (toggle) {
-        var t = store.toggleTaskStatus(toggle.getAttribute('data-toggle-task'));
-        if (t) ui.toast('Task marked ' + t.status.toLowerCase());
+        var user = currentUser();
+        var t = store.toggleTaskStatus(toggle.getAttribute('data-toggle-task'), user && user.id);
+        if (t) ui.toast('Task marked ' + t.status.toLowerCase(), null, 'task-status');
         return;
       }
       var edit = e.target.closest('[data-edit-task]');
@@ -180,12 +202,25 @@
         assigneeId: assigneeIds[0] || '',
         assigneeIds: assigneeIds,
         dueDate: String(data.get('dueDate') || ''),
-        priority: String(data.get('priority') || 'Medium'),
-        status: String(data.get('status') || 'Pending')
+        priority: String(data.get('priority') || 'Medium')
       };
+      if (canManageStatus(event)) payload.status = String(data.get('status') || 'Pending');
       if (!payload.title) { ui.toast('A task title is required', 'warning'); return; }
-      if (editingId) { store.updateTask(editingId, payload); ui.toast('Task updated'); }
-      else { store.addTask(payload); ui.toast('Task added'); }
+      if (editingId) {
+        var user = currentUser();
+        var previousTask = store.getTask(editingId);
+        var statusChanged = previousTask && payload.status !== undefined && previousTask.status !== payload.status;
+        var updated = store.updateTask(editingId, payload, user && user.id);
+        if (!updated) { ui.toast('Only the event organizer can change task status', 'warning'); return; }
+        if (statusChanged) ui.toast('Task marked ' + updated.status.toLowerCase(), null, 'task-status');
+        else ui.toast('Task updated');
+      }
+      else {
+        var creator = currentUser();
+        var added = store.addTask(payload, creator && creator.id);
+        if (!added) { ui.toast('Only the event organizer can choose a task status', 'warning'); return; }
+        ui.toast('Task added');
+      }
       editingId = null;
       formOpen = false;
       refresh();

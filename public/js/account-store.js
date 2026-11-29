@@ -44,6 +44,16 @@
     return { id: user.id, name: user.name, email: user.email };
   }
 
+  function currentUser() {
+    try {
+      if (!global.localStorage) return null;
+      var session = JSON.parse(global.localStorage.getItem(SESSION_KEY) || 'null');
+      if (!session || typeof session.userId !== 'string') return null;
+      var user = readAccounts().find(function (item) { return item.id === session.userId; });
+      return user ? publicUser(user) : null;
+    } catch (err) { return null; }
+  }
+
   function derive(password, salt) {
     if (!global.crypto || !global.crypto.subtle || !encoder) return Promise.reject(new Error('Secure password hashing is unavailable in this browser.'));
     return global.crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']).then(function (key) {
@@ -61,6 +71,12 @@
   var account = {
     ACCOUNTS_KEY: ACCOUNTS_KEY,
     SESSION_KEY: SESSION_KEY,
+
+    getUsers: function () {
+      return readAccounts().map(publicUser);
+    },
+
+    getCurrentUserSync: currentUser,
 
     signUp: function (input) {
       var data = input || {};
@@ -105,13 +121,7 @@
     },
 
     getCurrentUser: function () {
-      try {
-        if (!global.localStorage) return Promise.resolve(null);
-        var session = JSON.parse(global.localStorage.getItem(SESSION_KEY) || 'null');
-        if (!session || typeof session.userId !== 'string') return Promise.resolve(null);
-        var user = readAccounts().find(function (item) { return item.id === session.userId; });
-        return Promise.resolve(user ? publicUser(user) : null);
-      } catch (err) { return Promise.resolve(null); }
+      return Promise.resolve(currentUser());
     },
 
     signOut: function () {

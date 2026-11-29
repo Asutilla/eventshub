@@ -313,7 +313,7 @@
   }
 
   function stepThree() {
-    var members = store.getTeam();
+    var members = store.getAssignableUsers();
     var total = store.parseCurrencyToCents(draft.event.budgetText);
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
     var assignment = draft.tasks.reduce(function (summary, task) {
@@ -452,6 +452,11 @@
 
   function createEvent() {
     if (!validateStep() || step !== 4) return;
+    var currentUser = EP.account && EP.account.getCurrentUserSync ? EP.account.getCurrentUserSync() : null;
+    if (!currentUser) {
+      showError('Sign in before creating an event so you can manage its tasks.');
+      return;
+    }
     if (!canPersist()) {
       showError('LocalStorage is unavailable. Your draft is preserved — enable storage and try again.');
       return;
@@ -468,7 +473,8 @@
       attendees: Math.max(0, parseInt(e.attendees, 10) || 0),
       budgetCents: store.parseCurrencyToCents(e.budgetText),
       status: 'Planning',
-      organizer: 'Demo Event Team',
+      organizer: currentUser.name,
+      createdByUserId: currentUser.id,
       progress: 0
     };
     var tasks = draft.tasks.filter(function (t) { return String(t.title).trim(); }).map(function (t) {

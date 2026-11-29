@@ -111,6 +111,24 @@
     getEvent: function (id) {
       return state.events.find(function (e) { return e.id === id; }) || null;
     },
+    getEventRole: function (eventId, userId) {
+      if (!userId) return '';
+      var event = store.getEvent(eventId);
+      if (!event) return '';
+      if (event.createdByUserId && event.createdByUserId === userId) return 'organizer';
+      var assigned = store.getTasksForEvent(eventId).some(function (task) {
+        return store.getTaskAssigneeIds(task).indexOf(userId) >= 0;
+      });
+      return assigned ? 'collaborator' : '';
+    },
+    isEventOrganizer: function (eventId, userId) {
+      var event = store.getEvent(eventId);
+      return !!(event && userId && event.createdByUserId && event.createdByUserId === userId);
+    },
+    canChangeTaskStatus: function (taskId, userId) {
+      var task = store.getTask(taskId);
+      return !!(task && store.isEventOrganizer(task.eventId, userId));
+    },
     getUpcomingEvents: function (referenceDate) {
       var today = referenceDate || new Date().toISOString().slice(0, 10);
       return state.events.filter(function (e) { return String(e.date) >= today; }).sort(byDate);
@@ -181,7 +199,16 @@
       return record;
     },
     getTeam: function () { return clone(MD.team || []); },
+    getAssignableUsers: function () {
+      return global.EP && global.EP.account && typeof global.EP.account.getUsers === 'function'
+        ? global.EP.account.getUsers()
+        : [];
+    },
     getMember: function (id) {
+      var users = global.EP && global.EP.account && typeof global.EP.account.getUsers === 'function'
+        ? global.EP.account.getUsers() : [];
+      var user = users.find(function (member) { return member.id === id; });
+      if (user) return user;
       return (MD.team || []).find(function (m) { return m.id === id; }) || null;
     },
     getVenues: function () { return clone(MD.venues || []); },
@@ -215,9 +242,11 @@
       return event;
     },
 
-    addTask: function (task) {
+    addTask: function (task, actorUserId) {
       var record = Object.assign({}, task, { id: task.id || uid('task') });
       if (!isArray(record.assigneeIds)) record.assigneeIds = record.assigneeId ? [record.assigneeId] : [];
+      if (!record.status) record.status = 'Pending';
+      if (record.status !== 'Pending' && !store.isEventOrganizer(record.eventId, actorUserId)) return null;
       if (record.budgetCents == null) record.budgetCents = 0;
       if (record.instructions == null) record.instructions = '';
       if (!record.eventId || !record.title) return null;
@@ -225,9 +254,10 @@
       commit();
       return record;
     },
-    updateTask: function (id, patch) {
+    updateTask: function (id, patch, actorUserId) {
       var task = store.getTask(id);
       if (!task) return null;
+      if (patch && Object.prototype.hasOwnProperty.call(patch, 'status') && !store.canChangeTaskStatus(id, actorUserId)) return null;
       Object.assign(task, patch || {});
       if (!isArray(task.assigneeIds)) task.assigneeIds = task.assigneeId ? [task.assigneeId] : [];
       commit();
@@ -240,12 +270,12 @@
       commit();
       return true;
     },
-    toggleTaskStatus: function (id) {
+    toggleTaskStatus: function (id, actorUserId) {
       var task = store.getTask(id);
-      if (!task) return null;
+      if (!task || !store.canChangeTaskStatus(id, actorUserId)) return null;
       var cycle = MD.taskStatuses || ['Pending', 'In Progress', 'Completed'];
       var next = cycle[(cycle.indexOf(task.status) + 1) % cycle.length];
-      return store.updateTask(id, { status: next });
+      return store.updateTask(id, { status: next }, actorUserId);
     },
 
     toggleRequirement: function (id) {

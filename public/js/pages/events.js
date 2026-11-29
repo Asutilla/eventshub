@@ -11,6 +11,7 @@
   var store = EP.store;
   var filters = { query: '', status: 'all', category: 'all', sort: 'date' };
   var unsubscribe = null;
+  var currentUser = null;
 
   function reset() {
     filters = { query: '', status: 'all', category: 'all', sort: 'date' };
@@ -34,12 +35,18 @@
   function eventCard(event) {
     var progress = store.getProgress(event.id);
     var taskPercent = progress.totalTasks ? Math.round((progress.completedTasks / progress.totalTasks) * 100) : 0;
+    var role = currentUser ? store.getEventRole(event.id, currentUser.id) : '';
+    var roleBadge = role === 'organizer'
+      ? '<span class="badge badge--success">Organizer</span>'
+      : role === 'collaborator'
+        ? '<span class="badge">Collaborating · ' + ui.escapeHtml(currentUser.name) + '</span>'
+        : '';
     var statusClass = event.status === 'Confirmed' || event.status === 'Completed' ? 'badge--success' :
       event.status === 'In Progress' ? 'badge--warning' : '';
     return '' +
       '<article class="card event-card card-interactive anim-item" data-event-card="' + ui.escapeHtml(event.id) + '">' +
         '<div class="event-card__top">' +
-          '<div><span class="badge">' + ui.escapeHtml(event.category || 'Other') + '</span>' +
+          '<div><span class="badge">' + ui.escapeHtml(event.category || 'Other') + '</span> ' + roleBadge +
             '<h2 class="event-card__title">' + ui.escapeHtml(event.title) + '</h2></div>' +
           '<span class="badge ' + statusClass + '"><i class="status-dot' + (statusClass === 'badge--success' ? ' status-dot--success' : '') + '"></i>' + ui.escapeHtml(event.status || 'Planning') + '</span>' +
         '</div>' +
@@ -123,6 +130,7 @@
       }
     });
 
+    currentUser = EP.account && EP.account.getCurrentUserSync ? EP.account.getCurrentUserSync() : null;
     refresh(root);
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     unsubscribe = store.subscribe(function () { refresh(root); });
