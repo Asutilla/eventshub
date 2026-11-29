@@ -3,16 +3,13 @@
 namespace App\Controllers;
 
 /**
- * Serves the frontend shell only. All page content, navigation and state are
- * handled client-side; no database, model or business logic is used.
+ * Kept as the default controller for backward compatibility.
+ * The page itself is provided by Site::home().
  */
-class Home extends BaseController
+class Home extends Site
 {
     public function index(): string
     {
-        return view('layouts/main', [
-            'title'       => 'Event Planner — AI-powered workspace',
-            'activePage'  => 'home',
-        ]);
+        return $this->home();
     }
 }

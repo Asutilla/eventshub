@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Bootstrap: route → page module, shared interactions, keyboard shortcuts.
+   Bootstrap: clone the CI4-rendered page view, hydrate dynamic regions,
+   then wire shared interactions. Page markup is never rebuilt in JS.
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
   var EP = global.EP = global.EP || {};
-  var container = null;
   var currentPage = null;
 
   function destroyActive() {
@@ -20,38 +20,43 @@
     currentPage = null;
   }
 
+  function freshContainer(previous, route) {
+    var container = document.createElement('div');
+    container.id = 'pageContainer';
+    container.className = previous.className;
+    container.setAttribute('aria-live', 'polite');
+    container.setAttribute('data-page', route.page);
+    container.setAttribute('data-event-id', route.eventId || '');
+    container.setAttribute('data-tab', route.tab || 'details');
+    previous.replaceWith(container);
+    return container;
+  }
+
   function renderRoute(route) {
     destroyActive();
     var previous = document.getElementById('pageContainer');
     if (!previous) return;
-    // A fresh container drops listeners bound by the previous page module.
-    container = document.createElement('div');
-    container.id = 'pageContainer';
-    container.className = previous.className;
-    container.setAttribute('aria-live', 'polite');
-    previous.replaceWith(container);
 
-    if (route.page === 'events' && route.eventId) {
+    var isWorkspace = route.page === 'events' && !!route.eventId;
+    var viewKey = isWorkspace ? 'event' : (route.page === 'about-us' ? 'about' : route.page);
+    var container = freshContainer(previous, route);
+    var template = document.getElementById('view-' + viewKey);
+    if (template) container.appendChild(template.content.cloneNode(true));
+
+    if (isWorkspace) {
       currentPage = 'workspace';
-      container.innerHTML = EP.pages.eventWorkspace.render(route);
       EP.pages.eventWorkspace.init(container, route);
-      return;
-    }
-    if (route.page === 'events') {
+    } else if (route.page === 'events') {
       currentPage = 'events';
-      container.innerHTML = EP.pages.events.render();
       EP.pages.events.init(container);
     } else if (route.page === 'calendar') {
       currentPage = 'calendar';
-      container.innerHTML = EP.pages.calendar.render();
       EP.pages.calendar.init(container);
     } else if (route.page === 'about-us') {
       currentPage = 'about';
-      container.innerHTML = EP.pages.about.render();
       EP.pages.about.init(container);
     } else {
       currentPage = 'home';
-      container.innerHTML = EP.pages.home.render();
       EP.pages.home.init(container);
     }
   }
@@ -80,7 +85,6 @@
       }
     });
 
-    // Add a reduced-motion class that CSS and modules can consult.
     if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('reduced-motion');
     }

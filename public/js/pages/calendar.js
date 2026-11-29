@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Calendar page — month and week views driven by the shared event store.
+   Calendar page — controls live in app/Views/pages/calendar.php.
+   JS renders the month/week grid and selected-date panel from the store.
    ========================================================================== */
 
 (function (global) {
@@ -8,7 +9,7 @@
   var EP = global.EP = global.EP || {};
   var ui = EP.ui;
   var store = EP.store;
-  var uiMonths = ui.monthsLong;
+  var monthNames = ui.monthsLong;
 
   var today = new Date();
   var view = 'month';
@@ -39,8 +40,7 @@
 
   function monthGrid() {
     var first = new Date(cursor.year, cursor.month, 1);
-    var startOffset = first.getDay();
-    var start = new Date(cursor.year, cursor.month, 1 - startOffset);
+    var start = new Date(cursor.year, cursor.month, 1 - first.getDay());
     var cells = [];
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -54,8 +54,7 @@
   function weekGrid() {
     var base = new Date(selected + 'T00:00:00');
     if (isNaN(base.getTime())) base = new Date();
-    var offset = base.getDay();
-    var start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset);
+    var start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - base.getDay());
     var days = [];
     for (var i = 0; i < 7; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -88,37 +87,13 @@
       '</section>';
   }
 
-  function render() {
-    return '' +
-      '<div class="page-header anim-item">' +
-        '<div><span class="eyebrow">Calendar</span><h1 class="page-title">Calendar</h1>' +
-          '<p class="page-subtitle">Browse events by date and open an event workspace directly from the calendar.</p></div>' +
-        '<div class="page-header__actions"><button type="button" class="btn btn--primary" data-open-wizard>' + ui.icon('plus') + '<span>New Event</span></button></div>' +
-      '</div>' +
-      '<div class="calendar-toolbar anim-item">' +
-        '<div class="calendar-title"><h2 id="calendarMonth">' + uiMonths[cursor.month] + ' ' + cursor.year + '</h2>' +
-          '<span class="meta-text">Shared event schedule</span></div>' +
-        '<div class="calendar-controls">' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-calendar-nav="prev" aria-label="Previous month">' + ui.icon('chevron-left') + '</button>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-calendar-nav="today">Today</button>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-calendar-nav="next" aria-label="Next month">' + ui.icon('chevron-right') + '</button>' +
-          '<select class="select-field" id="calendarView" aria-label="Calendar view">' +
-            '<option value="month"' + (view === 'month' ? ' selected' : '') + '>Month view</option>' +
-            '<option value="week"' + (view === 'week' ? ' selected' : '') + '>Week view</option>' +
-          '</select>' +
-        '</div>' +
-      '</div>' +
-      '<div id="calendarBody">' + (view === 'month' ? monthGrid() : weekGrid()) + '</div>' +
-      '<div id="calendarSelected">' + selectedPanel() + '</div>';
-  }
-
   function refresh(root) {
     var body = root && root.querySelector('#calendarBody');
     var panel = root && root.querySelector('#calendarSelected');
     var heading = root && root.querySelector('#calendarMonth');
     if (body) body.innerHTML = view === 'month' ? monthGrid() : weekGrid();
     if (panel) panel.innerHTML = selectedPanel();
-    if (heading) heading.textContent = uiMonths[cursor.month] + ' ' + cursor.year;
+    if (heading) heading.textContent = monthNames[cursor.month] + ' ' + cursor.year;
     if (EP.ui) EP.ui.hydrateIcons(root);
     if (EP.animations) EP.animations.reveal(root);
   }
@@ -127,7 +102,10 @@
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     if (!root) return;
     var select = root.querySelector('#calendarView');
-    if (select) select.addEventListener('change', function () { view = select.value; refresh(root); });
+    if (select) {
+      select.value = view;
+      select.addEventListener('change', function () { view = select.value; refresh(root); });
+    }
 
     root.addEventListener('click', function (e) {
       var nav = e.target.closest('[data-calendar-nav]');
@@ -152,6 +130,7 @@
       }
     });
 
+    refresh(root);
     unsubscribe = store.subscribe(function () { refresh(root); });
   }
 
@@ -160,5 +139,5 @@
   }
 
   EP.pages = EP.pages || {};
-  EP.pages.calendar = { render: render, init: init, destroy: destroy };
+  EP.pages.calendar = { init: init, destroy: destroy };
 })(window);

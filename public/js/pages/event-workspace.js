@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Individual event workspace — Details / Planner / Tasks / Reports.
-   Main navigation keeps Events active; tabs are internal to the event.
+   Individual event workspace — shell lives in app/Views/pages/event.php.
+   JS hydrates the event-specific head, panel and AI dock from the store.
    ========================================================================== */
 
 (function (global) {
@@ -11,12 +11,7 @@
   var store = EP.store;
   var unsubscribe = null;
 
-  var TABS = [
-    { id: 'details', label: 'Details', icon: 'file-text' },
-    { id: 'planner', label: 'Planner', icon: 'clipboard-list' },
-    { id: 'tasks', label: 'Tasks', icon: 'list-todo' },
-    { id: 'reports', label: 'Reports', icon: 'chart-no-axes-column' }
-  ];
+  var TABS = ['details', 'planner', 'tasks', 'reports'];
 
   function statusBadge(event) {
     var cls = event.status === 'Confirmed' || event.status === 'Completed' ? 'badge--success' :
@@ -24,9 +19,12 @@
     return '<span class="badge ' + cls + '"><i class="status-dot' + (cls === 'badge--success' ? ' status-dot--success' : '') + '"></i>' + ui.escapeHtml(event.status || 'Planning') + '</span>';
   }
 
+  function row(label, value) {
+    return '<div class="info-list__row"><span>' + ui.escapeHtml(label) + '</span><span>' + ui.escapeHtml(value === null || value === undefined ? '—' : value) + '</span></div>';
+  }
+
   function detailsPanel(event) {
     var p = store.getProgress(event.id);
-    var organizer = event.organizer || 'Not specified (demo)';
     return '' +
       '<div class="panel-grid">' +
         '<section class="card anim-item">' +
@@ -46,7 +44,7 @@
           '<div class="info-list">' +
             row('Status', event.status || 'Planning') +
             row('Budget', store.formatCurrency(event.budgetCents)) +
-            row('Organizer', organizer) +
+            row('Organizer', event.organizer || 'Not specified (demo)') +
             row('Requirements', p.doneRequirements + ' of ' + p.totalRequirements + ' complete') +
             row('Tasks', p.completedTasks + ' of ' + p.totalTasks + ' complete') +
           '</div>' +
@@ -58,8 +56,12 @@
       '</div>';
   }
 
-  function row(label, value) {
-    return '<div class="info-list__row"><span>' + ui.escapeHtml(label) + '</span><span>' + ui.escapeHtml(value === null || value === undefined ? '—' : value) + '</span></div>';
+  function notFoundHtml(id) {
+    return '<div class="empty-state" style="min-height:420px;">' + ui.icon('calendar-x') +
+      '<strong>Event not found</strong>' +
+      '<p>The event "' + ui.escapeHtml(id || '') + '" is not available in this browser. It may have been removed.</p>' +
+      '<a class="btn btn--primary btn--sm" href="#events" data-route="events">Back to Events</a>' +
+      '</div>';
   }
 
   function panelHtml(event, tab) {
@@ -69,80 +71,78 @@
     return detailsPanel(event);
   }
 
-  function render(route) {
-    var event = store.getEvent(route.eventId);
-    if (!event) {
-      return '' +
-        '<div class="empty-state" style="min-height:420px;">' + ui.icon('calendar-x') +
-          '<strong>Event not found</strong>' +
-          '<p>The event "' + ui.escapeHtml(route.eventId || '') + '" is not available in this browser. It may have been removed.</p>' +
-          '<a class="btn btn--primary btn--sm" href="#events" data-route="events">Back to Events</a>' +
-        '</div>';
-    }
-    var tab = TABS.some(function (t) { return t.id === route.tab; }) ? route.tab : 'details';
+  function hydrateHead(root, event) {
     var p = store.getProgress(event.id);
-
-    return '' +
-      '<section class="workspace-head card anim-item" aria-labelledby="workspaceTitle">' +
-        '<div class="workspace-head__top">' +
-          '<div>' +
-            '<a href="#events" data-route="events" class="meta-text" style="display:inline-flex;align-items:center;gap:6px;">' + ui.icon('arrow-left') + ' Back to Events</a>' +
-            '<h1 id="workspaceTitle">' + ui.escapeHtml(event.title) + '</h1>' +
-            '<div class="workspace-head__meta">' +
-              '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
-              '<span>' + ui.icon('clock') + ui.escapeHtml(ui.formatTime(event.startTime)) + ' – ' + ui.escapeHtml(ui.formatTime(event.endTime)) + '</span>' +
-              '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
-              '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>' +
-            '</div>' +
-          '</div>' +
-          '<div>' + statusBadge(event) + '</div>' +
-        '</div>' +
-        '<div class="workspace-head__progress">' +
-          '<div class="meta-row"><span><strong>Planning progress</strong></span><span class="tabular-nums">' + p.overall + '% · ' + p.completedTasks + '/' + p.totalTasks + ' tasks done</span></div>' +
-          '<div class="progress-track"><div class="progress-fill" style="width:' + p.overall + '%"></div></div>' +
-        '</div>' +
-      '</section>' +
-
-      '<nav class="tabs" role="tablist" aria-label="Event sections">' + TABS.map(function (t) {
-        var active = t.id === tab;
-        return '<button type="button" class="tab' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + active + '" ' +
-          'data-event-tab="' + t.id + '" data-event-id="' + ui.escapeHtml(event.id) + '">' +
-          ui.icon(t.icon) + '<span>' + t.label + '</span></button>';
-      }).join('') + '</nav>' +
-
-      '<div id="workspacePanel" class="workspace-panel" role="tabpanel">' + panelHtml(event, tab) + '</div>' +
-      (EP.components.ai ? EP.components.ai.render(event) : '');
+    var title = root.querySelector('#workspaceTitle');
+    if (title) title.textContent = event.title;
+    var meta = root.querySelector('#workspaceMeta');
+    if (meta) meta.innerHTML = '' +
+      '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
+      '<span>' + ui.icon('clock') + ui.escapeHtml(ui.formatTime(event.startTime)) + ' – ' + ui.escapeHtml(ui.formatTime(event.endTime)) + '</span>' +
+      '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
+      '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>';
+    var status = root.querySelector('#workspaceStatus');
+    if (status) status.innerHTML = statusBadge(event);
+    var progress = root.querySelector('#workspaceProgress');
+    if (progress) progress.innerHTML = '' +
+      '<div class="meta-row"><span><strong>Planning progress</strong></span><span class="tabular-nums">' + p.overall + '% · ' + p.completedTasks + '/' + p.totalTasks + ' tasks done</span></div>' +
+      '<div class="progress-track"><div class="progress-fill" style="width:' + p.overall + '%"></div></div>';
   }
 
   function wirePanel(root, event, tab, refresh) {
     if (tab === 'planner' && EP.components.planner) EP.components.planner.init(root, event);
     if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root, event, refresh);
     if (tab === 'reports' && EP.components.reports) EP.components.reports.init(root);
-    if (EP.components.ai) EP.components.ai.init(root, event);
     if (EP.animations) EP.animations.reveal(root);
     if (EP.ui) EP.ui.hydrateIcons(root);
   }
 
   function init(root, route) {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    if (!root) return;
     var event = store.getEvent(route.eventId);
-    if (!event) return;
-    var tab = TABS.some(function (t) { return t.id === route.tab; }) ? route.tab : 'details';
+    if (!event) {
+      root.innerHTML = notFoundHtml(route.eventId);
+      return;
+    }
+    var tab = TABS.indexOf(route.tab) >= 0 ? route.tab : 'details';
+    root.querySelectorAll('.tab[data-event-tab]').forEach(function (btn) {
+      var isActive = btn.getAttribute('data-event-tab') === tab;
+      btn.setAttribute('data-event-id', event.id);
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    });
+
+    aiMount(event);
 
     function refresh() {
-      var panel = root.querySelector('#workspacePanel');
-      if (!panel) return;
-      panel.innerHTML = panelHtml(event, tab);
-      wirePanel(root, event, tab, refresh);
-    }
-
-    wirePanel(root, event, tab, refresh);
-    unsubscribe = store.subscribe(function () {
       var updated = store.getEvent(event.id);
       if (!updated) return;
       event = updated;
+      hydrateHead(root, event);
+      var panel = root.querySelector('#workspacePanel');
+      if (panel) {
+        panel.innerHTML = panelHtml(event, tab);
+        wirePanel(root, event, tab, refresh);
+      }
+    }
+
+    hydrateHead(root, event);
+    var panel = root.querySelector('#workspacePanel');
+    if (panel) panel.innerHTML = panelHtml(event, tab);
+    wirePanel(root, event, tab, refresh);
+
+    unsubscribe = store.subscribe(function () {
+      if (!store.getEvent(event.id)) { root.innerHTML = notFoundHtml(route.eventId); return; }
       refresh();
     });
+  }
+
+  function aiMount(event) {
+    var mount = document.getElementById('aiMount');
+    if (!mount || !EP.components.ai) return;
+    mount.innerHTML = EP.components.ai.render(event);
+    EP.components.ai.init(mount, event);
   }
 
   function destroy() {
@@ -151,5 +151,5 @@
   }
 
   EP.pages = EP.pages || {};
-  EP.pages.eventWorkspace = { render: render, init: init, destroy: destroy };
+  EP.pages.eventWorkspace = { init: init, destroy: destroy };
 })(window);

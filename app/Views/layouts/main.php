@@ -18,6 +18,11 @@
           r.setAttribute('data-surface', p.surface === 'classic' ? 'classic' : 'hybrid');
           r.setAttribute('data-glass', ['subtle', 'medium', 'strong'].indexOf(p.glass) >= 0 ? p.glass : 'medium');
         } catch (e) { /* defaults stay in the markup */ }
+        window.EP = window.EP || {};
+        // Path-only base keeps pushState on the same origin when the app is
+        // reached through a different host alias (localhost vs 127.0.0.1).
+        var basePath = <?= json_encode(rtrim(parse_url(base_url(), PHP_URL_PATH) ?: '/', '/') . '/') ?>;
+        window.EP.baseUrl = basePath;
       })();
     </script>
     <link rel="stylesheet" href="<?= base_url('css/themes.css') ?>">
@@ -34,8 +39,11 @@
     <?= view('components/navbar') ?>
 
     <main id="mainContent" class="main-content" tabindex="-1">
-        <div id="pageContainer" class="page-view" aria-live="polite">
-            <?= view('pages/index') ?>
+        <div id="pageContainer" class="page-view" aria-live="polite"
+             data-page="<?= esc($activePage ?? 'home', 'attr') ?>"
+             data-event-id="<?= esc($eventId ?? '', 'attr') ?>"
+             data-tab="<?= esc($tab ?? 'details', 'attr') ?>">
+            <?= view($contentView ?? 'pages/home') ?>
         </div>
     </main>
 
@@ -44,6 +52,13 @@
     <?= view('components/event_wizard') ?>
 
     <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <?php
+    // Server-rendered page markup. The client clones the matching template on
+    // hash navigation so no page content is duplicated in JavaScript.
+    foreach (['home', 'events', 'event', 'calendar', 'about'] as $pageView) : ?>
+        <template id="view-<?= esc($pageView, 'attr') ?>"><?= view('pages/' . $pageView) ?></template>
+    <?php endforeach; ?>
 
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Flip.min.js"></script>

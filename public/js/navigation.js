@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Hash router + shared animated navigation indicator.
+   Hash router + real CodeIgniter paths + shared animated navigation indicator.
    Routes: #home | #events | #events/{id}/{tab} | #calendar | #about-us
+   The hash stays authoritative; the URL also carries the CI4 route path.
    ========================================================================== */
 
 (function (global) {
@@ -17,18 +18,50 @@
   var renderCallback = null;
   var token = 0;
 
+  function baseUrl() {
+    var value = global.EP && global.EP.baseUrl ? String(global.EP.baseUrl) : '/';
+    return value.endsWith('/') ? value : value + '/';
+  }
+
+  function basePath() {
+    return baseUrl().replace(/\/$/, '');
+  }
+
+  function absolute(url) {
+    try { return new URL(url, global.location.href).href; }
+    catch (err) { return url; }
+  }
+
   function parse(rawHash) {
     var raw = String(rawHash || '').replace(/^#\/?/, '').trim().toLowerCase();
     var parts = raw.split('/').filter(Boolean);
     var head = parts[0] || 'home';
 
     if (MAIN.indexOf(head) >= 0) {
-      if (head === 'events' && parts.length >= 3 && TABS.indexOf(parts[2]) >= 0) {
-        return { page: 'events', eventId: decodeURIComponent(parts[1]), tab: parts[2] };
+      if (head === 'events' && parts.length >= 2) {
+        return {
+          page: 'events',
+          eventId: decodeURIComponent(parts[1]),
+          tab: parts.length >= 3 && TABS.indexOf(parts[2]) >= 0 ? parts[2] : 'details'
+        };
       }
       return { page: head };
     }
     if (Object.prototype.hasOwnProperty.call(LEGACY, head)) return { page: LEGACY[head], legacy: head };
+    return { page: 'home', invalid: true };
+  }
+
+  function parsePath() {
+    var prefix = basePath();
+    var relative = global.location.pathname || '';
+    if (prefix && relative.indexOf(prefix) === 0) relative = relative.slice(prefix.length);
+    var parts = relative.split('/').filter(Boolean);
+    if (!parts.length) return { page: 'home' };
+    if (parts[0] === 'events' && parts.length >= 2) {
+      var tab = parts.length >= 3 && TABS.indexOf(parts[2].toLowerCase()) >= 0 ? parts[2].toLowerCase() : 'details';
+      return { page: 'events', eventId: decodeURIComponent(parts[1]), tab: tab };
+    }
+    if (MAIN.indexOf(parts[0].toLowerCase()) >= 0) return { page: parts[0].toLowerCase() };
     return { page: 'home', invalid: true };
   }
 
@@ -38,6 +71,18 @@
       return '#events/' + encodeURIComponent(route.eventId) + '/' + route.tab;
     }
     return '#' + (MAIN.indexOf(route.page) >= 0 ? route.page : 'home');
+  }
+
+  function urlFor(route) {
+    var path = '';
+    if (route.page === 'events') {
+      path = (route.eventId && route.tab)
+        ? 'events/' + encodeURIComponent(route.eventId) + '/' + route.tab
+        : 'events';
+    } else if (route.page !== 'home') {
+      path = route.page;
+    }
+    return baseUrl() + path + toHash(route);
   }
 
   function setActive(route) {
@@ -54,7 +99,7 @@
     var active = document.querySelector('.nav-link.is-active');
     if (active && global.EP && global.EP.animations) {
       global.EP.animations.moveNavPill(active, { instant: current === null });
-      if (global.innerWidth <= 980 && typeof active.scrollIntoView === 'function') {
+      if (global.innerWidth <= 980 && global.innerWidth > 760 && typeof active.scrollIntoView === 'function') {
         active.scrollIntoView({ behavior: global.EP.animations.reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
       }
     }
@@ -63,15 +108,15 @@
   async function go(target, options) {
     if (typeof renderCallback !== 'function') return;
     var opts = options || {};
-    var route = parse(typeof target === 'string' ? target : toHash(target));
-    var desiredHash = toHash(route);
+    var route = typeof target === 'string' ? parse(target) : target;
+    if (!route || MAIN.indexOf(route.page) < 0) route = { page: 'home', invalid: true };
+    var desiredUrl = urlFor(route);
 
+    var desiredAbsolute = absolute(desiredUrl);
     if (route.legacy || route.invalid) {
-      if (global.location.hash !== desiredHash) {
-        global.history.replaceState({ route: desiredHash }, '', desiredHash);
-      }
-    } else if (opts.updateHash !== false && global.location.hash !== desiredHash) {
-      global.history.pushState({ route: desiredHash }, '', desiredHash);
+      if (global.location.href !== desiredAbsolute) global.history.replaceState({ route: desiredAbsolute }, '', desiredAbsolute);
+    } else if (opts.updateHash !== false && global.location.href !== desiredAbsolute) {
+      global.history.pushState({ route: desiredAbsolute }, '', desiredAbsolute);
     }
 
     var same = route.page === current.page && route.eventId === current.eventId && route.tab === current.tab && !opts.force;
@@ -127,16 +172,24 @@
     var brand = document.querySelector('[data-nav-brand]');
     if (brand) brand.addEventListener('click', function (e) { e.preventDefault(); go('home'); });
 
-    global.addEventListener('hashchange', function () {
-      go(global.location.hash, { updateHash: false });
-    });
-    global.addEventListener('popstate', function () {
-      go(global.location.hash, { updateHash: false });
-    });
+    global.addEventListener('hashchange', function () { go(global.location.hash, { updateHash: false }); });
+    global.addEventListener('popstate', function () { go(global.location.hash || parsePath(), { updateHash: false }); });
 
-    var initial = parse(global.location.hash);
-    if (!global.location.hash || initial.legacy || initial.invalid) {
-      global.history.replaceState({ route: toHash(initial) }, '', toHash(initial));
+    var initial = global.location.hash ? parse(global.location.hash) : parsePath();
+    // An unknown server path already rendered the CodeIgniter 404 view.
+    // Leave it visible instead of silently replacing it with Home.
+    if (initial.invalid && !global.location.hash) {
+      current = { page: '' };
+      document.querySelectorAll('.nav-link').forEach(function (link) {
+        link.classList.remove('is-active');
+        link.setAttribute('aria-selected', 'false');
+        link.removeAttribute('aria-current');
+      });
+      return;
+    }
+    var initialUrl = absolute(urlFor(initial));
+    if (!global.location.hash || initial.legacy || initial.invalid || global.location.href !== initialUrl) {
+      global.history.replaceState({ route: initialUrl }, '', initialUrl);
     }
     go(initial, { updateHash: false, initial: true, force: true });
   }
@@ -146,7 +199,9 @@
     init: init,
     go: go,
     parse: parse,
+    parsePath: parsePath,
     toHash: toHash,
+    urlFor: urlFor,
     current: function () { return Object.assign({}, current); },
     mainRoutes: MAIN.slice(),
     tabs: TABS.slice()
