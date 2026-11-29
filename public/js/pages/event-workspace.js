@@ -122,6 +122,7 @@
       hydrateHead(root, event);
       var panel = root.querySelector('#workspacePanel');
       if (panel) {
+        if (tab === 'planner' && EP.components.planner && EP.components.planner.destroy) EP.components.planner.destroy();
         panel.innerHTML = panelHtml(event, tab);
         wirePanel(root, event, tab, refresh);
       }
@@ -147,6 +148,7 @@
 
   function destroy() {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    if (EP.components.planner && EP.components.planner.destroy) EP.components.planner.destroy();
     if (EP.components.tasks) EP.components.tasks.reset();
   }
 

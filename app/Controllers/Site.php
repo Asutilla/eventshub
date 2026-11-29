@@ -21,7 +21,7 @@ class Site extends BaseController
 
     public function home(): string
     {
-        return $this->render('pages/home', 'EventsHub — AI-powered workspace', 'home');
+        return $this->render('pages/home', 'EventsHub — Event planning workspace', 'home');
     }
 
     public function events(): string

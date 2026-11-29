@@ -2,7 +2,7 @@
 /** Individual event workspace shell. Title, progress and tabs are hydrated from the shared store. */
 $tabs = [
     ['id' => 'details', 'label' => 'Details', 'icon' => 'file-text'],
-    ['id' => 'planner', 'label' => 'Planner', 'icon' => 'clipboard-list'],
+    ['id' => 'planner', 'label' => 'Checker', 'icon' => 'scan-line'],
     ['id' => 'tasks', 'label' => 'Tasks', 'icon' => 'list-todo'],
     ['id' => 'reports', 'label' => 'Reports', 'icon' => 'chart-no-axes-column'],
 ];

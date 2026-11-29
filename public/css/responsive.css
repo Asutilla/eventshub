@@ -26,6 +26,7 @@
   .hero-float--two { right: 4px; }
   .chart-grid { grid-template-columns: 1fr; }
   .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checker-layout { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {
@@ -75,4 +76,5 @@
   .wizard-step { padding: 8px; }
   .overlay--wizard { padding: 8px; }
   .app-footer__links { gap: 16px; }
+  .checker-camera { min-height: 220px; }
 }

@@ -31,7 +31,9 @@
       version: 1,
       events: clone(MD.events || []),
       tasks: clone(MD.tasks || []),
-      requirements: clone(MD.requirements || [])
+      requirements: clone(MD.requirements || []),
+      registrations: [],
+      checkIns: []
     };
   }
 
@@ -47,8 +49,8 @@
     try {
       var saved = JSON.parse(raw);
       if (!saved || typeof saved !== 'object') return fresh;
-      var result = { version: 1, events: fresh.events, tasks: fresh.tasks, requirements: fresh.requirements };
-      ['events', 'tasks', 'requirements'].forEach(function (key) {
+      var result = { version: 1, events: fresh.events, tasks: fresh.tasks, requirements: fresh.requirements, registrations: [], checkIns: [] };
+      ['events', 'tasks', 'requirements', 'registrations', 'checkIns'].forEach(function (key) {
         if (isArray(saved[key]) && saved[key].every(function (item) { return validRecord(item, key); })) {
           result[key] = saved[key];
         }
@@ -147,7 +149,37 @@
     getRequirement: function (id) {
       return state.requirements.find(function (r) { return r.id === id; }) || null;
     },
-
+    getRegistrationsForEvent: function (eventId) {
+      return state.registrations.filter(function (r) { return r.eventId === eventId; }).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    },
+    getRegistration: function (id) {
+      return state.registrations.find(function (r) { return r.id === id; }) || null;
+    },
+    findRegistrationByToken: function (token) {
+      return state.registrations.find(function (r) { return r.token === String(token || ''); }) || null;
+    },
+    getCheckInsForEvent: function (eventId) {
+      return state.checkIns.filter(function (c) { return c.eventId === eventId; }).slice().sort(function (a, b) { return String(b.checkedInAt).localeCompare(String(a.checkedInAt)); });
+    },
+    addRegistration: function (eventId, name) {
+      var cleanName = String(name || '').trim();
+      if (!store.getEvent(eventId) || !cleanName) return null;
+      var record = { id: uid('reg'), eventId: eventId, name: cleanName, token: uid('ehattendee') };
+      state.registrations.push(record);
+      commit();
+      return record;
+    },
+    checkInAttendee: function (registrationId, method) {
+      var registration = store.getRegistration(registrationId);
+      if (!registration || state.checkIns.some(function (c) { return c.registrationId === registrationId; })) return null;
+      var record = {
+        id: uid('checkin'), eventId: registration.eventId, registrationId: registrationId,
+        checkedInAt: new Date().toISOString(), method: method === 'qr' ? 'qr' : 'search'
+      };
+      state.checkIns.push(record);
+      commit();
+      return record;
+    },
     getTeam: function () { return clone(MD.team || []); },
     getMember: function (id) {
       return (MD.team || []).find(function (m) { return m.id === id; }) || null;

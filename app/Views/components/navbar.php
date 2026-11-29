@@ -12,7 +12,7 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">EventsHub</span>
-        <span class="brand__subtitle">AI-powered workspace</span>
+        <span class="brand__subtitle">Event planning workspace</span>
       </span>
     </a>
 
@@ -27,12 +27,6 @@
     </nav>
 
     <div class="topbar__actions">
-      <button type="button" class="search-trigger" id="searchTriggerBtn" aria-label="Open search (Ctrl+K)">
-        <i data-lucide="search" aria-hidden="true"></i>
-        <span class="search-trigger__label">Search</span>
-        <kbd class="search-trigger__kbd">Ctrl K</kbd>
-      </button>
-
       <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light / dark theme">
         <i data-lucide="sun" aria-hidden="true"></i>
       </button>
@@ -77,10 +71,6 @@
 
       <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Demo profile: Alex Reyes (demonstration only)" title="Demo profile — no authentication">AR</button>
 
-      <button type="button" class="btn btn--primary btn--sm topbar__new" id="navNewEventBtn" data-open-wizard>
-        <i data-lucide="plus" aria-hidden="true"></i>
-        <span>New Event</span>
-      </button>
     </div>
   </div>
 </header>

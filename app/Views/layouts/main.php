@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="EventsHub — an AI-powered workspace for planning school events, delegating tasks and organizing schedules.">
-    <title><?= esc($title ?? 'EventsHub — AI-powered workspace') ?></title>
+    <meta name="description" content="EventsHub — a workspace for planning school events, delegating tasks and organizing schedules.">
+    <title><?= esc($title ?? 'EventsHub — Event planning workspace') ?></title>
     <link rel="icon" href="<?= base_url('favicon.ico') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +48,6 @@
     </main>
 
     <?= view('components/footer') ?>
-    <?= view('components/search') ?>
     <?= view('components/event_wizard') ?>
 
     <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -63,6 +62,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Flip.min.js"></script>
     <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script defer src="https://unpkg.com/@zxing/browser@latest"></script>
 
     <script defer src="<?= base_url('js/mock-data.js') ?>"></script>
     <script defer src="<?= base_url('js/event-store.js') ?>"></script>
@@ -82,7 +83,6 @@
     <script defer src="<?= base_url('js/pages/calendar.js') ?>"></script>
     <script defer src="<?= base_url('js/pages/about.js') ?>"></script>
     <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
-    <script defer src="<?= base_url('js/search.js') ?>"></script>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>
 </html>

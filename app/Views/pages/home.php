@@ -7,16 +7,15 @@ $features = [
     ['icon' => 'list-todo', 'title' => 'Task Delegation', 'text' => 'Assign responsibilities to organization members and monitor task completion.', 'tag' => 'Saved locally', 'simulated' => false],
     ['icon' => 'users-round', 'title' => 'Attendee Management', 'text' => 'Help organizers coordinate participants and manage attendance.', 'tag' => 'Demo data', 'simulated' => false],
     ['icon' => 'calendar-days', 'title' => 'Smart Scheduling', 'text' => 'Keep track of upcoming events, important activities, and deadlines.', 'tag' => 'Saved locally', 'simulated' => false],
-    ['icon' => 'sparkles', 'title' => 'AI-Assisted Planning', 'text' => 'Help organizers prepare event requirements and organize responsibilities through simulated AI assistance.', 'tag' => 'Simulated', 'simulated' => true],
     ['icon' => 'chart-no-axes-column', 'title' => 'Event Reports', 'text' => 'Review event progress, task completion, and planning summaries.', 'tag' => 'Calculated locally', 'simulated' => false],
 ];
 $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 ?>
 <section class="hero anim-item" aria-labelledby="heroTitle">
   <div class="hero__copy">
-    <span class="eyebrow">AI-powered event planning</span>
+    <span class="eyebrow">Event planning for your organization</span>
     <h1 class="hero__title" id="heroTitle">Great events begin with a <em>better plan.</em></h1>
-    <p class="hero__lead">Plan school events, organize your team, delegate responsibilities, and manage schedules — all in one intelligent workspace.</p>
+    <p class="hero__lead">Plan school events, organize your team, delegate responsibilities, and manage schedules in one workspace.</p>
     <div class="hero__actions">
       <button type="button" class="btn btn--primary" data-route="events"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Explore Events</span></button>
       <button type="button" class="btn btn--secondary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>Create an Event</span></button>
@@ -74,5 +73,5 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <span class="eyebrow">Get started</span>
   <h2 id="ctaTitle">Plan together. Achieve more.</h2>
   <p>Bring your organization together and turn your next event into a successful experience.</p>
-  <button type="button" class="btn btn--primary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>Start Planning</span></button>
+  <button type="button" class="btn btn--primary" data-route="events"><i data-lucide="arrow-right" aria-hidden="true"></i><span>Start Planning</span></button>
 </section>
