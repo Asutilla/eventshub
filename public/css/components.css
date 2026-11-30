@@ -242,6 +242,7 @@
 .workspace-panel { min-height: 320px; }
 .panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .panel-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.event-control-card + .event-control-card { margin-top: var(--space-4); }
 .info-list { display: grid; gap: 0; }
 .info-list__row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--border); font-size: 0.84rem; }
 .info-list__row:last-child { border-bottom: 0; }

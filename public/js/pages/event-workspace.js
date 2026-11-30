@@ -28,7 +28,7 @@
   function registrationControls(event) {
     var open = event.registrationStatus === 'open' && event.registrationCanOpen;
     var status = event.registrationStatus === 'private' ? 'Private' : (open ? 'Open' : 'Closed');
-    return '<section class="card" aria-labelledby="registrationTitle">' +
+    return '<section class="card event-control-card" aria-labelledby="registrationTitle">' +
       '<h2 class="section-heading" id="registrationTitle">Student registration</h2>' +
       '<p class="muted">' + (status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
         'New sign-ups stop when registration closes or the event starts.') + '</p>' +
@@ -40,7 +40,7 @@
   }
 
   function archiveControls(event) {
-    return '<section class="card" aria-labelledby="archiveTitle">' +
+    return '<section class="card event-control-card" aria-labelledby="archiveTitle">' +
       '<div class="card__header"><div class="card__title-group">' +
         '<h2 class="section-heading" id="archiveTitle">Event archive</h2>' +
         '<p class="card__subtitle" id="archiveHint"></p>' +

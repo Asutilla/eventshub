@@ -1,1 +1,63 @@
 ERROR - 2026-11-30 00:47:28 --> EventsHub could not answer an event assistant question.
+ERROR - 2026-11-30 04:33:04 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\laragon\www\eventshub\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 C:\laragon\www\eventshub\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'eventhub_db', 3306, '', 0)
+#1 C:\laragon\www\eventshub\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\laragon\www\eventshub\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\laragon\www\eventshub\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `t...', Array, false)
+#4 C:\laragon\www\eventshub\app\Models\EventDiscovery.php(21): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\laragon\www\eventshub\app\Models\EventWorkspace.php(69): App\Models\EventDiscovery->upcoming()
+#6 C:\laragon\www\eventshub\app\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(0)
+#7 C:\laragon\www\eventshub\system\CodeIgniter.php(972): App\Controllers\Site->home()
+#8 C:\laragon\www\eventshub\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+#9 C:\laragon\www\eventshub\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\laragon\www\eventshub\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\laragon\www\eventshub\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\laragon\www\eventshub\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\laragon\www\eventshub\system\rewrite.php(44): require_once('C:\\laragon\\www\\...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\laragon\www\eventshub\system\Database\MySQLi\Connection.php:240
+Stack trace:
+#0 C:\laragon\www\eventshub\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\laragon\www\eventshub\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\laragon\www\eventshub\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `t...', Array, false)
+#3 C:\laragon\www\eventshub\app\Models\EventDiscovery.php(21): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\laragon\www\eventshub\app\Models\EventWorkspace.php(69): App\Models\EventDiscovery->upcoming()
+#5 C:\laragon\www\eventshub\app\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(0)
+#6 C:\laragon\www\eventshub\system\CodeIgniter.php(972): App\Controllers\Site->home()
+#7 C:\laragon\www\eventshub\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+#8 C:\laragon\www\eventshub\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\laragon\www\eventshub\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 C:\laragon\www\eventshub\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\laragon\www\eventshub\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\laragon\www\eventshub\system\rewrite.php(44): require_once('C:\\laragon\\www\\...')
+#13 {main}
+CRITICAL - 2026-11-30 04:33:04 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: /]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `id`, `title`, `description`, `category`, `date`, `start_time`, `end_time`, `venue`, `registration_status`, `archived_at`
+FROM `events`
+WHERE `registration_status` IN :registration_status:
+AND `archived_at` IS NULL
+AND   (
+`date` > :date:
+OR    (
+`date` = :date.1:
+AND `start_time` > :start_time:
+  )
+ )
+ORDER BY `date`, `start_time`', [...], false)
+ 3 APPPATH\Models\EventDiscovery.php(21): CodeIgniter\Database\BaseBuilder->get()
+ 4 APPPATH\Models\EventWorkspace.php(69): App\Models\EventDiscovery->upcoming()
+ 5 APPPATH\Controllers\Site.php(36): App\Models\EventWorkspace->forUser(0)
+ 6 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->home()
+ 7 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 8 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-30 04:46:02 --> EventsHub could not answer an event assistant question.
