@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Models;
+
+/** Read the records used by the event list, schedule, and workspace together. */
+class EventWorkspace
+{
+    private const ACCESS = '(e.organizer_id=? OR EXISTS (SELECT 1 FROM event_tasks t
+        JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?))';
+    public const PLANNING_RECORD_LIMIT = 20;
+
+    public static function listedEvents(array $workspace, bool $archived = false): array
+    {
+        $events = [];
+        foreach ($archived ? [] : $workspace['publicEvents'] as $event) {
+            $events[$event['id']] = $event + ['workspaceAccess' => false];
+        }
+        foreach ($workspace['events'] as $event) {
+            if (($event['archived'] ?? false) !== $archived) {
+                continue;
+            }
+            $events[$event['id']] = $event + ['workspaceAccess' => true];
+        }
+        usort($events, static fn (array $a, array $b): int =>
+            [$a['date'], $a['startTime'], $a['id']] <=> [$b['date'], $b['startTime'], $b['id']]);
+
+        return $events;
+    }
+
+    public function canAccess(string $eventId, int $userId): bool
+    {
+        return $userId > 0 && db_connect()->query(
+            'SELECT 1 FROM events e WHERE e.id=? AND ' . self::ACCESS,
+            [$eventId, $userId, $userId]
+        )->getNumRows() > 0;
+    }
+
+    /** Read only the planning fields needed for one authorized event. */
+    public function planningRecords(string $eventId, int $userId): ?array
+    {
+        $db = db_connect();
+        $event = $db->query(
+            'SELECT e.title, e.date, e.start_time, e.category FROM events e WHERE e.id=? AND ' . self::ACCESS,
+            [$eventId, $userId, $userId]
+        )->getRowArray();
+        if ($event === null) {
+            return null;
+        }
+
+        // Include one extra row to detect truncation. Prioritize unfinished, dated work.
+        $limit = self::PLANNING_RECORD_LIMIT + 1;
+        $tasks = $db->table('event_tasks t')
+            ->select('t.id, t.title, t.due_date, t.status')
+            ->select('EXISTS (SELECT 1 FROM task_assignees a WHERE a.task_id=t.id) AS assigned', false)
+            ->where('t.event_id', $eventId)
+            ->orderBy("t.status = 'Completed', t.due_date IS NULL", '', false)
+            ->orderBy('t.due_date')->orderBy('t.id')->limit($limit)->get()->getResultArray();
+        $requirements = $db->table('event_requirements')
+            ->select('id, name, deadline, done')->where('event_id', $eventId)
+            ->orderBy('done, deadline IS NULL', '', false)
+            ->orderBy('deadline')->orderBy('id')->limit($limit)->get()->getResultArray();
+
+        return ['event' => $event, 'tasks' => $tasks, 'requirements' => $requirements];
+    }
+
+    public function forUser(?int $userId): array
+    {
+        $state = ['events' => [], 'tasks' => [], 'requirements' => [], 'members' => [], 'registrations' => [], 'checkIns' => [],
+            'publicEvents' => (new EventDiscovery())->upcoming()];
+        if (! $userId) {
+            return $state;
+        }
+        $db = db_connect();
+        $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
+                e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,
+                e.start_time AS startTime, e.end_time AS endTime, e.archived_at AS archivedAt,
+                r.id AS reviewId, r.status AS reviewStatus, r.note AS reviewNote, r.reviewed_at AS reviewedAt, reviewer.name AS reviewerName,
+                CONCAT('db-user-', u.id) AS createdByUserId, u.name AS organizer
+            FROM events e JOIN users u ON u.id=e.organizer_id
+            LEFT JOIN event_reviews r ON r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)
+            LEFT JOIN users reviewer ON reviewer.id=r.reviewer_id
+            WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
+        $me = $db->table('users')->select('id, name')->where('id', $userId)->get()->getRowArray();
+        $members = [];
+        if ($me) {
+            $key = 'db-user-' . $me['id'];
+            $members[$key] = ['id' => $key, 'name' => $me['name']];
+        }
+        $owned = [];
+        foreach ($events as $event) {
+            $event['id'] = (string) $event['id'];
+            $event['startTimestamp'] = EventDiscovery::scheduledStart($event['date'], $event['startTime'])->getTimestamp();
+            $event['startTime'] = substr($event['startTime'], 0, 5);
+            $event['endTimestamp'] = EventDiscovery::scheduledEnd($event['date'], $event['endTime'])->getTimestamp();
+            $event['endTime'] = substr($event['endTime'] ?? '', 0, 5);
+            $event['archived'] = $event['archivedAt'] !== null;
+            unset($event['archivedAt']);
+            $event['reviewStatus'] = EventReview::state($event['reviewStatus'], $event['registrationStatus']);
+            $event['reviewId'] = (string) $event['reviewId'];
+            $event['registrationCanOpen'] = ! $event['archived'] && $event['startTimestamp'] > time()
+                && EventReview::canPublish($event['reviewStatus']);
+            $owner = $event['createdByUserId'];
+            if ($owner === 'db-user-' . $userId) {
+                $owned[] = $event['id'];
+                if ($event['reviewedAt'] !== null) {
+                    $event['reviewedAt'] = str_replace(' ', 'T', $event['reviewedAt']) . 'Z';
+                }
+            } else {
+                unset($event['reviewNote'], $event['reviewedAt'], $event['reviewerName'], $event['reviewId']);
+            }
+            $members[$owner] = ['id' => $owner, 'name' => $event['organizer']];
+            $state['events'][] = $event;
+        }
+        if ($events) {
+            $ids = array_column($events, 'id');
+            $tasks = $db->table('event_tasks')->select('id, event_id AS eventId, requirement_id AS requirementId, title, description,
+                due_date AS dueDate, budget_cents AS budgetCents, instructions, status')->whereIn('event_id', $ids)->orderBy('id')->get()->getResultArray();
+            $assigned = [];
+            if ($tasks) {
+                $rows = UserModel::selectAssigneeProfiles($db->table('task_assignees a'))
+                    ->select('a.task_id')->join('users u', 'u.id=a.user_id')
+                    ->whereIn('a.task_id', array_column($tasks, 'id'))->orderBy('u.name')->get()->getResultArray();
+                foreach ($rows as $row) {
+                    $member = UserModel::assigneeProfile($row);
+                    $members[$member['id']] = $member;
+                    $assigned[$row['task_id']][] = $member['id'];
+                }
+            }
+            foreach ($tasks as $task) {
+                $task['id'] = (string) $task['id'];
+                $task['eventId'] = (string) $task['eventId'];
+                $task['assigneeIds'] = $assigned[$task['id']] ?? [];
+                $state['tasks'][] = $task;
+            }
+            $requirements = $db->table('event_requirements')->select('id, event_id AS eventId, catalog_id AS catalogId, name,
+                description, cost_cents AS costCents, deadline, done')->whereIn('event_id', $ids)->orderBy('id')->get()->getResultArray();
+            foreach ($requirements as $row) {
+                $row['id'] = (string) $row['id'];
+                $row['eventId'] = (string) $row['eventId'];
+                $row['done'] = (bool) $row['done'];
+                $state['requirements'][] = $row;
+            }
+        }
+        if ($owned) {
+            $rows = $db->table('event_registrations')->whereIn('event_id', $owned)->get()->getResultArray();
+            foreach ($rows as $row) {
+                $id = (string) $row['id'];
+                $eventId = (string) $row['event_id'];
+                $state['registrations'][] = ['id' => $id, 'eventId' => $eventId, 'name' => $row['name'], 'token' => $row['token']];
+                if ($row['checked_in_at'] !== null) {
+                    $state['checkIns'][] = ['id' => $id, 'registrationId' => $id, 'eventId' => $eventId,
+                        'method' => $row['check_in_method'], 'checkedInAt' => str_replace(' ', 'T', $row['checked_in_at']) . 'Z'];
+                }
+            }
+        }
+        $state['members'] = array_values($members);
+        return $state;
+    }
+}

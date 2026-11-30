@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Four-step event creation wizard — frontend only, integer-cent arithmetic.
+   Four-step event creation wizard — integer-cent arithmetic.
    Always opens on Step 1; discard confirmation only for modified drafts.
    ========================================================================== */
 
@@ -9,11 +9,13 @@
   var EP = global.EP = global.EP || {};
   var ui = EP.ui;
   var store = EP.store;
+  var assigneePicker = EP.components.assigneePicker;
 
   var overlay, panel, stage, stepper, backBtn, continueBtn, createBtn, errorEl, metaEl, discard, customDialog;
   var step = 1;
   var draft = null;
   var modified = false;
+  var saving = false;
   var lastFocus = null;
   var discardOpen = false;
 
@@ -21,7 +23,7 @@
     1: ['Event Details', 'Set up the core schedule, venue and budget for your event.'],
     2: ['Requirements', 'Add what needs to be prepared and how much it costs.'],
     3: ['Task Delegation', 'Create and assign the work for this event.'],
-    4: ['Review & Create', 'Check the summary before saving to this browser.']
+    4: ['Review & Create', 'Check the summary before creating your event.']
   };
 
   var REQUIREMENT_CATALOG = [
@@ -47,6 +49,7 @@
   function blankDraft() {
     var today = ui.todayISO();
     return {
+      requestKey: Array.from(global.crypto.getRandomValues(new Uint32Array(4)), function (n) { return n.toString(16).padStart(8, '0'); }).join(''),
       event: {
         title: '', description: '', category: 'Workshop', date: today,
         startTime: '', endTime: '', venue: '', attendees: '25', budgetText: ''
@@ -128,6 +131,11 @@
   }
 
   function open() {
+    if (!EP.account.getCurrentUserSync()) {
+      ui.toast('Sign in to create an event.');
+      global.location.assign(EP.urls.account);
+      return;
+    }
     lastFocus = document.activeElement;
     draft = blankDraft();
     modified = false;
@@ -148,6 +156,7 @@
   }
 
   function requestClose() {
+    if (saving) return;
     if (modified) {
       setDiscard(true);
       var keep = document.getElementById('wizardKeepEditingBtn');
@@ -183,12 +192,7 @@
     if (el.dataset.wizardCollection === 'task') {
       var ti = Number(el.dataset.index);
       if (draft.tasks[ti]) {
-        if (el.name === 'assigneeId') {
-          var assigned = draft.tasks[ti].assigneeIds || [];
-          if (el.checked && assigned.indexOf(el.value) < 0) assigned.push(el.value);
-          if (!el.checked) assigned = assigned.filter(function (id) { return id !== el.value; });
-          draft.tasks[ti].assigneeIds = assigned;
-        } else draft.tasks[ti][el.name] = el.value;
+        draft.tasks[ti][el.name] = el.value;
         markModified();
         if (el.name === 'budgetText') updateBudgetSummary();
       }
@@ -215,7 +219,7 @@
     }
     var addTask = e.target.closest('[data-action="add-task"]');
     if (addTask) {
-      draft.tasks.push({ title: '', description: '', assigneeIds: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
+      draft.tasks.push({ title: '', description: '', assignees: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
       markModified(); renderStep(); return;
     }
     var remove = e.target.closest('[data-remove-row]');
@@ -249,7 +253,7 @@
   function addCatalogRequirement(item) {
     var requirementId = 'req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     draft.requirements.push({ id: requirementId, catalogId: item.id, name: item.name, description: item.description, costText: '', deadline: draft.event.date || '' });
-    draft.tasks.push({ requirementId: requirementId, title: item.task || item.name, description: item.description, assigneeIds: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
+    draft.tasks.push({ requirementId: requirementId, title: item.task || item.name, description: item.description, assignees: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
     markModified(); renderStep();
   }
 
@@ -324,30 +328,57 @@
       '<section class="wizard-budget-live" id="wizardBudgetSummary" aria-label="Live budget allocation">' + budgetSummaryMarkup(total, allocated) + '</section>';
   }
 
+  function assignmentSummaryMarkup() {
+    var assigned = draft.tasks.filter(function (task) { return task.assignees.length; });
+    var unique = new Set(assigned.flatMap(function (task) {
+      return task.assignees.map(function (member) { return member.id; });
+    }));
+    return '<div><span>Responsibilities</span><strong>' + draft.tasks.length +
+      '</strong><span>Assigned</span><strong>' + assigned.length +
+      '</strong><span>Unassigned</span><strong>' + (draft.tasks.length - assigned.length) +
+      '</strong><span>Unique members</span><strong>' + unique.size + '</strong></div>';
+  }
+
   function stepThree() {
-    var members = store.getAssignableUsers();
     var total = store.parseCurrencyToCents(draft.event.budgetText);
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
-    var assignment = draft.tasks.reduce(function (summary, task) {
-      var ids = task.assigneeIds || [];
-      if (ids.length) summary.assigned += 1; else summary.unassigned += 1;
-      ids.forEach(function (id) { if (summary.members.indexOf(id) < 0) summary.members.push(id); });
-      return summary;
-    }, { assigned: 0, unassigned: 0, members: [] });
     var list = draft.tasks.length ? draft.tasks.map(function (t, i) {
-      return '<article class="delegation-card"><header><div><h3>' + ui.escapeHtml(t.title) + '</h3><p>' + ui.escapeHtml((t.assigneeIds || []).length + ' member(s) assigned') + '</p></div></header>' +
-        '<div class="delegation-members"><strong>Assign members</strong><div class="member-checklist">' + members.map(function (m) {
-          var checked = (t.assigneeIds || []).indexOf(m.id) >= 0;
-          return '<label><input type="checkbox" name="assigneeId" value="' + ui.escapeHtml(m.id) + '" data-wizard-collection="task" data-index="' + i + '"' + (checked ? ' checked' : '') + '><span>' + ui.escapeHtml(m.name) + '</span></label>';
-        }).join('') + '</div></div>' +
-        '<div class="delegation-fields"><label>Deadline<input type="date" name="deadline" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.deadline) + '"></label>' +
+      return '<article class="delegation-card"><header><div>' +
+        (t.requirementId ? '<h3>' + ui.escapeHtml(t.title) + '</h3>' : '<label>Task title<input name="title" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.title) + '" required></label>') +
+        '<p data-assignee-count>' + t.assignees.length + ' member(s) selected</p></div></header>' +
+        assigneePicker.markup('wizard-assignees-' + i) +
+        '<div class="delegation-fields">' +
+        '<label>Deadline<input type="date" name="deadline" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.deadline) + '"></label>' +
         '<label>Allocated budget (₱)<input inputmode="decimal" name="budgetText" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.budgetText) + '" placeholder="0"></label>' +
         '<label class="delegation-fields__wide">Additional instructions<textarea name="instructions" data-wizard-collection="task" data-index="' + i + '" placeholder="Optional details for assigned members">' + ui.escapeHtml(t.instructions) + '</textarea></label></div>' +
         '<button type="button" class="btn btn--ghost btn--sm" data-remove-row="task" data-index="' + i + '">Remove responsibility</button></article>';
     }).join('') : '<div class="builder-empty">No requirements selected. You can continue without tasks or add a task here.</div>';
     return '<section class="wizard-budget-live" id="wizardBudgetSummary" aria-label="Live budget allocation">' + budgetSummaryMarkup(total, allocated) + '</section>' +
-      '<div class="delegation-summary"><div><span>Responsibilities</span><strong>' + draft.tasks.length + '</strong><span>Assigned</span><strong>' + assignment.assigned + '</strong><span>Unassigned</span><strong>' + assignment.unassigned + '</strong><span>Unique members</span><strong>' + assignment.members.length + '</strong></div></div>' +
+      '<div class="delegation-summary">' + assignmentSummaryMarkup() + '</div>' +
       '<div class="delegation-list">' + list + '<button type="button" class="btn btn--secondary btn--sm" data-action="add-task">' + ui.icon('plus') + ' Add Responsibility</button></div>';
+  }
+
+  function mountAssigneePickers() {
+    stage.querySelectorAll('[data-assignee-picker]').forEach(function (root, index) {
+      var task = draft.tasks[index];
+      assigneePicker.mount(root, {
+        selected: task.assignees,
+        teammates: function () {
+          var teammates = new Map();
+          draft.tasks.forEach(function (otherTask) {
+            if (otherTask === task) return;
+            otherTask.assignees.forEach(function (member) { teammates.set(member.id, member); });
+          });
+          return Array.from(teammates.values());
+        },
+        onChange: function (members) {
+          task.assignees = members;
+          root.closest('.delegation-card').querySelector('[data-assignee-count]').textContent = members.length + ' member(s) selected';
+          stage.querySelector('.delegation-summary').innerHTML = assignmentSummaryMarkup();
+          markModified();
+        }
+      });
+    });
   }
 
   function stepFour() {
@@ -378,7 +409,7 @@
         '</section>' +
         '<section class="review-block review-block--full"><h3>Assigned tasks</h3>' +
           (draft.tasks.length ? '<ul class="review-list">' + draft.tasks.map(function (t) {
-            var assignees = (t.assigneeIds || []).map(function (id) { var m = store.getMember(id); return m ? m.name : ''; }).filter(Boolean);
+            var assignees = t.assignees.map(function (member) { return member.name; });
             return '<li><span>' + ui.escapeHtml(t.title || 'Untitled task') + '<small>' + ui.escapeHtml(t.instructions || '') + '</small></span><span>' + ui.escapeHtml(assignees.length ? assignees.join(', ') : 'Unassigned') + '<br>' + ui.escapeHtml(t.deadline || '') + ' · ' + ui.escapeHtml(store.formatCurrency(store.parseCurrencyToCents(t.budgetText))) + '</span></li>';
           }).join('') + '</ul>' : '<p class="muted">No tasks added.</p>') +
         '</section>' +
@@ -395,6 +426,7 @@
   }
 
   function gotoStep(next) {
+    if (saving) return;
     if (next < 1 || next > 4) return;
     if (step < next && !validateStep()) return;
     if (next > 1) collectStep();
@@ -409,6 +441,7 @@
     document.getElementById('wizardSubtitle').textContent = titles[1];
     metaEl.textContent = 'Step ' + step + ' of 4';
     stage.innerHTML = step === 1 ? stepOne() : step === 2 ? stepTwo() : step === 3 ? stepThree() : stepFour();
+    if (step === 3) mountAssigneePickers();
 
     stepper.querySelectorAll('[data-wizard-step]').forEach(function (btn) {
       var n = Number(btn.getAttribute('data-wizard-step'));
@@ -430,6 +463,10 @@
   }
 
   function validateStep() {
+    if (step === 3 && draft.tasks.some(function (task) { return !task.title.trim(); })) {
+      showError('Enter a title for each responsibility.');
+      return false;
+    }
     if (step === 1) {
       collectStep();
       var e = draft.event;
@@ -444,27 +481,11 @@
     return true;
   }
 
-  function canPersist() {
-    try {
-      if (!global.localStorage) return false;
-      var probe = 'ep.write.probe';
-      global.localStorage.setItem(probe, '1');
-      global.localStorage.removeItem(probe);
-      return true;
-    } catch (err) {
-      return false;
-    }
-  }
-
-  function createEvent() {
-    if (!validateStep() || step !== 4) return;
+  async function createEvent() {
+    if (saving || !validateStep() || step !== 4) return;
     var currentUser = EP.account && EP.account.getCurrentUserSync ? EP.account.getCurrentUserSync() : null;
     if (!currentUser) {
       showError('Sign in before creating an event so you can manage its tasks.');
-      return;
-    }
-    if (!canPersist()) {
-      showError('LocalStorage is unavailable. Your draft is preserved — enable storage and try again.');
       return;
     }
     var e = draft.event;
@@ -478,36 +499,39 @@
       venue: String(e.venue).trim(),
       attendees: Math.max(0, parseInt(e.attendees, 10) || 0),
       budgetCents: store.parseCurrencyToCents(e.budgetText),
-      status: 'Planning',
-      organizer: currentUser.name,
-      createdByUserId: currentUser.id,
-      progress: 0
+      status: 'Planning'
     };
     var tasks = draft.tasks.filter(function (t) { return String(t.title).trim(); }).map(function (t) {
-      var assigneeIds = Array.isArray(t.assigneeIds) ? t.assigneeIds.slice() : (t.assigneeId ? [t.assigneeId] : []);
       return {
         title: String(t.title).trim(), description: String(t.description || '').trim(),
-        assigneeIds: assigneeIds, assigneeId: assigneeIds[0] || '', dueDate: t.deadline || e.date,
+        requirementId: t.requirementId || '',
+        assigneeIds: t.assignees.map(function (member) { return member.id; }),
+        dueDate: t.deadline || e.date,
         budgetCents: store.parseCurrencyToCents(t.budgetText), instructions: String(t.instructions || '').trim()
       };
     });
     var requirements = draft.requirements.filter(function (r) { return String(r.name).trim(); }).map(function (r) {
       return {
-        name: String(r.name).trim(), description: String(r.description || '').trim(), catalogId: r.catalogId || '',
+        id: r.id, name: String(r.name).trim(), description: String(r.description || '').trim(), catalogId: r.catalogId || '',
         costCents: store.parseCurrencyToCents(r.costText), deadline: r.deadline || e.date, done: false
       };
     });
 
-    var created = store.addEvent(event, tasks, requirements);
-    if (store.hadSaveError() || !created) {
-      showError('The event could not be saved. Your draft is preserved.');
+    saving = createBtn.disabled = true;
+    var created;
+    try {
+      created = await store.addEvent(event, tasks, requirements, draft.requestKey);
+    } catch (error) {
+      showError(error.message + ' Your draft is preserved.');
       return;
+    } finally {
+      saving = createBtn.disabled = false;
     }
     draft = blankDraft();
     modified = false;
     close();
     ui.toast('Event created — ' + created.title);
-    if (EP.navigation) EP.navigation.go({ page: 'events', eventId: created.id, tab: 'details' });
+    global.location.assign(EP.urls.events + '/' + encodeURIComponent(created.id) + '/details');
   }
 
   EP.wizard = { init: init, open: open, isOpen: function () { return overlay && !overlay.hidden; } };

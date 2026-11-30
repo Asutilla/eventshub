@@ -2,99 +2,77 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { webcrypto } = require('node:crypto');
 
-function makeStorage(seed) {
-  const values = new Map(Object.entries(seed || {}));
-  return {
-    values,
-    getItem(key) { return values.has(key) ? values.get(key) : null; },
-    setItem(key, value) { values.set(key, String(value)); },
-    removeItem(key) { values.delete(key); }
+function openWorkspace({ user = null, fetch, storage } = {}) {
+  const context = {
+    EP: { accountConfig: { user, base: '/account/', csrfName: 'token', csrf: 'initial' } },
+    URLSearchParams, fetch, localStorage: storage
   };
-}
-
-function loadAccount(storage) {
-  const context = { crypto: webcrypto, localStorage: storage, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer, Promise, Math, Date, JSON, String, Object, Array };
   context.window = context;
   vm.runInNewContext(fs.readFileSync('public/js/account-store.js', 'utf8'), context);
   return context.EP.account;
 }
 
-test('sign up stores a salted password hash and signs the new account in', async () => {
-  const storage = makeStorage();
-  const account = loadAccount(storage);
-  const result = await account.signUp({ name: 'Alex Reyes', email: ' ALEX@example.com ', password: 'eventshub-pass-1' });
-  assert.equal(result.ok, true);
-  assert.equal((await account.getCurrentUser()).email, 'alex@example.com');
-  const records = JSON.parse(storage.getItem(account.ACCOUNTS_KEY));
-  assert.equal(records[0].name, 'Alex Reyes');
-  assert.notEqual(records[0].passwordHash, 'eventshub-pass-1');
-  assert.ok(records[0].salt);
-  assert.equal(storage.getItem(account.SESSION_KEY), JSON.stringify({ userId: records[0].id }));
+test('legacy browser records do not sign in a user or get overwritten', () => {
+  const values = new Map([
+    ['eventshub.accounts.v1', '[{"id":"old","name":"Alex","passwordHash":"legacy"}]'],
+    ['eventshub.session.v1', '{"userId":"old"}']
+  ]);
+  const account = openWorkspace({ storage: {
+    getItem: key => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  } });
+  assert.equal(account.getCurrentUserSync(), null);
+  assert.equal(values.size, 2);
 });
 
-test('duplicate email is rejected and a valid account can sign in after reload', async () => {
-  const storage = makeStorage();
-  const first = loadAccount(storage);
-  await first.signUp({ name: 'Alex Reyes', email: 'alex@example.com', password: 'eventshub-pass-1' });
-  first.signOut();
-  assert.equal(storage.getItem(first.SESSION_KEY), null);
-  const second = loadAccount(storage);
-  assert.equal((await second.signUp({ name: 'A. Reyes', email: 'ALEX@example.com', password: 'eventshub-pass-2' })).ok, false);
-  assert.equal((await second.login({ email: 'alex@example.com', password: 'eventshub-pass-1' })).ok, true);
-  assert.equal((await second.getCurrentUser()).name, 'Alex Reyes');
-  assert.equal((await second.login({ email: 'alex@example.com', password: 'wrong-password' })).ok, false);
-});
-
-test('invalid signup and unavailable crypto do not create an account', async () => {
-  const storage = makeStorage();
-  const account = loadAccount(storage);
-  assert.equal((await account.signUp({ name: ' ', email: 'bad', password: 'short' })).ok, false);
-  assert.equal(storage.getItem(account.ACCOUNTS_KEY), null);
-  const noCryptoContext = { localStorage: storage, Promise, Math, Date, JSON, String, Object, Array };
-  noCryptoContext.window = noCryptoContext;
-  vm.runInNewContext(fs.readFileSync('public/js/account-store.js', 'utf8'), noCryptoContext);
-  assert.equal((await noCryptoContext.EP.account.signUp({ name: 'A', email: 'a@example.com', password: 'long-enough-pass' })).ok, false);
-});
-
-test('malformed saved account data recovers as an empty account list', async () => {
-  const storage = makeStorage({ 'eventshub.accounts.v1': '{bad json' });
-  const account = loadAccount(storage);
+test('uses authenticated server responses and the refreshed CSRF token even without local storage', async () => {
+  const user = { id: 'db-user-1', name: 'Alex', email: 'alex@example.com' };
+  const requests = [];
+  const replies = [
+    { ok: false, error: 'Incorrect password', csrf: 'retry' },
+    { ok: true, user, csrf: 'signed-in' },
+    { ok: true, user: null }
+  ];
+  const account = openWorkspace({ fetch: async (url, options) => {
+    requests.push([url, options.method, options.body.get('token')]);
+    const reply = replies.shift();
+    return { ok: reply.ok, json: async () => reply };
+  } });
+  assert.equal((await account.login({ password: 'wrong' })).ok, false);
   assert.equal(await account.getCurrentUser(), null);
-  assert.equal((await account.login({ email: 'test@example.com', password: 'long-enough-pass' })).ok, false);
-  assert.equal((await account.signUp({ name: 'Taylor', email: 'test@example.com', password: 'long-enough-pass' })).ok, true);
+  assert.equal((await account.login({ password: 'correct' })).ok, true);
+  assert.equal(account.getCurrentUserSync(), user);
+  assert.equal((await account.signOut()).ok, true);
+  assert.equal(account.getCurrentUserSync(), null);
+  assert.deepEqual(requests, [
+    ['/account/login', 'POST', 'initial'],
+    ['/account/login', 'POST', 'retry'],
+    ['/account/logout', 'POST', 'signed-in']
+  ]);
 });
 
-test('profile updates persist a trimmed name and normalized unique email', async () => {
-  const storage = makeStorage();
-  const account = loadAccount(storage);
-  await account.signUp({ name: 'Alex Reyes', email: 'alex@example.com', password: 'eventshub-pass-1' });
-  const updated = await account.updateProfile({ name: '  Alex R.  ', email: ' ALEX.R@example.com ' });
-  assert.equal(updated.ok, true);
-  assert.equal(updated.user.name, 'Alex R.');
-  assert.equal(updated.user.email, 'alex.r@example.com');
-  assert.deepEqual(await account.getCurrentUser(), updated.user);
+test('keeps the current profile and server cooldown while a new address is pending', async () => {
+  const current = { id: 'db-user-1', name: 'Alex', email: 'alex@example.com' };
+  const verification = { id: 'challenge', email: 'new@example.com', retryAfter: 54, expiresIn: 114 };
+  const confirmed = { ...current, email: verification.email };
+  const replies = [
+    { ok: false, error: 'Please wait before requesting another code.', verification, csrf: 'updated' },
+    { ok: true, user: confirmed }
+  ];
+  const account = openWorkspace({ user: current, fetch: async (url, options) => {
+    if (url.endsWith('/verify-email')) {
+      assert.equal(options.body.get('token'), 'updated');
+      assert.equal(options.body.get('code'), '0123');
+    }
+    const reply = replies.shift();
+    return { ok: reply.ok, json: async () => reply };
+  }});
 
-  await account.signUp({ name: 'Bianca Santos', email: 'bianca@example.com', password: 'eventshub-pass-2' });
-  const duplicate = await account.updateProfile({ name: 'Bianca Santos', email: 'alex.r@example.com' });
-  assert.equal(duplicate.ok, false);
-  assert.match(duplicate.error, /already exists/i);
-});
-
-test('profile edits reject blank names and malformed email addresses', async () => {
-  const account = loadAccount(makeStorage());
-  await account.signUp({ name: 'Alex Reyes', email: 'alex@example.com', password: 'eventshub-pass-1' });
-  assert.equal((await account.updateProfile({ name: ' ', email: 'alex@example.com' })).ok, false);
-  assert.equal((await account.updateProfile({ name: 'Alex', email: 'not-an-email' })).ok, false);
-});
-
-test('password changes require the correct current password', async () => {
-  const storage = makeStorage();
-  const account = loadAccount(storage);
-  await account.signUp({ name: 'Alex Reyes', email: 'alex@example.com', password: 'eventshub-pass-1' });
-  assert.equal((await account.changePassword({ currentPassword: 'wrong-password', newPassword: 'new-eventshub-pass' })).ok, false);
-  assert.equal((await account.login({ email: 'alex@example.com', password: 'eventshub-pass-1' })).ok, true);
-  assert.equal((await account.changePassword({ currentPassword: 'eventshub-pass-1', newPassword: 'new-eventshub-pass' })).ok, true);
-  assert.equal((await account.login({ email: 'alex@example.com', password: 'new-eventshub-pass' })).ok, true);
+  const pending = await account.updateProfile({ name: current.name, email: verification.email });
+  assert.equal(pending.verification.retryAfter, 54);
+  assert.equal(account.getCurrentUserSync(), current);
+  await account.verifyEmail(verification.id, '0123');
+  assert.equal(account.getCurrentUserSync(), confirmed);
 });

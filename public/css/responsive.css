@@ -32,6 +32,8 @@
   .account-page__message { padding: 24px 0 12px; }
   .account-page__message h1 { max-width: 620px; }
   .account-page__form-side { padding: 32px 24px; }
+  .account-settings__layout { grid-template-columns: 1fr; }
+  .account-settings .account-settings__nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 760px) {
@@ -57,7 +59,8 @@
   .app-footer__inner { padding: 40px 16px 22px; }
   .app-footer__bottom { padding: 16px; }
   .closing-cta { padding: 44px 22px; }
-  .hero-float--two { display: none; }
+  .hero { min-height: 0; padding-bottom: 12px; }
+  .hero-art { display: none; }
 }
 
 @media (max-width: 520px) {
@@ -67,9 +70,6 @@
   .topbar__new span { display: none; }
   .topbar__new { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
   .nav-link { padding: 8px 6px; font-size: 0.74rem; }
-  .hero-art__board { padding: 16px; }
-  .hero-float--one { left: -4px; font-size: 0.66rem; }
-  .hero-float--three { left: 0; font-size: 0.66rem; }
   .stat-strip { gap: 8px; }
   .task-budget-summary { grid-template-columns: 1fr; gap: 10px; }
   .task-timeline-details__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -91,4 +91,5 @@
   .account-page__message h1 { font-size: 2.25rem; }
   .account-page__preview { margin-top: 22px; }
   .account-page__form-side { padding: 22px 16px; }
+  .account-settings__fields { grid-template-columns: 1fr; }
 }

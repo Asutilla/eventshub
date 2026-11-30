@@ -3,107 +3,75 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function loadStore(seed = {}) {
-  const values = new Map();
-  if (seed.state) values.set('ep.state.v1', JSON.stringify(seed.state));
+const empty = { events: [], tasks: [], requirements: [], members: [], registrations: [], checkIns: [] };
+function open(state = empty, save) {
+  const user = { id: 'db-user-1' };
   const context = {
-    Date, Math, Intl, JSON, Object, Array, String, Number, parseInt,
-    localStorage: { getItem: key => values.get(key) || null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) },
-    EP: { MOCK_DATA: { events: [], tasks: [], requirements: [], team: [
-      { id: 'member-1', name: 'Alex Reyes' }, { id: 'member-2', name: 'Bianca Santos' }
-    ], categories: [], statuses: [], taskStatuses: ['Todo', 'Completed'], priorities: ['Low', 'Medium', 'High'] } }
+    EP: { workspace: state, workspaceUrl: '/workspace', accountConfig: { csrfName: 'token' },
+      account: { getCurrentUserSync: () => user } },
+    fetch: async (url, options) => {
+      if (url.endsWith('/token')) return { ok: true, json: async () => ({ userId: user.id, csrf: 'session-token' }) };
+      const data = save(url, JSON.parse(options.body));
+      return { ok: !data.error, json: async () => data };
+    }
   };
+  Object.defineProperty(context, 'localStorage', { get() { throw new Error('Must not access browser event data'); } });
   context.window = context;
+  vm.runInNewContext(fs.readFileSync('public/js/workspace-options.js', 'utf8'), context);
   vm.runInNewContext(fs.readFileSync('public/js/event-store.js', 'utf8'), context);
-  return { store: context.EP.store, values };
+  return context.EP.store;
 }
 
-test('new event tasks persist multi-assignee, budget, and instruction fields', () => {
-  const { store } = loadStore();
-  const event = store.addEvent({ title: 'Expo', date: '2026-12-10' }, [
-    { title: 'Decorations', assigneeIds: ['member-1', 'member-2'], budgetCents: 50000, instructions: 'Use school colors' }
-  ], []);
-  const task = store.getTasksForEvent(event.id)[0];
-  assert.deepEqual(Array.from(store.getTaskAssigneeIds(task)), ['member-1', 'member-2']);
-  assert.equal(task.budgetCents, 50000);
-  assert.equal(task.instructions, 'Use school colors');
+test('starts empty and does not use the browser or demo events', () => {
+  assert.equal(open().getEvents().length, 0);
 });
 
-test('legacy single assignee is normalized and assignment counts distinguish tasks from members', () => {
-  const { store } = loadStore({ state: {
-    events: [], requirements: [],
-    tasks: [
-      { id: 'a', eventId: 'e', assigneeId: 'member-1', status: 'Pending' },
-      { id: 'b', eventId: 'e', assigneeIds: ['member-1', 'member-2'], status: 'Pending' },
-      { id: 'c', eventId: 'e', assigneeIds: [], status: 'Pending' }
-    ]
-  } });
-  const summary = store.getAssignmentSummary('e');
-  assert.deepEqual(Array.from(store.getTaskAssigneeIds(store.getTask('a'))), ['member-1']);
-  assert.equal(summary.responsibilities, 3);
-  assert.equal(summary.assigned, 2);
-  assert.equal(summary.unassigned, 1);
-  assert.equal(summary.uniqueMembers, 2);
+test('public listings do not grant access to an event workspace', () => {
+  const date = '2027-01-15';
+  const owned = { id: '1', title: 'My event', date, createdByUserId: 'db-user-1' };
+  const store = open({
+    ...empty,
+    events: [owned],
+    publicEvents: [{ id: '1', title: 'My event', date }, { id: '2', title: 'Public meetup', date }]
+  });
+  assert.deepEqual(Array.from(store.getListedEvents(), event => event.id), ['1', '2']);
+  assert.equal(store.getEvent('1'), owned);
+  assert.equal(store.getEvent('2'), null);
+  assert.equal(store.getEventRole('2', 'db-user-1'), '');
+});
+
+test('publishes only confirmed server records, with assignments, requirement progress and per-event attendance', async () => {
+  const event = { id: '1', date: '2026-12-01', budgetCents: 10000, createdByUserId: 'db-user-1' };
+  const state = { ...empty, events: [event], tasks: [{ id: '1', eventId: '1', status: 'Todo', budgetCents: 4500, assigneeIds: ['db-user-2'] }],
+    requirements: [{ id: '2', eventId: '1', done: true }], registrations: [{ id: '3', eventId: '1', token: 'abc', name: 'Jo' }],
+    checkIns: [{ id: '3', eventId: '1', registrationId: '3' }] };
+  const store = open(empty, (url, data) => {
+    assert.equal(url, '/workspace/create');
+    assert.equal(data.requestKey, 'draft');
+    assert.equal(data.token, 'session-token');
+    return { id: '1', state };
+  });
+  let notifications = 0;
+  store.subscribe(() => notifications++);
+  assert.equal(await store.addEvent(event, [], [], 'draft'), event);
+  assert.equal(notifications, 1);
+  assert.equal(store.getEventRole('1', 'db-user-2'), 'collaborator');
+  assert.equal(store.getBudgetSummary('1').remainingCents, 5500);
+  assert.equal(store.getProgress('1').overall, 50);
+  assert.equal(store.findRegistrationByToken('abc').id, '3');
+  assert.equal(store.getCheckInsForEvent('2').length, 0);
+});
+
+test('a rejected save leaves the confirmed workspace untouched', async () => {
+  const store = open(empty, () => ({ error: 'Invalid assignee' }));
+  await assert.rejects(store.addEvent({}, [], [], 'retry'), /Invalid assignee/);
+  assert.equal(store.getEvents().length, 0);
 });
 
 test('brand views and page titles use EventsHub', () => {
-  const files = [
-    'app/Controllers/Site.php', 'app/Views/layouts/main.php', 'app/Views/components/navbar.php',
-    'app/Views/components/footer.php', 'app/Views/pages/about.php', 'app/Views/pages/index.php'
-  ];
+  const files = ['app/Controllers/Site.php', 'app/Views/layouts/main.php', 'app/Views/components/navbar.php',
+    'app/Views/components/footer.php', 'app/Views/pages/about.php', 'app/Views/pages/index.php'];
   const joined = files.map(file => fs.readFileSync(file, 'utf8')).join('\n');
   assert.match(joined, /EventsHub/);
   assert.doesNotMatch(joined, /Event Planner/i);
-});
-
-test('registrations and confirmed check-ins persist per event and prevent duplicates', () => {
-  const { store, values } = loadStore({ state: { events: [
-    { id: 'event-a', title: 'Event A', date: '2026-12-01' }, { id: 'event-b', title: 'Event B', date: '2026-12-02' }
-  ], tasks: [], requirements: [] } });
-  const first = store.addRegistration('event-a', 'Jordan Lee');
-  store.addRegistration('event-b', 'Jordan Lee');
-  assert.equal(store.getRegistrationsForEvent('event-a').length, 1);
-  assert.equal(store.findRegistrationByToken(first.token).eventId, 'event-a');
-  const checkedIn = store.checkInAttendee(first.id, 'qr');
-  assert.equal(checkedIn.method, 'qr');
-  assert.equal(store.checkInAttendee(first.id, 'qr'), null);
-  assert.equal(store.getCheckInsForEvent('event-a').length, 1);
-  assert.equal(store.getCheckInsForEvent('event-b').length, 0);
-  assert.ok(store.getCheckInsForEvent('event-a')[0].checkedInAt);
-  const persisted = JSON.parse(values.get(store.STORAGE_KEY));
-  assert.equal(persisted.registrations.length, 2);
-  assert.equal(persisted.checkIns.length, 1);
-});
-
-test('registration rejects empty names and unknown QR tokens do not match', () => {
-  const { store } = loadStore({ state: { events: [{ id: 'event-a', title: 'Event A', date: '2026-12-01' }], tasks: [], requirements: [] } });
-  assert.equal(store.addRegistration('event-a', '  '), null);
-  assert.equal(store.findRegistrationByToken('unknown-token'), null);
-});
-
-test('legacy Pending and In Progress tasks normalize to Todo when loaded', () => {
-  const { store } = loadStore({ state: {
-    events: [{ id: 'event-a', title: 'Event A', date: '2026-12-01', createdByUserId: 'organizer-1' }],
-    tasks: [
-      { id: 'pending-task', eventId: 'event-a', status: 'Pending' },
-      { id: 'progress-task', eventId: 'event-a', status: 'In Progress' },
-      { id: 'completed-task', eventId: 'event-a', status: 'Completed' }
-    ], requirements: []
-  } });
-  assert.equal(store.getTask('pending-task').status, 'Todo');
-  assert.equal(store.getTask('progress-task').status, 'Todo');
-  assert.equal(store.getTask('completed-task').status, 'Completed');
-  assert.deepEqual(Array.from(store.getTaskStatuses()), ['Todo', 'Completed']);
-});
-
-test('new event tasks default to Todo and organizer toggles status in two states', () => {
-  const { store } = loadStore();
-  const event = store.addEvent({ title: 'Expo', date: '2026-12-10', createdByUserId: 'organizer-1' }, [
-    { title: 'Decorations', assigneeIds: ['member-1'] }
-  ], []);
-  const task = store.getTasksForEvent(event.id)[0];
-  assert.equal(task.status, 'Todo');
-  assert.equal(store.toggleTaskStatus(task.id, 'organizer-1').status, 'Completed');
-  assert.equal(store.toggleTaskStatus(task.id, 'organizer-1').status, 'Todo');
-  assert.equal(store.toggleTaskStatus(task.id, 'collaborator-1'), null);
 });

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Database\BaseBuilder;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/** The event information available outside the organizer's workspace. */
+class EventDiscovery
+{
+    public function upcoming(): array
+    {
+        $now = self::now();
+        $events = $this->published()
+            ->where('archived_at', null)
+            ->groupStart()
+                ->where('date >', $now->format('Y-m-d'))
+                ->orGroupStart()->where('date', $now->format('Y-m-d'))->where('start_time >', $now->format('H:i:s'))->groupEnd()
+            ->groupEnd()
+            ->orderBy('date')->orderBy('start_time')->get()->getResultArray();
+
+        return array_map([$this, 'format'], $events);
+    }
+
+    public function find(string $eventId): ?array
+    {
+        $event = $this->published()->where('id', $eventId)->get()->getRowArray();
+
+        return $event ? $this->format($event) : null;
+    }
+
+    public function isRegistered(string $eventId, int $userId): bool
+    {
+        return db_connect()->table('event_registrations')->where(['event_id' => $eventId, 'user_id' => $userId])->countAllResults() > 0;
+    }
+
+    public function registeredEventIds(int $userId, array $eventIds): array
+    {
+        if ($userId <= 0 || $eventIds === []) {
+            return [];
+        }
+
+        $rows = db_connect()->table('event_registrations')->select('event_id')
+            ->where('user_id', $userId)->whereIn('event_id', $eventIds)->get()->getResultArray();
+
+        return array_map('strval', array_column($rows, 'event_id'));
+    }
+
+    public static function scheduledStart(string $date, string $time): DateTimeImmutable
+    {
+        return new DateTimeImmutable($date . ' ' . $time, new DateTimeZone(config('App')->appTimezone));
+    }
+
+    public static function hasStarted(array $event): bool
+    {
+        return self::scheduledStart($event['date'], $event['start_time'])->getTimestamp() <= time();
+    }
+
+    public static function scheduledEnd(string $date, ?string $time): DateTimeImmutable
+    {
+        return $time === null || $time === ''
+            ? self::scheduledStart($date, '00:00')->modify('+1 day')
+            : self::scheduledStart($date, $time);
+    }
+
+    private static function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
+    }
+
+    private function published(): BaseBuilder
+    {
+        return db_connect()->table('events')
+            ->select('id, title, description, category, date, start_time, end_time, venue, registration_status, archived_at')
+            ->whereIn('registration_status', ['open', 'closed']);
+    }
+
+    private function format(array $event): array
+    {
+        $startTimestamp = self::scheduledStart($event['date'], $event['start_time'])->getTimestamp();
+
+        return [
+            'id' => (string) $event['id'],
+            'title' => $event['title'],
+            'description' => $event['description'],
+            'category' => $event['category'],
+            'date' => $event['date'],
+            'startTime' => substr($event['start_time'], 0, 5),
+            'startTimestamp' => $startTimestamp,
+            'endTime' => substr($event['end_time'] ?? '', 0, 5),
+            'venue' => $event['venue'],
+            'archived' => $event['archived_at'] !== null,
+            'registrationOpen' => $event['archived_at'] === null && $event['registration_status'] === 'open' && $startTimestamp > time(),
+        ];
+    }
+}

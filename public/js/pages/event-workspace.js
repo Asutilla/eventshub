@@ -10,10 +10,12 @@
   var ui = EP.ui;
   var store = EP.store;
   var unsubscribe = null;
+  var archiveTimer;
 
   var TABS = ['details', 'planner', 'tasks', 'reports'];
 
   function statusBadge(event) {
+    if (event.archived) return '<span class="badge badge--quiet">Archived</span>';
     var cls = event.status === 'Confirmed' || event.status === 'Completed' ? 'badge--success' :
       event.status === 'In Progress' ? 'badge--warning' : '';
     return '<span class="badge ' + cls + '"><i class="status-dot' + (cls === 'badge--success' ? ' status-dot--success' : '') + '"></i>' + ui.escapeHtml(event.status || 'Planning') + '</span>';
@@ -23,8 +25,37 @@
     return '<div class="info-list__row"><span>' + ui.escapeHtml(label) + '</span><span>' + ui.escapeHtml(value === null || value === undefined ? '—' : value) + '</span></div>';
   }
 
+  function registrationControls(event) {
+    var open = event.registrationStatus === 'open' && event.registrationCanOpen;
+    var status = event.registrationStatus === 'private' ? 'Private' : (open ? 'Open' : 'Closed');
+    var description = status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
+      'New sign-ups stop when registration closes or the event starts.';
+    if (status === 'Private' && event.reviewStatus !== 'approved') {
+      description = 'Registration stays private until a campus admin approves the event and you open it.';
+    }
+    return '<section class="card event-control-card" aria-labelledby="registrationTitle">' +
+      '<h2 class="section-heading" id="registrationTitle">Student registration</h2>' +
+      '<p class="muted">' + description + '</p>' +
+      '<span class="badge">' + status + '</span> ' +
+      (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '">' +
+        (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
+      (status !== 'Private' ? ' <a href="' + ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/info') + '">Public details</a>' : '') +
+      '</section>';
+  }
+
+  function archiveControls(event) {
+    return '<section class="card event-control-card" aria-labelledby="archiveTitle">' +
+      '<div class="card__header"><div class="card__title-group">' +
+        '<h2 class="section-heading" id="archiveTitle">Event archive</h2>' +
+        '<p class="card__subtitle" id="archiveHint"></p>' +
+      '</div><button type="button" class="btn btn--secondary btn--sm" id="archiveEvent">' +
+        (event.archived ? 'Restore event' : 'Archive event') + '</button></div></section>';
+  }
+
   function detailsPanel(event) {
     var p = store.getProgress(event.id);
+    var organizer = store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id);
+    var requirements = store.getRequirementsForEvent(event.id);
     return '' +
       '<div class="panel-grid">' +
         '<section class="card anim-item">' +
@@ -44,7 +75,7 @@
           '<div class="info-list">' +
             row('Status', event.status || 'Planning') +
             row('Budget', store.formatCurrency(event.budgetCents)) +
-            row('Organizer', event.organizer || 'Not specified (demo)') +
+             row('Organizer', event.organizer) +
             row('Requirements', p.doneRequirements + ' of ' + p.totalRequirements + ' complete') +
             row('Tasks', p.completedTasks + ' of ' + p.totalTasks + ' complete') +
           '</div>' +
@@ -52,19 +83,27 @@
             '<div class="meta-row"><span><strong>Event progress</strong></span><span class="tabular-nums">' + p.overall + '%</span></div>' +
             '<div class="progress-track" style="margin-top:10px;"><div class="progress-fill" style="width:' + p.overall + '%"></div></div>' +
           '</div>' +
+          requirements.map(function (item) {
+            return '<label><input type="checkbox" data-requirement="' + ui.escapeHtml(item.id) + '"' +
+              (item.done ? ' checked' : '') + (organizer && !event.archived ? '' : ' disabled') + '> ' + ui.escapeHtml(item.name) + '</label>';
+          }).join('<br>') +
         '</section>' +
-      '</div>';
+       '</div>' + (organizer && !event.archived ? (EP.components.eventReview?.render(event) || '') + registrationControls(event) : '') +
+       (organizer ? archiveControls(event) : '');
   }
 
   function notFoundHtml(id) {
     return '<div class="empty-state" style="min-height:420px;">' + ui.icon('calendar-x') +
       '<strong>Event not found</strong>' +
-      '<p>The event "' + ui.escapeHtml(id || '') + '" is not available in this browser. It may have been removed.</p>' +
-      '<a class="btn btn--primary btn--sm" href="#events" data-route="events">Back to Events</a>' +
+      '<p>The event "' + ui.escapeHtml(id || '') + '" is not available to this account.</p>' +
+      '<a class="btn btn--primary btn--sm" href="' + ui.escapeHtml(EP.urls.events) + '">Back to Events</a>' +
       '</div>';
   }
 
   function panelHtml(event, tab) {
+    if (tab === 'planner' && !store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id)) {
+      return '<p class="card">Only the event organizer can manage attendance.</p>';
+    }
     if (tab === 'planner' && EP.components.planner) return EP.components.planner.render(event);
     if (tab === 'tasks' && EP.components.tasks) return EP.components.tasks.render(event);
     if (tab === 'reports' && EP.components.reports) return EP.components.reports.render(event);
@@ -76,22 +115,93 @@
     var title = root.querySelector('#workspaceTitle');
     if (title) title.textContent = event.title;
     var meta = root.querySelector('#workspaceMeta');
-    if (meta) meta.innerHTML = '' +
-      '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
-      '<span>' + ui.icon('clock') + ui.escapeHtml(ui.formatTime(event.startTime)) + ' – ' + ui.escapeHtml(ui.formatTime(event.endTime)) + '</span>' +
-      '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
-      '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>';
+    if (meta) {
+      var time = ui.formatTime(event.startTime);
+      if (event.endTime) time += ' – ' + ui.formatTime(event.endTime);
+      meta.innerHTML = '' +
+        '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
+        '<span>' + ui.icon('clock') + ui.escapeHtml(time) + '</span>' +
+        '<span class="badge badge--quiet tabular-nums" data-event-start="' + ui.escapeHtml(event.startTimestamp) + '" hidden></span>' +
+        '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
+        '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>';
+      EP.eventCountdown.update();
+    }
     var status = root.querySelector('#workspaceStatus');
     if (status) status.innerHTML = statusBadge(event);
+    var back = root.querySelector('#workspaceBack');
+    back.href = EP.urls.events + (event.archived ? '?view=archived' : '');
+    back.querySelector('span').textContent = event.archived ? 'Back to Archived' : 'Back to Events';
+    root.querySelector('#workspaceArchiveNote').hidden = !event.archived;
     var progress = root.querySelector('#workspaceProgress');
     if (progress) progress.innerHTML = '' +
       '<div class="meta-row"><span><strong>Planning progress</strong></span><span class="tabular-nums">' + p.overall + '% · ' + p.completedTasks + '/' + p.totalTasks + ' tasks done</span></div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + p.overall + '%"></div></div>';
   }
 
+  function wireArchiveControl(root, event) {
+    global.clearTimeout(archiveTimer);
+    var button = root.querySelector('#archiveEvent');
+    if (!button) return;
+    var hint = root.querySelector('#archiveHint');
+
+    function updateAvailability() {
+      var remaining = event.endTimestamp * 1000 - Date.now();
+      button.disabled = !event.archived && remaining > 0;
+      hint.textContent = event.archived ? 'Restore this event to make corrections. Registration stays closed.' :
+        (button.disabled ? 'Available after the scheduled end. Events without an end time can be archived the next day.' :
+          'Move this event out of active lists and keep its records and reports.');
+      if (button.disabled) archiveTimer = global.setTimeout(updateAvailability, Math.min(remaining, 2147483647));
+    }
+
+    updateAvailability();
+    button.addEventListener('click', async function () {
+      var archive = !event.archived;
+      if (archive && !global.confirm('Archive this event? Your team can still view its records and reports.')) return;
+      button.disabled = true;
+      try {
+        await store.setArchived(event.id, archive);
+        root.querySelector('#archiveEvent')?.focus();
+        ui.toast(archive ? 'Event archived' : 'Event restored');
+      } catch (error) {
+        updateAvailability();
+        ui.toast(error.message, 'warning');
+      }
+    });
+  }
+
   function wirePanel(root, event, tab, refresh) {
-    if (tab === 'planner' && EP.components.planner) EP.components.planner.init(root, event);
-    if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root, event, refresh);
+    if (tab === 'planner' && !event.archived && root.querySelector('.checker-layout')) EP.components.planner.init(root, event);
+    if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root.querySelector('#tasksPanel'), event, refresh);
+    var review = root.querySelector('#eventReview');
+    if (review) EP.components.eventReview.init(review, event);
+    var registrationButton = root.querySelector('[data-registration-open]');
+    if (registrationButton) {
+      registrationButton.addEventListener('click', async function () {
+        registrationButton.disabled = true;
+        var open = registrationButton.dataset.registrationOpen === 'true';
+        try {
+          await store.setRegistrationOpen(event.id, open);
+          ui.toast(open ? 'Registration opened' : 'Registration closed');
+        } catch (error) {
+          registrationButton.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
+      });
+    }
+    root.querySelectorAll('[data-requirement]').forEach(function (checkbox) {
+      if (checkbox.disabled) return;
+      checkbox.addEventListener('change', async function () {
+        checkbox.disabled = true;
+        try {
+          await store.toggleRequirement(checkbox.dataset.requirement);
+        } catch (error) {
+          checkbox.checked = !checkbox.checked;
+          checkbox.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
+      });
+    });
+    wireArchiveControl(root, event);
     if (tab === 'reports' && EP.components.reports) EP.components.reports.init(root);
     if (EP.animations) EP.animations.reveal(root);
     if (EP.ui) EP.ui.hydrateIcons(root);
@@ -99,6 +209,7 @@
 
   function init(root, route) {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    global.clearTimeout(archiveTimer);
     if (!root) return;
     var event = store.getEvent(route.eventId);
     if (!event) {
@@ -106,12 +217,6 @@
       return;
     }
     var tab = TABS.indexOf(route.tab) >= 0 ? route.tab : 'details';
-    root.querySelectorAll('.tab[data-event-tab]').forEach(function (btn) {
-      var isActive = btn.getAttribute('data-event-tab') === tab;
-      btn.setAttribute('data-event-id', event.id);
-      btn.classList.toggle('is-active', isActive);
-      btn.setAttribute('aria-selected', String(isActive));
-    });
 
     aiMount(event);
 
@@ -134,7 +239,11 @@
     wirePanel(root, event, tab, refresh);
 
     unsubscribe = store.subscribe(function () {
-      if (!store.getEvent(event.id)) { root.innerHTML = notFoundHtml(route.eventId); return; }
+      if (!store.getEvent(event.id)) {
+        global.clearTimeout(archiveTimer);
+        root.innerHTML = notFoundHtml(route.eventId);
+        return;
+      }
       refresh();
     });
   }
@@ -146,12 +255,6 @@
     EP.components.ai.init(mount, event);
   }
 
-  function destroy() {
-    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-    if (EP.components.planner && EP.components.planner.destroy) EP.components.planner.destroy();
-    if (EP.components.tasks) EP.components.tasks.reset();
-  }
-
   EP.pages = EP.pages || {};
-  EP.pages.eventWorkspace = { init: init, destroy: destroy };
+  EP.pages.eventWorkspace = { init: init };
 })(window);

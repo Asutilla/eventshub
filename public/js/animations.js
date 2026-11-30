@@ -11,7 +11,7 @@
   if (gsap && Flip) {
     try { gsap.registerPlugin(Flip); } catch (err) { /* plugin optional */ }
   }
-  if (!gsap) document.documentElement.classList.add('no-gsap');
+  if (gsap) document.documentElement.classList.add('has-gsap');
 
   function reduced() {
     return global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,31 +45,8 @@
   }
 
   function refreshNavPill(instant) {
-    var active = document.querySelector('.nav-link.is-active') || document.querySelector('.nav-link[data-route="home"]');
+    var active = document.querySelector('.nav-link.is-active');
     if (active) moveNavPill(active, { instant: !!instant });
-  }
-
-  function animatePageExit(container) {
-    if (!container || reduced()) return Promise.resolve();
-    if (gsap) {
-      return new Promise(function (resolve) {
-        gsap.to(container, { opacity: 0, y: -8, duration: 0.15, ease: 'power2.in', onComplete: resolve });
-      });
-    }
-    container.classList.add('page-exit');
-    return new Promise(function (resolve) { global.setTimeout(resolve, 160); });
-  }
-
-  function animatePageEntrance(container) {
-    if (!container) return;
-    container.classList.remove('page-exit');
-    if (gsap && !reduced()) {
-      gsap.fromTo(container, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', overwrite: true });
-      return;
-    }
-    container.classList.remove('page-enter');
-    void container.offsetWidth;
-    container.classList.add('page-enter');
   }
 
   var observer = null;
@@ -110,8 +87,6 @@
   global.EP.animations = {
     moveNavPill: moveNavPill,
     refreshNavPill: refreshNavPill,
-    animatePageExit: animatePageExit,
-    animatePageEntrance: animatePageEntrance,
     reveal: reveal,
     pulse: pulse,
     reduced: reduced

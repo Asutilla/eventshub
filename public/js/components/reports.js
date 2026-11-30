@@ -72,8 +72,12 @@
 
   function render(event) {
     var r = calculate(event);
+    var organizer = store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id);
+    var exportUrl = EP.urls.events + '/' + encodeURIComponent(event.id) + '/report.docx';
     return '' +
       '<div class="workspace-panel">' +
+        (organizer ? '<div class="toolbar"><a class="btn btn--secondary" href="' +
+          ui.escapeHtml(exportUrl) + '">' + ui.icon('download') + '<span>Download Word report (.docx)</span></a></div>' : '') +
         '<div class="stat-strip">' +
           statCard('Total tasks', r.totalTasks) +
           statCard('Todo', r.todoTasks) +

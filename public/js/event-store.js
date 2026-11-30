@@ -1,16 +1,16 @@
 /* ==========================================================================
    Shared frontend store — one source of truth for every page.
-   Persists to LocalStorage; falls back safely on missing/corrupt data.
-   No network, no backend, no database.
+   Reads a server snapshot; changes are published only after MySQL commits.
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'ep.state.v1';
-  var MD = global.EP && global.EP.MOCK_DATA ? global.EP.MOCK_DATA : { events: [], tasks: [], requirements: [], team: [] };
+  var EP = global.EP;
+  var MD = EP.options;
   var listeners = [];
-  var saveError = false;
+  var state = EP.workspace;
+  var saving = false;
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -20,77 +20,45 @@
     return Object.prototype.toString.call(value) === '[object Array]';
   }
 
-  function normalizeTaskStatus(status) {
-    return status === 'Completed' ? 'Completed' : 'Todo';
-  }
-
-  function validRecord(item, key) {
-    return item && typeof item === 'object' && typeof item.id === 'string' && item.id &&
-      (key === 'events' ? typeof item.date === 'string' :
-        key === 'tasks' ? typeof item.eventId === 'string' : typeof item.eventId === 'string');
-  }
-
-  function defaults() {
-    return {
-      version: 1,
-      events: clone(MD.events || []),
-      tasks: clone(MD.tasks || []),
-      requirements: clone(MD.requirements || []),
-      registrations: [],
-      checkIns: []
-    };
-  }
-
-  function load() {
-    var fresh = defaults();
-    var raw;
-    try {
-      raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : null;
-    } catch (err) {
-      return fresh;
-    }
-    if (!raw) return fresh;
-    try {
-      var saved = JSON.parse(raw);
-      if (!saved || typeof saved !== 'object') return fresh;
-      var result = { version: 1, events: fresh.events, tasks: fresh.tasks, requirements: fresh.requirements, registrations: [], checkIns: [] };
-      ['events', 'tasks', 'requirements', 'registrations', 'checkIns'].forEach(function (key) {
-        if (isArray(saved[key]) && saved[key].every(function (item) { return validRecord(item, key); })) {
-          result[key] = saved[key];
-        }
-      });
-      result.tasks.forEach(function (task) { task.status = normalizeTaskStatus(task.status); });
-      return result;
-    } catch (err) {
-      return fresh;
-    }
-  }
-
-  var state = load();
-
-  function persist() {
-    try {
-      if (global.localStorage) global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      saveError = false;
-    } catch (err) {
-      // Memory state still works; the draft/current session is never lost.
-      saveError = true;
-    }
-  }
-
   function notify() {
     listeners.slice().forEach(function (fn) {
       try { fn(state); } catch (err) { /* listener errors must not break the app */ }
     });
   }
 
-  function commit() {
-    persist();
-    notify();
+  async function request(path, fields, action) {
+    // Fetch the current token on each attempt (including after a lost response).
+    var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
+    if (!token.ok) throw new Error('Could not connect. Please try again.');
+    var session = await token.json();
+    if (!session.userId || session.userId !== EP.account.getCurrentUserSync()?.id) {
+      throw new Error('Your session has changed. Sign in again before ' + action + '.');
+    }
+    var config = EP.accountConfig;
+    config.csrf = session.csrf;
+    var body = Object.assign({}, fields, { [config.csrfName]: session.csrf });
+    var response = await global.fetch(EP.workspaceUrl + '/' + path, {
+      method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    var result = await response.json().catch(function () { return null; }) || {};
+    // A slow assistant reply must not replace a token refreshed by a newer request.
+    if (config.csrf === session.csrf && result.csrf) config.csrf = result.csrf;
+    return { response: response, result: result };
   }
 
-  function uid(prefix) {
-    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  async function write(path, fields) {
+    if (saving) throw new Error('A save is in progress.');
+    saving = true;
+    try {
+      var { response, result } = await request(path, fields, 'saving');
+      if (!response.ok || !result.state) throw new Error(result.error || 'Could not save. Please try again.');
+      state = result.state;
+      notify();
+      return result.id;
+    } finally {
+      saving = false;
+    }
   }
 
   function byDate(a, b) {
@@ -99,10 +67,15 @@
   }
 
   var store = {
-    STORAGE_KEY: STORAGE_KEY,
-
     getState: function () { return state; },
-    hadSaveError: function () { return saveError; },
+
+    askAboutEvent: async function (eventId, question) {
+      var { response, result } = await request(encodeURIComponent(eventId) + '/assistant', { question: question }, 'asking a question');
+      if (!response.ok || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
+        throw new Error(result.error || 'Could not ask the assistant. Try again or use Quick answers.');
+      }
+      return result;
+    },
 
     subscribe: function (fn) {
       if (typeof fn === 'function') listeners.push(fn);
@@ -112,7 +85,12 @@
       };
     },
 
-    getEvents: function () { return state.events.slice().sort(byDate); },
+    getEvents: function () { return state.events.filter(function (event) { return !event.archived; }).sort(byDate); },
+    getListedEvents: function () {
+      var workspaceIds = new Set(state.events.map(function (event) { return event.id; }));
+      var publicOnly = (state.publicEvents || []).filter(function (event) { return !workspaceIds.has(event.id); });
+      return store.getEvents().concat(publicOnly).sort(byDate);
+    },
     getEvent: function (id) {
       return state.events.find(function (e) { return e.id === id; }) || null;
     },
@@ -151,7 +129,7 @@
     },
     getUpcomingEvents: function (referenceDate) {
       var today = referenceDate || new Date().toISOString().slice(0, 10);
-      return state.events.filter(function (e) { return String(e.date) >= today; }).sort(byDate);
+      return store.getListedEvents().filter(function (e) { return String(e.date) >= today; });
     },
 
     getAllTasks: function () { return state.tasks.slice(); },
@@ -199,119 +177,60 @@
     getCheckInsForEvent: function (eventId) {
       return state.checkIns.filter(function (c) { return c.eventId === eventId; }).slice().sort(function (a, b) { return String(b.checkedInAt).localeCompare(String(a.checkedInAt)); });
     },
-    addRegistration: function (eventId, name) {
-      var cleanName = String(name || '').trim();
-      if (!store.getEvent(eventId) || !cleanName) return null;
-      var record = { id: uid('reg'), eventId: eventId, name: cleanName, token: uid('ehattendee') };
-      state.registrations.push(record);
-      commit();
-      return record;
+    addRegistration: async function (eventId, name) {
+      return store.getRegistration(await write(eventId + '/register', { name: name }));
     },
     checkInAttendee: function (registrationId, method) {
       var registration = store.getRegistration(registrationId);
-      if (!registration || state.checkIns.some(function (c) { return c.registrationId === registrationId; })) return null;
-      var record = {
-        id: uid('checkin'), eventId: registration.eventId, registrationId: registrationId,
-        checkedInAt: new Date().toISOString(), method: method === 'qr' ? 'qr' : 'search'
-      };
-      state.checkIns.push(record);
-      commit();
-      return record;
-    },
-    getTeam: function () { return clone(MD.team || []); },
-    getAssignableUsers: function () {
-      return global.EP && global.EP.account && typeof global.EP.account.getUsers === 'function'
-        ? global.EP.account.getUsers()
-        : [];
+      return write(registration.eventId + '/check-in', { id: registrationId, method: method });
     },
     getMember: function (id) {
-      var users = global.EP && global.EP.account && typeof global.EP.account.getUsers === 'function'
-        ? global.EP.account.getUsers() : [];
-      var user = users.find(function (member) { return member.id === id; });
-      if (user) return user;
-      return (MD.team || []).find(function (m) { return m.id === id; }) || null;
+      return state.members.find(function (member) { return member.id === id; }) || null;
     },
     getVenues: function () { return clone(MD.venues || []); },
     getCategories: function () { return clone(MD.categories || []); },
     getStatuses: function () { return clone(MD.statuses || []); },
     getTaskStatuses: function () { return clone(MD.taskStatuses || []); },
 
-    addEvent: function (event, tasks, requirements) {
-      var record = Object.assign({}, event, { id: event.id || uid('evt'), createdAt: new Date().toISOString() });
-      state.events.push(record);
-      (tasks || []).forEach(function (task) {
-        var savedTask = Object.assign({}, task, { id: task.id || uid('task'), eventId: record.id });
-        if (!isArray(savedTask.assigneeIds)) savedTask.assigneeIds = savedTask.assigneeId ? [savedTask.assigneeId] : [];
-        if (savedTask.budgetCents == null) savedTask.budgetCents = 0;
-        if (savedTask.instructions == null) savedTask.instructions = '';
-        savedTask.status = normalizeTaskStatus(savedTask.status);
-        state.tasks.push(savedTask);
-      });
-      (requirements || []).forEach(function (req) {
-        state.requirements.push(Object.assign({}, req, { id: req.id || uid('req'), eventId: record.id }));
-      });
-      commit();
-      return record;
+    addEvent: async function (event, tasks, requirements, requestKey) {
+      var id = await write('create', { event: event, tasks: tasks, requirements: requirements, requestKey: requestKey });
+      return store.getEvent(id);
     },
 
-    updateEvent: function (id, patch) {
-      var event = store.getEvent(id);
-      if (!event) return null;
-      Object.assign(event, patch || {});
-      commit();
-      return event;
+    addTask: async function (task) {
+      return store.getTask(await write(task.eventId + '/add-task', task));
     },
-
-    addTask: function (task, actorUserId) {
-      var record = Object.assign({}, task, { id: task.id || uid('task') });
-      if (!isArray(record.assigneeIds)) record.assigneeIds = record.assigneeId ? [record.assigneeId] : [];
-      record.status = normalizeTaskStatus(record.status);
-      if (!store.isEventOrganizer(record.eventId, actorUserId)) return null;
-      record.budgetCents = Math.max(0, Number(record.budgetCents) || 0);
-      if (record.instructions == null) record.instructions = '';
-      if (!record.eventId || !record.title) return null;
-      state.tasks.push(record);
-      commit();
-      return record;
+    updateTask: async function (id, patch) {
+      return store.getTask(await write(patch.eventId + '/edit-task', Object.assign({ id: id }, patch)));
     },
-    updateTask: function (id, patch, actorUserId) {
+    deleteTask: function (id) {
+      return write(store.getTask(id).eventId + '/delete-task', { id: id });
+    },
+    toggleTaskStatus: async function (id) {
       var task = store.getTask(id);
-      if (!task) return null;
-      if (!store.isEventOrganizer(task.eventId, actorUserId)) return null;
-      Object.assign(task, patch || {});
-      task.status = normalizeTaskStatus(task.status);
-      task.budgetCents = Math.max(0, Number(task.budgetCents) || 0);
-      if (!isArray(task.assigneeIds)) task.assigneeIds = task.assigneeId ? [task.assigneeId] : [];
-      commit();
-      return task;
-    },
-    deleteTask: function (id, actorUserId) {
-      var task = store.getTask(id);
-      if (!task || !store.isEventOrganizer(task.eventId, actorUserId)) return false;
-      var i = state.tasks.findIndex(function (t) { return t.id === id; });
-      if (i < 0) return false;
-      state.tasks.splice(i, 1);
-      commit();
-      return true;
-    },
-    toggleTaskStatus: function (id, actorUserId) {
-      var task = store.getTask(id);
-      if (!task || !store.canChangeTaskStatus(id, actorUserId)) return null;
       var next = task.status === 'Completed' ? 'Todo' : 'Completed';
-      return store.updateTask(id, { status: next }, actorUserId);
+      return store.getTask(await write(task.eventId + '/task-status', { id: id, status: next }));
     },
 
     toggleRequirement: function (id) {
       var req = store.getRequirement(id);
-      if (!req) return null;
-      return store.updateRequirement(id, { done: !req.done });
+      return write(req.eventId + '/requirement', { id: id, done: !req.done });
     },
-    updateRequirement: function (id, patch) {
-      var req = store.getRequirement(id);
-      if (!req) return null;
-      Object.assign(req, patch || {});
-      commit();
-      return req;
+
+    setRegistrationOpen: function (eventId, open) {
+      return write(eventId + '/registration-status', { open: open });
+    },
+
+    saveEventDetails: function (eventId, reviewId, details) {
+      return write(eventId + '/edit-details', Object.assign({ reviewId: reviewId }, details));
+    },
+
+    setReviewSubmitted: function (eventId, reviewId, submit) {
+      return write(eventId + (submit ? '/submit-review' : '/withdraw-review'), { reviewId: reviewId });
+    },
+
+    setArchived: function (eventId, archived) {
+      return write(eventId + '/archive-status', { archived: archived });
     },
 
     getProgress: function (eventId) {

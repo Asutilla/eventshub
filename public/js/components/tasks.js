@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Tasks tab — event-scoped task management with LocalStorage persistence.
+   Tasks tab — organizer-managed responsibilities for one event.
    ========================================================================== */
 
 (function (global) {
@@ -31,7 +31,7 @@
 
   function canManageStatus(event) {
     var user = currentUser();
-    return !!(user && store.isEventOrganizer(event.id, user.id));
+    return !!(!event.archived && user && store.isEventOrganizer(event.id, user.id));
   }
 
   function sortByDeadline(tasks) {
@@ -151,15 +151,6 @@
   function formHtml(event) {
     if (!formOpen) return '';
     var task = editingId ? store.getTask(editingId) : null;
-    var members = store.getAssignableUsers();
-    if (task) {
-      store.getTaskAssigneeIds(task).forEach(function (id) {
-        if (!members.some(function (member) { return member.id === id; })) {
-          var legacyMember = store.getMember(id);
-          if (legacyMember) members.push(legacyMember);
-        }
-      });
-    }
     return '' +
       '<form class="card anim-item" id="taskForm" style="margin-bottom:18px;">' +
         '<div class="card__header" style="margin-bottom:16px;"><h2 class="section-heading">' + (task ? 'Edit task' : 'Add a task') + '</h2>' +
@@ -167,9 +158,7 @@
         '<div class="form-grid">' +
           '<div class="field field--full"><label for="taskTitle">Task title</label><input id="taskTitle" name="title" required value="' + ui.escapeHtml(task ? task.title : '') + '" placeholder="e.g. Confirm venue booking"></div>' +
           '<div class="field field--full"><label for="taskDesc">Description</label><textarea id="taskDesc" name="description" placeholder="What needs to be done?">' + ui.escapeHtml(task ? task.description : '') + '</textarea></div>' +
-          '<div class="field field--full"><span class="field-label">Assigned members</span><div class="member-checklist">' +
-            members.map(function (m) { return '<label><input type="checkbox" name="assigneeIds" value="' + ui.escapeHtml(m.id) + '"' + (task && store.getTaskAssigneeIds(task).indexOf(m.id) >= 0 ? ' checked' : '') + '><span>' + ui.escapeHtml(m.name) + '</span></label>'; }).join('') +
-          '</div></div>' +
+          '<div class="field field--full">' + EP.components.assigneePicker.markup('task-assignees') + '</div>' +
           '<div class="field"><label for="taskDue">Deadline</label><input type="date" id="taskDue" name="dueDate" value="' + ui.escapeHtml(task ? task.dueDate : event.date) + '"></div>' +
           '<div class="field"><label for="taskBudget">Allocated budget (₱)</label><input type="number" min="0" step="0.01" id="taskBudget" name="budget" value="' + ui.escapeHtml(task ? ((Number(task.budgetCents) || 0) / 100).toFixed((Number(task.budgetCents) || 0) % 100 ? 2 : 0) : '0') + '" inputmode="decimal" placeholder="0"></div>' +
         '</div>' +
@@ -264,7 +253,7 @@
     var status = root.querySelector('#taskStatusFilter');
     if (status) status.addEventListener('change', function () { filters.status = status.value; refreshViews(root, event); });
 
-    root.addEventListener('click', function (e) {
+    root.addEventListener('click', async function (e) {
       var milestone = e.target.closest('[data-task-milestone]');
       if (milestone && root.contains(milestone)) {
         selectTimelineTask(milestone.getAttribute('data-task-milestone'), root, event);
@@ -281,9 +270,10 @@
         var taskToToggle = store.getTask(toggle.getAttribute('data-toggle-task'));
         if (!taskToToggle) return;
         if (taskToToggle.status !== 'Completed' && !global.confirm('Mark "' + taskToToggle.title + '" as completed?')) return;
-        var user = currentUser();
-        var t = store.toggleTaskStatus(toggle.getAttribute('data-toggle-task'), user && user.id);
-        if (t) ui.toast('Task marked ' + t.status.toLowerCase(), null, 'task-status');
+        try {
+          var t = await store.toggleTaskStatus(taskToToggle.id);
+          ui.toast('Task marked ' + t.status.toLowerCase(), null, 'task-status');
+        } catch (error) { ui.toast(error.message, 'warning'); }
         return;
       }
       var edit = e.target.closest('[data-edit-task]');
@@ -292,14 +282,27 @@
       if (del) {
         var task = store.getTask(del.getAttribute('data-delete-task'));
         if (task && global.confirm('Delete "' + task.title + '"? This cannot be undone.')) {
-          var user = currentUser();
-          if (store.deleteTask(task.id, user && user.id)) ui.toast('Task deleted');
+          try {
+            await store.deleteTask(task.id);
+            ui.toast('Task deleted');
+          } catch (error) { ui.toast(error.message, 'warning'); }
         }
       }
     });
 
     var form = root.querySelector('#taskForm');
-    if (form) form.addEventListener('submit', function (e) {
+    if (!form) return;
+    EP.components.assigneePicker.mount(form.querySelector('[data-assignee-picker]'), {
+      selected: store.getTaskAssigneeIds(store.getTask(editingId)).map(function (id) {
+        return store.getMember(id) || { id: id, name: 'Assigned member' };
+      }),
+      teammates: function () {
+        var others = store.getTasksForEvent(event.id).filter(function (task) { return task.id !== editingId; });
+        var ids = new Set(others.flatMap(store.getTaskAssigneeIds));
+        return Array.from(ids, store.getMember).filter(Boolean);
+      }
+    });
+    form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var data = new FormData(form);
       var assigneeIds = data.getAll('assigneeIds').map(String);
@@ -307,23 +310,22 @@
         eventId: event.id,
         title: String(data.get('title') || '').trim(),
         description: String(data.get('description') || '').trim(),
-        assigneeId: assigneeIds[0] || '',
         assigneeIds: assigneeIds,
         dueDate: String(data.get('dueDate') || ''),
         budgetCents: store.parseCurrencyToCents(data.get('budget'))
       };
       if (!payload.title) { ui.toast('A task title is required', 'warning'); return; }
-      if (editingId) {
-        var user = currentUser();
-        var updated = store.updateTask(editingId, payload, user && user.id);
-        if (!updated) { ui.toast('Only the event organizer can edit this task', 'warning'); return; }
-        ui.toast('Task updated');
-      }
-      else {
-        var creator = currentUser();
-        var added = store.addTask(payload, creator && creator.id);
-        if (!added) { ui.toast('Only the event organizer can add tasks', 'warning'); return; }
-        ui.toast('Task added');
+      try {
+        if (editingId) {
+          await store.updateTask(editingId, payload);
+          ui.toast('Task updated');
+        } else {
+          await store.addTask(payload);
+          ui.toast('Task added');
+        }
+      } catch (error) {
+        ui.toast(error.message, 'warning');
+        return;
       }
       editingId = null;
       formOpen = false;

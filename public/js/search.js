@@ -100,12 +100,13 @@
   function select(item) {
     if (!item) return;
     close();
-    if (item.kind === 'page') EP.navigation.go(item.route);
-    else if (item.kind === 'event') EP.navigation.go({ page: 'events', eventId: item.eventId, tab: 'details' });
-    else if (item.kind === 'task') EP.navigation.go({ page: 'events', eventId: item.eventId, tab: 'tasks' });
+    if (item.kind === 'page') global.location.assign(EP.urls[item.route]);
+    else if (item.kind === 'event' || item.kind === 'task') {
+      var tab = item.kind === 'task' ? 'tasks' : 'details';
+      global.location.assign(EP.urls.events + '/' + encodeURIComponent(item.eventId) + '/' + tab);
+    }
     else if (item.kind === 'venue') {
-      EP.navigation.go('events');
-      if (EP.pages.events && EP.pages.events.setQuery) EP.pages.events.setQuery(item.venue);
+      global.location.assign(EP.urls.events + '?q=' + encodeURIComponent(item.venue));
     }
   }
 

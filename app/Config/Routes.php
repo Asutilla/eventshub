@@ -4,14 +4,38 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 
-// The client keeps hash routing authoritative for in-app transitions, but
-// every destination also has a real CodeIgniter route and page view so a
-// direct visit (or refresh) is rendered by the framework.
 $routes->get('/', 'Site::home');
 $routes->get('home', 'Site::home');
 $routes->get('events', 'Site::events');
+$routes->get('events/(:num)/info', 'Site::eventInfo/$1');
+$routes->get('events/(:num)/report\.docx', 'EventReports::download/$1');
+$routes->post('events/(:num)/register', 'Events::attend/$1', ['filter' => 'csrf']);
 $routes->get('events/(:segment)/(:segment)', 'Site::event/$1/$2');
 $routes->get('calendar', 'Site::calendar');
+$routes->get('workspace', 'Events::state');
+$routes->get('workspace/token', 'Events::token');
+$routes->get('workspace/assignees', 'Events::assignees');
+$routes->post('workspace/create', 'Events::create', ['filter' => 'csrf']);
+$routes->post('workspace/(:num)/assistant', 'EventAssistant::ask/$1', ['filter' => 'csrf']);
+$routes->post('workspace/(:num)/(:segment)', 'Events::change/$1/$2', ['filter' => 'csrf']);
+$routes->get('admin', 'Site::adminDashboard');
+$routes->get('admin/reviews', 'Site::adminReviews');
+$routes->get('admin/calendar', 'Site::adminCalendar');
+$routes->get('admin/analytics', 'Site::adminAnalytics');
+$routes->post('admin/reviews/(:num)', 'EventReviews::decide/$1', ['filter' => 'csrf']);
 $routes->get('about-us', 'Site::about');
 $routes->get('account', 'Site::account');
+$routes->get('account/photo', 'Account::photo');
+$routes->group('account', ['filter' => 'csrf'], static function (RouteCollection $routes): void {
+    $routes->post('signup', 'Account::signup');
+    $routes->post('login', 'Account::login');
+    $routes->post('profile', 'Account::profile');
+    $routes->post('photo', 'Account::uploadPhoto');
+    $routes->post('photo/remove', 'Account::removePhoto');
+    $routes->post('verify-email', 'Account::verifyEmail');
+    $routes->post('resend-code', 'Account::resendCode');
+    $routes->post('cancel-verification', 'Account::cancelVerification');
+    $routes->post('password', 'Account::password');
+    $routes->post('logout', 'Account::logout');
+});
 $routes->set404Override('App\Controllers\Site::notFound');

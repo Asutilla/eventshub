@@ -11,12 +11,16 @@
     },
     "require": {
         "php": "^8.2",
+        "ext-gd": "*",
         "ext-intl": "*",
         "ext-mbstring": "*",
+        "endroid/qr-code": "^5.1",
         "laminas/laminas-escaper": "^2.18",
+        "maennchen/zipstream-php": "~3.1.2",
         "psr/log": "^3.0"
     },
     "require-dev": {
+        "ext-phar": "*",
         "codeigniter/coding-standard": "^1.7",
         "fakerphp/faker": "^1.24",
         "friendsofphp/php-cs-fixer": "^3.47.1",
@@ -32,7 +36,6 @@
         "ext-dom": "If you use TestResponse",
         "ext-exif": "If you run Image class tests",
         "ext-fileinfo": "Improves mime type detection for files",
-        "ext-gd": "If you use Image class GDHandler",
         "ext-imagick": "If you use Image class ImageMagickHandler",
         "ext-libxml": "If you use TestResponse",
         "ext-memcache": "If you use Cache class MemcachedHandler with Memcache",

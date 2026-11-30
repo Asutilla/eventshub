@@ -1,30 +1,27 @@
-<header class="topbar" id="topbar">
+<?php $isAdminPanel ??= false; ?>
+<header class="topbar<?= $isAdminPanel ? ' topbar--admin' : '' ?>" id="topbar">
   <div class="topbar__inner">
 
-    <a class="brand" href="#home" data-nav-brand aria-label="EventsHub — go to Home">
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="3" y="6" width="26" height="23" rx="6" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M3 13h26M10 3v6M22 3v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <rect x="9" y="17" width="5" height="5" rx="1.6" fill="currentColor"/>
-          <rect x="18" y="17" width="5" height="5" rx="1.6" fill="currentColor" opacity=".45"/>
-        </svg>
+    <a class="brand" href="<?= esc($isAdminPanel ? site_url('admin') : $urls['home'], 'attr') ?>" aria-label="<?= $isAdminPanel ? 'EventsHub — admin dashboard' : 'EventsHub — go to Home' ?>">
+      <span class="brand__mark">
+        <img src="<?= esc(base_url('images/eventshub-mark.svg'), 'attr') ?>" alt="" width="26" height="26">
       </span>
       <span class="brand__text">
         <span class="brand__name">EventsHub</span>
-        <span class="brand__subtitle">Event planning workspace</span>
+        <span class="brand__subtitle"><?= $isAdminPanel ? 'Campus Admin' : 'Event planning workspace' ?></span>
       </span>
     </a>
 
+    <?php if (! $isAdminPanel): ?>
     <nav class="nav-pill-wrap" aria-label="Main navigation">
-      <div class="nav-pill" id="navPillBar" role="tablist" aria-label="Website sections">
+      <div class="nav-pill" id="navPillBar">
         <span class="nav-pill__indicator" id="navPillIndicator" aria-hidden="true"></span>
-        <a href="#home" class="nav-link is-active" data-route="home" role="tab" aria-selected="true">Home</a>
-        <a href="#events" class="nav-link" data-route="events" role="tab" aria-selected="false">Events</a>
-        <a href="#calendar" class="nav-link" data-route="calendar" role="tab" aria-selected="false">Calendar</a>
-        <a href="#about-us" class="nav-link" data-route="about-us" role="tab" aria-selected="false">About Us</a>
+        <?php foreach (['home' => 'Home', 'events' => 'Events', 'calendar' => 'Calendar', 'about-us' => 'About Us'] as $route => $label): ?>
+          <a href="<?= esc($urls[$route], 'attr') ?>" class="nav-link<?= $activePage === $route ? ' is-active' : '' ?>"<?= $activePage === $route ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+        <?php endforeach; ?>
       </div>
     </nav>
+    <?php endif; ?>
 
     <div class="topbar__actions">
       <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light / dark theme">
@@ -72,7 +69,10 @@
       <div class="account-menu-wrap" id="accountMenuWrap">
         <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">EH</button>
         <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>
-          <button type="button" role="menuitem" data-account-menu-action="profile"><i data-lucide="user-round"></i><span>My Profile</span></button>
+          <a href="<?= esc($urls['account'], 'attr') ?>" role="menuitem"><i data-lucide="user-round"></i><span>My Profile</span></a>
+          <?php if (! empty($currentUser['isAdmin'])): ?>
+            <a href="<?= esc(site_url('admin'), 'attr') ?>" role="menuitem"><i data-lucide="layout-dashboard"></i><span>Admin Panel</span></a>
+          <?php endif; ?>
           <button type="button" role="menuitem" data-account-menu-action="logout"><i data-lucide="log-out"></i><span>Log out</span></button>
         </div>
       </div>

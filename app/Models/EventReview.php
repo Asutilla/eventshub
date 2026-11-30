@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Database\BaseConnection;
+use DateTimeImmutable;
+use DateTimeZone;
+use DomainException;
+use RuntimeException;
+use Throwable;
+
+class EventReview
+{
+    public function __construct(private BaseConnection $db)
+    {
+    }
+
+    public function latest(string $eventId): ?array
+    {
+        return $this->db->table('event_reviews')->where('event_id', $eventId)
+            ->orderBy('id', 'DESC')->limit(1)->get()->getRowArray();
+    }
+
+    public static function state(?string $status, string $registrationStatus): string
+    {
+        if ($status === null) {
+            return $registrationStatus === 'private' ? 'draft' : 'previously_published';
+        }
+        return $status === 'withdrawn' ? 'draft' : $status;
+    }
+
+    public static function canPublish(string $state): bool
+    {
+        return in_array($state, ['approved', 'previously_published'], true);
+    }
+
+    public function queue(int $reviewerId): array
+    {
+        $now = new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
+        $date = $now->format('Y-m-d');
+
+        return $this->db->table('event_reviews r')
+            ->select('r.id AS review_id, r.submitted_at, e.id AS event_id, e.title, e.description,
+                e.date, e.start_time, e.end_time, e.venue, e.category, e.attendees, u.name AS organizer')
+            ->join('events e', 'e.id = r.event_id')->join('users u', 'u.id = e.organizer_id')
+            ->where(['r.status' => 'pending', 'e.archived_at' => null, 'e.organizer_id !=' => $reviewerId])
+            ->groupStart()->where('e.date >', $date)
+                ->orGroupStart()->where('e.date', $date)->where('e.start_time >', $now->format('H:i:s'))->groupEnd()
+            ->groupEnd()
+            ->orderBy('e.date')->orderBy('e.start_time')->orderBy('r.id')->get()->getResultArray();
+    }
+
+    public function decide(string $eventId, string $reviewId, int $reviewerId, string $decision, string $note): void
+    {
+        if (! in_array($decision, ['approved', 'changes_requested'], true)) {
+            throw new DomainException('Choose Approve or Request changes.');
+        }
+        if ($decision === 'changes_requested' && ($note === '' || mb_strlen($note) > 1000)) {
+            throw new DomainException('Enter a reason of up to 1,000 characters.');
+        }
+
+        $this->db->transException(true)->transBegin();
+        try {
+            // Serialize decisions with the organizer's submission, edits, and publishing.
+            $event = $this->db->query(
+                'SELECT organizer_id, date, start_time, registration_status, archived_at FROM events WHERE id=? FOR UPDATE',
+                [$eventId]
+            )->getRowArray();
+            $reviewer = $this->db->query(
+                'SELECT is_admin, email_verified_at FROM users WHERE id=? FOR UPDATE',
+                [$reviewerId]
+            )->getRowArray();
+            if (empty($reviewer['is_admin']) || empty($reviewer['email_verified_at'])) {
+                throw new DomainException('Only campus reviewers can decide on a submission.');
+            }
+            if (! $event || $event['archived_at'] !== null || EventDiscovery::hasStarted($event)) {
+                throw new DomainException('This event is no longer available for review.');
+            }
+            if ((int) $event['organizer_id'] === $reviewerId) {
+                throw new DomainException('Another campus reviewer must review your event.');
+            }
+
+            $review = $this->latest($eventId);
+            if (! $review || (string) $review['id'] !== $reviewId || $review['status'] !== 'pending') {
+                throw new DomainException('This submission has changed. Review the current submission before deciding.');
+            }
+
+            $this->db->table('event_reviews')->where('id', $reviewId)->update([
+                'status' => $decision,
+                'reviewer_id' => $reviewerId,
+                'reviewed_at' => gmdate('Y-m-d H:i:s'),
+                'note' => $decision === 'changes_requested' ? $note : null,
+            ]);
+            if (! $this->db->transStatus() || ! $this->db->transCommit()) {
+                throw new RuntimeException('Event review transaction failed.');
+            }
+        } catch (Throwable $error) {
+            $this->db->transRollback();
+            throw $error;
+        }
+    }
+}

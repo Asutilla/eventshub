@@ -1,6 +1,6 @@
 /* ==========================================================================
    Event Checker: registrations, camera QR scans, search, and confirmed check-ins.
-   All attendee data is scoped to the event and stored in the browser.
+   Attendee data is scoped to the organizer's event.
    ========================================================================== */
 
 (function (global) {
@@ -41,15 +41,15 @@
   }
 
   function managerHtml(event) {
-    if (!managerOpen) return '';
+    if (!managerOpen && !event.archived) return '';
     var registrations = store.getRegistrationsForEvent(event.id);
     return '<section class="checker-registration-manager" aria-labelledby="checkerRegistrationTitle">' +
       '<div class="checker-section-heading"><div><span class="section-mini-title">Event roster</span><h3 id="checkerRegistrationTitle">Registered attendees</h3></div><span class="badge">' + registrations.length + '</span></div>' +
-      '<form class="checker-registration-form" id="checkerRegistrationForm"><label for="checkerAttendeeName">Attendee name</label><div><input id="checkerAttendeeName" name="name" required maxlength="100" placeholder="Enter a registered attendee name"><button class="btn btn--primary btn--sm" type="submit">Add attendee</button></div></form>' +
+       (event.archived ? '' : '<form class="checker-registration-form" id="checkerRegistrationForm"><label for="checkerAttendeeName">Attendee name</label><div><input id="checkerAttendeeName" name="name" required maxlength="100" placeholder="Enter a registered attendee name"><button class="btn btn--primary btn--sm" type="submit">Add attendee</button></div></form>') +
       (registrations.length ? '<div class="checker-registration-list">' + registrations.map(function (registration) {
         return '<article class="checker-registration"><div><strong>' + escape(registration.name) + '</strong><span>' + (store.getCheckInsForEvent(event.id).some(function (c) { return c.registrationId === registration.id; }) ? 'Checked in' : 'Not checked in') + '</span></div>' +
-          '<button type="button" class="btn btn--secondary btn--sm" data-show-qr="' + escape(registration.id) + '">Show QR</button><div class="checker-qr-code" id="checkerQr-' + escape(registration.id) + '" hidden></div></article>';
-      }).join('') + '</div>' : '<p class="muted checker-registration-empty">Add the names that are registered for this event. Each attendee receives a unique QR code.</p>') +
+           (event.archived ? '' : '<button type="button" class="btn btn--secondary btn--sm" data-show-qr="' + escape(registration.id) + '">Show QR</button><div class="checker-qr-code" id="checkerQr-' + escape(registration.id) + '" hidden></div>') + '</article>';
+       }).join('') + '</div>' : '<p class="muted checker-registration-empty">' + (event.archived ? 'No attendees were registered.' : 'Add the names that are registered for this event. Each attendee receives a unique QR code.') + '</p>') +
       '</section>';
   }
 
@@ -60,9 +60,10 @@
     var count = store.getCheckInsForEvent(event.id).length;
     return '<div class="checker-layout">' +
       '<section class="card checker-attendance-card" aria-labelledby="checkerAttendanceTitle">' +
-        '<div class="checker-section-heading"><div><span class="section-mini-title">Live attendance</span><h2 class="section-heading" id="checkerAttendanceTitle">Checked-in attendees</h2></div><span class="badge badge--success" id="checkerCount">' + count + ' present</span></div>' +
+        '<div class="checker-section-heading"><div><span class="section-mini-title">' + (event.archived ? 'Saved attendance' : 'Live attendance') + '</span><h2 class="section-heading" id="checkerAttendanceTitle">Checked-in attendees</h2></div><span class="badge badge--success" id="checkerCount">' + count + ' present</span></div>' +
         '<div id="checkerAttendanceList">' + checkedInHtml(event) + '</div>' +
       '</section>' +
+      (event.archived ? '<div class="card">' + managerHtml(event) + '</div>' :
       '<div class="checker-tools">' +
         '<section class="card checker-scanner-card" aria-labelledby="checkerScannerTitle">' +
           '<span class="section-mini-title">Organizer check-in</span><h2 class="section-heading" id="checkerScannerTitle">QR code scanner</h2>' +
@@ -78,7 +79,7 @@
           '<button type="button" class="btn btn--secondary btn--sm checker-manage-button" id="checkerManageRegistrations" aria-expanded="' + managerOpen + '">' + ui.icon('users-round') + (managerOpen ? 'Hide registrations' : 'Manage registrations') + '</button>' +
           '<div id="checkerRegistrationManager">' + managerHtml(event) + '</div>' +
         '</section>' +
-      '</div>' +
+      '</div>') +
     '</div>';
   }
 
@@ -221,7 +222,7 @@
     if (search) renderSearchResults(event, search.value);
     hydrateQRCodes(root, event);
     boundRoot = root;
-    boundClick = function (e) {
+    boundClick = async function (e) {
       if (e.target.closest('#checkerStartCamera')) { startCamera(); return; }
       if (e.target.closest('#checkerStopCamera')) { stopCamera(); status('Camera stopped.'); return; }
       if (e.target.closest('#checkerManageRegistrations')) {
@@ -242,25 +243,26 @@
         return;
       }
       if (e.target.closest('#checkerConfirmCheckIn') && candidate) {
-        var checkIn = store.checkInAttendee(candidate.id, candidateMethod);
-        if (checkIn) ui.toast(candidate.name + ' checked in');
-        else ui.toast('This attendee has already been checked in', 'warning');
-        candidate = null;
-        showCandidate(null);
+        var attendee = candidate;
+        try {
+          await store.checkInAttendee(attendee.id, candidateMethod);
+          ui.toast(attendee.name + ' checked in');
+        } catch (error) { ui.toast(error.message, 'warning'); }
         return;
       }
       var qrButton = e.target.closest('[data-show-qr]');
       if (qrButton) return;
     };
     root.addEventListener('click', boundClick);
-    boundSubmit = function (e) {
+    boundSubmit = async function (e) {
       if (e.target.id !== 'checkerRegistrationForm') return;
       e.preventDefault();
       var input = e.target.elements.name;
-      var registration = store.addRegistration(event.id, input.value);
-      if (!registration) { ui.toast('Enter a registered attendee name', 'warning'); return; }
-      ui.toast('Registration added for ' + registration.name);
-      query = '';
+      try {
+        var registration = await store.addRegistration(event.id, input.value);
+        ui.toast('Registration added for ' + registration.name);
+        query = '';
+      } catch (error) { ui.toast(error.message, 'warning'); }
     };
     root.addEventListener('submit', boundSubmit);
     boundSearch = function () { query = search.value; renderSearchResults(event, query); };
