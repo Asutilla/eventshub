@@ -222,6 +222,14 @@
       return write(eventId + '/registration-status', { open: open });
     },
 
+    saveEventDetails: function (eventId, reviewId, details) {
+      return write(eventId + '/edit-details', Object.assign({ reviewId: reviewId }, details));
+    },
+
+    setReviewSubmitted: function (eventId, reviewId, submit) {
+      return write(eventId + (submit ? '/submit-review' : '/withdraw-review'), { reviewId: reviewId });
+    },
+
     setArchived: function (eventId, archived) {
       return write(eventId + '/archive-status', { archived: archived });
     },

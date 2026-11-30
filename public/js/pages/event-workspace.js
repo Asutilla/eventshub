@@ -28,10 +28,14 @@
   function registrationControls(event) {
     var open = event.registrationStatus === 'open' && event.registrationCanOpen;
     var status = event.registrationStatus === 'private' ? 'Private' : (open ? 'Open' : 'Closed');
+    var description = status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
+      'New sign-ups stop when registration closes or the event starts.';
+    if (status === 'Private' && event.reviewStatus !== 'approved') {
+      description = 'Registration stays private until a campus admin approves the event and you open it.';
+    }
     return '<section class="card event-control-card" aria-labelledby="registrationTitle">' +
       '<h2 class="section-heading" id="registrationTitle">Student registration</h2>' +
-      '<p class="muted">' + (status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
-        'New sign-ups stop when registration closes or the event starts.') + '</p>' +
+      '<p class="muted">' + description + '</p>' +
       '<span class="badge">' + status + '</span> ' +
       (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '">' +
         (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
@@ -84,7 +88,7 @@
               (item.done ? ' checked' : '') + (organizer && !event.archived ? '' : ' disabled') + '> ' + ui.escapeHtml(item.name) + '</label>';
           }).join('<br>') +
         '</section>' +
-       '</div>' + (organizer && !event.archived ? registrationControls(event) : '') +
+       '</div>' + (organizer && !event.archived ? (EP.components.eventReview?.render(event) || '') + registrationControls(event) : '') +
        (organizer ? archiveControls(event) : '');
   }
 
@@ -168,6 +172,8 @@
   function wirePanel(root, event, tab, refresh) {
     if (tab === 'planner' && !event.archived && root.querySelector('.checker-layout')) EP.components.planner.init(root, event);
     if (tab === 'tasks' && EP.components.tasks) EP.components.tasks.init(root.querySelector('#tasksPanel'), event, refresh);
+    var review = root.querySelector('#eventReview');
+    if (review) EP.components.eventReview.init(review, event);
     var registrationButton = root.querySelector('[data-registration-open]');
     if (registrationButton) {
       registrationButton.addEventListener('click', async function () {

@@ -3,9 +3,11 @@
 namespace App\Controllers;
 
 use App\Libraries\EmailVerification;
+use App\Models\CampusSchedule;
 use App\Models\UserModel;
 use App\Models\EventWorkspace;
 use App\Models\EventDiscovery;
+use App\Models\EventReview;
 use App\Models\EventListing;
 use App\Models\EventCalendar;
 use DateTimeImmutable;
@@ -20,7 +22,7 @@ class Site extends BaseController
     {
         $this->response->noCache();
         return view('layouts/main', array_merge([
-            'currentUser' => (new UserModel())->sessionProfile(),
+            'currentUser' => $extra['currentUser'] ?? (new UserModel())->sessionProfile(),
             'workspace'   => null,
             'title'       => $title,
             'activePage'  => $activePage,
@@ -116,6 +118,81 @@ class Site extends BaseController
     public function about(): string
     {
         return $this->render('pages/about', 'About Us — EventsHub', 'about-us');
+    }
+
+    private function adminPage(string $section, string $title, callable $data): string
+    {
+        $reviewer = (new UserModel())->sessionProfile();
+        if (empty($reviewer['isAdmin'])) {
+            return $this->notFound();
+        }
+
+        return $this->render('pages/admin_' . $section, $title . ' — EventsHub Admin', '', [
+            'currentUser' => $reviewer,
+            'adminSection' => $section,
+        ] + $data((int) session()->get('accountId')));
+    }
+
+    public function adminDashboard(): string
+    {
+        return $this->adminPage('dashboard', 'Dashboard', function (int $reviewerId): array {
+            $db = db_connect();
+            $submissions = (new EventReview($db))->queue($reviewerId);
+            $weekStart = $this->today()->modify('monday this week');
+            $weekEnd = $weekStart->modify('+6 days')->format('Y-m-d');
+            $events = (new CampusSchedule($db))->between($weekStart->format('Y-m-d'));
+            $conflicts = array_filter(CampusSchedule::conflicts($events), static fn (array $pair): bool =>
+                ! EventDiscovery::hasStarted($pair[1]));
+            $approved = array_filter($events, static fn (array $event): bool =>
+                $event['date'] <= $weekEnd && $event['schedule_status'] !== 'pending');
+
+            return [
+                'submissions' => array_slice($submissions, 0, 4),
+                'pendingCount' => count($submissions),
+                'conflicts' => array_slice($conflicts, 0, 4),
+                'approved' => $approved,
+            ];
+        });
+    }
+
+    public function adminReviews(): string
+    {
+        return $this->adminPage('reviews', 'Event review queue', function (int $reviewerId): array {
+            $db = db_connect();
+            $submissions = (new EventReview($db))->queue($reviewerId);
+            $dates = array_column($submissions, 'date');
+            $schedule = $dates === [] ? [] : (new CampusSchedule($db))->between($dates[0], $dates[array_key_last($dates)]);
+
+            return [
+                'submissions' => $submissions,
+                'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($schedule)),
+                'reviewNotice' => session()->getFlashdata('adminReviewNotice'),
+                'reviewError' => session()->getFlashdata('adminReviewError'),
+            ];
+        });
+    }
+
+    public function adminCalendar(): string
+    {
+        return $this->adminPage('calendar', 'Campus calendar', function (int $reviewerId): array {
+            $calendar = (new EventCalendar())->range(['date' => $this->request->getGet('date')], $this->today());
+            $dates = array_keys($calendar['days']);
+            $last = $dates[array_key_last($dates)];
+            // At December 9999 the trailing calendar cells are beyond MySQL's DATE range.
+            $events = (new CampusSchedule(db_connect()))->between(
+                max($dates[0], '1000-01-01'),
+                strlen($last) > 10 ? '9999-12-31' : $last
+            );
+            foreach ($events as $event) {
+                $calendar['days'][$event['date']]['events'][] = $event;
+            }
+
+            return [
+                'calendar' => $calendar,
+                'reviewerId' => $reviewerId,
+                'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($events)),
+            ];
+        });
     }
 
     public function account(): string

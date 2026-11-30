@@ -15,13 +15,15 @@ class UserModel extends Model
         if ($id === null) {
             return null;
         }
-        $user = $this->select('id, name, email')->find($id);
+        $user = $this->select('id, name, email, is_admin, email_verified_at')->find($id);
         if ($user === null) {
             session()->remove('accountId');
             return null;
         }
         // Event and task records use string IDs.
         $user['id'] = 'db-user-' . $user['id'];
+        $user['isAdmin'] = (bool) $user['is_admin'] && $user['email_verified_at'] !== null;
+        unset($user['is_admin'], $user['email_verified_at']);
         return $user;
     }
 }

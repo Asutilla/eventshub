@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\EventTicketMailer;
 use App\Models\EventDiscovery;
+use App\Models\EventReview;
 use App\Models\EventWorkspace;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -122,6 +123,9 @@ class Events extends BaseController
                 } elseif ($action === 'registration-status') {
                     $this->changeRegistrationStatus($eventId, $event, $data);
                     $id = $eventId;
+                } elseif (in_array($action, ['edit-details', 'submit-review', 'withdraw-review'], true)) {
+                    $this->changeReview($eventId, $event, $action, $data);
+                    $id = $eventId;
                 } else {
                     $id = $this->changeEvent($eventId, $action, $data);
                 }
@@ -169,10 +173,49 @@ class Events extends BaseController
         if ($open && EventDiscovery::hasStarted($event)) {
             throw new DomainException('Registration can only open before the event starts.');
         }
+        if ($open) {
+            $review = (new EventReview($this->db))->latest($eventId);
+            if (! EventReview::canPublish(EventReview::state($review['status'] ?? null, $event['registration_status']))) {
+                throw new DomainException('A campus admin must approve this event before registration can open.', 409);
+            }
+        }
         if (! $open && $event['registration_status'] === 'private') {
             return;
         }
         $this->db->table('events')->where('id', $eventId)->update(['registration_status' => $open ? 'open' : 'closed']);
+    }
+
+    private function changeReview(string $eventId, array $event, string $action, array $data): void
+    {
+        $review = (new EventReview($this->db))->latest($eventId);
+        if (($data['reviewId'] ?? '') !== (string) ($review['id'] ?? '')) {
+            throw new DomainException('The review has changed. Refresh this page and try again.', 409);
+        }
+        if ($event['registration_status'] !== 'private') {
+            throw new DomainException('This event has already been published.', 409);
+        }
+        $state = EventReview::state($review['status'] ?? null, $event['registration_status']);
+        if ($action === 'withdraw-review') {
+            if ($state !== 'pending') {
+                throw new DomainException('Only a pending submission can be withdrawn.', 409);
+            }
+            $this->db->table('event_reviews')->where('id', $review['id'])->update(['status' => 'withdrawn']);
+            return;
+        }
+        if (! in_array($state, ['draft', 'changes_requested'], true)) {
+            throw new DomainException('Only drafts and events with requested changes can be edited or submitted.', 409);
+        }
+        if ($action === 'edit-details') {
+            $this->db->table('events')->where('id', $eventId)->update($this->eventDetails($data));
+            return;
+        }
+        if (EventDiscovery::hasStarted($event)) {
+            throw new DomainException('Set a future start time before submitting this event.', 422);
+        }
+        $this->db->table('event_reviews')->insert([
+            'event_id' => $eventId,
+            'submitted_at' => gmdate('Y-m-d H:i:s'),
+        ]);
     }
 
     private function createEvent(int $owner, array $data): string
@@ -188,17 +231,8 @@ class Events extends BaseController
         if (! is_array($event)) {
             throw new DomainException('Invalid event details.');
         }
-        $start = $this->text($event, 'startTime', 5, true);
-        $end = $this->text($event, 'endTime', 5);
-        $time = '/^(?:[01]\d|2[0-3]):[0-5]\d$/D';
-        if (! preg_match($time, $start) || ($end !== '' && (! preg_match($time, $end) || $end < $start))) {
-            throw new DomainException('Check the event start and end times.');
-        }
-        $this->db->table('events')->insert([
-            'title' => $this->text($event, 'title', 255, true), 'venue' => $this->text($event, 'venue', 255, true),
-            'description' => $this->text($event, 'description'), 'category' => $this->text($event, 'category', 80, true),
-            'date' => $this->date($event, 'date', true), 'start_time' => $start, 'end_time' => $end ?: null,
-            'attendees' => $this->number($event, 'attendees', 0, 4294967295), 'budget_cents' => $this->number($event, 'budgetCents', 1),
+        $this->db->table('events')->insert($this->eventDetails($event) + [
+            'budget_cents' => $this->number($event, 'budgetCents', 1),
             'organizer_id' => $owner, 'request_key' => $key, 'created_at' => gmdate('Y-m-d H:i:s'),
         ]);
         $eventId = (string) $this->db->insertID();
@@ -223,6 +257,22 @@ class Events extends BaseController
             $this->saveTask($eventId, $item, null, $requirementIds[$key] ?? null);
         }
         return $eventId;
+    }
+
+    private function eventDetails(array $event): array
+    {
+        $start = $this->text($event, 'startTime', 5, true);
+        $end = $this->text($event, 'endTime', 5);
+        $time = '/^(?:[01]\d|2[0-3]):[0-5]\d$/D';
+        if (! preg_match($time, $start) || ($end !== '' && (! preg_match($time, $end) || $end < $start))) {
+            throw new DomainException('Check the event start and end times.');
+        }
+        return [
+            'title' => $this->text($event, 'title', 255, true), 'venue' => $this->text($event, 'venue', 255, true),
+            'description' => $this->text($event, 'description'), 'category' => $this->text($event, 'category', 80, true),
+            'date' => $this->date($event, 'date', true), 'start_time' => $start, 'end_time' => $end ?: null,
+            'attendees' => $this->number($event, 'attendees', 0, 4294967295),
+        ];
     }
 
     private function changeEvent(string $eventId, string $action, array $data): string

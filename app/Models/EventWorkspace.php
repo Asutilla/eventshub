@@ -74,8 +74,11 @@ class EventWorkspace
         $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
                 e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,
                 e.start_time AS startTime, e.end_time AS endTime, e.archived_at AS archivedAt,
+                r.id AS reviewId, r.status AS reviewStatus, r.note AS reviewNote, r.reviewed_at AS reviewedAt, reviewer.name AS reviewerName,
                 CONCAT('db-user-', u.id) AS createdByUserId, u.name AS organizer
             FROM events e JOIN users u ON u.id=e.organizer_id
+            LEFT JOIN event_reviews r ON r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)
+            LEFT JOIN users reviewer ON reviewer.id=r.reviewer_id
             WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
         $me = $db->table('users')->select('id, name')->where('id', $userId)->get()->getRowArray();
         $members = [];
@@ -92,13 +95,21 @@ class EventWorkspace
             $event['endTime'] = substr($event['endTime'] ?? '', 0, 5);
             $event['archived'] = $event['archivedAt'] !== null;
             unset($event['archivedAt']);
-            $event['registrationCanOpen'] = ! $event['archived'] && $event['startTimestamp'] > time();
+            $event['reviewStatus'] = EventReview::state($event['reviewStatus'], $event['registrationStatus']);
+            $event['reviewId'] = (string) $event['reviewId'];
+            $event['registrationCanOpen'] = ! $event['archived'] && $event['startTimestamp'] > time()
+                && EventReview::canPublish($event['reviewStatus']);
             $owner = $event['createdByUserId'];
-            $members[$owner] = ['id' => $owner, 'name' => $event['organizer']];
-            $state['events'][] = $event;
             if ($owner === 'db-user-' . $userId) {
                 $owned[] = $event['id'];
+                if ($event['reviewedAt'] !== null) {
+                    $event['reviewedAt'] = str_replace(' ', 'T', $event['reviewedAt']) . 'Z';
+                }
+            } else {
+                unset($event['reviewNote'], $event['reviewedAt'], $event['reviewerName'], $event['reviewId']);
             }
+            $members[$owner] = ['id' => $owner, 'name' => $event['organizer']];
+            $state['events'][] = $event;
         }
         if ($events) {
             $ids = array_column($events, 'id');

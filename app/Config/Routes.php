@@ -17,6 +17,10 @@ $routes->get('workspace/token', 'Events::token');
 $routes->post('workspace/create', 'Events::create', ['filter' => 'csrf']);
 $routes->post('workspace/(:num)/assistant', 'EventAssistant::ask/$1', ['filter' => 'csrf']);
 $routes->post('workspace/(:num)/(:segment)', 'Events::change/$1/$2', ['filter' => 'csrf']);
+$routes->get('admin', 'Site::adminDashboard');
+$routes->get('admin/reviews', 'Site::adminReviews');
+$routes->get('admin/calendar', 'Site::adminCalendar');
+$routes->post('admin/reviews/(:num)', 'EventReviews::decide/$1', ['filter' => 'csrf']);
 $routes->get('about-us', 'Site::about');
 $routes->get('account', 'Site::account');
 $routes->group('account', ['filter' => 'csrf'], static function (RouteCollection $routes): void {

@@ -1,16 +1,18 @@
-<header class="topbar" id="topbar">
+<?php $isAdminPanel ??= false; ?>
+<header class="topbar<?= $isAdminPanel ? ' topbar--admin' : '' ?>" id="topbar">
   <div class="topbar__inner">
 
-    <a class="brand" href="<?= esc($urls['home'], 'attr') ?>" aria-label="EventsHub — go to Home">
+    <a class="brand" href="<?= esc($isAdminPanel ? site_url('admin') : $urls['home'], 'attr') ?>" aria-label="<?= $isAdminPanel ? 'EventsHub — admin dashboard' : 'EventsHub — go to Home' ?>">
       <span class="brand__mark">
         <img src="<?= esc(base_url('images/eventshub-mark.svg'), 'attr') ?>" alt="" width="26" height="26">
       </span>
       <span class="brand__text">
         <span class="brand__name">EventsHub</span>
-        <span class="brand__subtitle">Event planning workspace</span>
+        <span class="brand__subtitle"><?= $isAdminPanel ? 'Campus Admin' : 'Event planning workspace' ?></span>
       </span>
     </a>
 
+    <?php if (! $isAdminPanel): ?>
     <nav class="nav-pill-wrap" aria-label="Main navigation">
       <div class="nav-pill" id="navPillBar">
         <span class="nav-pill__indicator" id="navPillIndicator" aria-hidden="true"></span>
@@ -19,6 +21,7 @@
         <?php endforeach; ?>
       </div>
     </nav>
+    <?php endif; ?>
 
     <div class="topbar__actions">
       <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light / dark theme">
@@ -67,6 +70,9 @@
         <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">EH</button>
         <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>
           <a href="<?= esc($urls['account'], 'attr') ?>" role="menuitem"><i data-lucide="user-round"></i><span>My Profile</span></a>
+          <?php if (! empty($currentUser['isAdmin'])): ?>
+            <a href="<?= esc(site_url('admin'), 'attr') ?>" role="menuitem"><i data-lucide="layout-dashboard"></i><span>Admin Panel</span></a>
+          <?php endif; ?>
           <button type="button" role="menuitem" data-account-menu-action="logout"><i data-lucide="log-out"></i><span>Log out</span></button>
         </div>
       </div>

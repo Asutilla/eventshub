@@ -1,6 +1,7 @@
 <?php
 $hasWizard = in_array($contentView, ['pages/home', 'pages/events', 'pages/calendar'], true);
 $isWorkspace = $contentView === 'pages/event';
+$isAdminPanel = isset($adminSection);
 $urls = [];
 foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     $urls[$route] = parse_url(site_url($route), PHP_URL_PATH);
@@ -56,13 +57,17 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <link rel="stylesheet" href="<?= base_url('css/event-wizard.css') ?>">
     <?php endif; ?>
     <link rel="stylesheet" href="<?= base_url('css/responsive.css') ?>">
+    <?php if ($isAdminPanel): ?>
+    <link rel="stylesheet" href="<?= base_url('css/admin.css') ?>">
+    <?php endif; ?>
 </head>
 <body>
     <a class="skip-link" href="#mainContent">Skip to content</a>
 
-    <?= view('components/navbar', ['urls' => $urls]) ?>
+    <?= view('components/navbar', ['urls' => $urls, 'isAdminPanel' => $isAdminPanel, 'currentUser' => $currentUser]) ?>
 
-    <main id="mainContent" class="main-content" tabindex="-1">
+    <main id="mainContent" class="main-content<?= $isAdminPanel ? ' admin-shell' : '' ?>" tabindex="-1">
+        <?php if ($isAdminPanel): ?><?= view('components/admin_nav', ['adminSection' => $adminSection]) ?><?php endif; ?>
         <div id="pageContainer" class="page-view"
              data-view="<?= esc($contentView, 'attr') ?>"
              data-event-id="<?= esc($eventId ?? '', 'attr') ?>"
@@ -101,6 +106,9 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <script defer src="<?= base_url("js/components/{$tab}.js") ?>"></script>
     <?php endif; ?>
     <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
+    <?php if ($tab === 'details'): ?>
+    <script defer src="<?= base_url('js/components/event-review.js') ?>"></script>
+    <?php endif; ?>
     <script defer src="<?= base_url('js/pages/event-workspace.js') ?>"></script>
     <?php elseif ($contentView === 'pages/account'): ?>
     <script defer src="<?= base_url('js/pages/account.js') ?>"></script>
