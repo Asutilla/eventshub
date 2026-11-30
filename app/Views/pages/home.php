@@ -15,7 +15,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <p class="hero__lead">Discover upcoming workshops, competitions, and student activities, then register to attend. Planning an event of your own? You can organize it here, too.</p>
     <div class="hero__actions">
       <a class="btn btn--primary" href="#upcoming-events"><i data-lucide="arrow-down" aria-hidden="true"></i><span>Browse events</span></a>
-      <a class="btn btn--secondary" href="#for-organizers">Organize an event</a>
     </div>
     <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Anyone can browse. Sign in to register.</span></p>
   </div>
@@ -108,7 +107,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
       <h2 class="section-heading" id="whatWeDoTitle">Everything you need to plan successful events.</h2>
       <p class="section-lead">We help student leaders and school organizations simplify event planning, improve teamwork, and stay organized from preparation to completion.</p>
     </div>
-    <button type="button" class="btn btn--secondary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>New event</span></button>
   </div>
   <div class="feature-grid">
     <?php foreach ($features as $feature) : ?>
