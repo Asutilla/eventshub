@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="C:\laragon\www\eventshub\phpunit.dist.xml" tests="7" assertions="35" errors="0" failures="0" skipped="0" time="0.261039">
+    <testsuite name="App" tests="7" assertions="35" errors="0" failures="0" skipped="0" time="0.261039">
+      <testsuite name="ExampleDatabaseTest" file="C:\laragon\www\eventshub\tests\database\ExampleDatabaseTest.php" tests="2" assertions="3" errors="0" failures="0" skipped="0" time="0.135990">
+        <testcase name="testModelFindAll" file="C:\laragon\www\eventshub\tests\database\ExampleDatabaseTest.php" line="17" class="ExampleDatabaseTest" classname="ExampleDatabaseTest" assertions="1" time="0.110262"/>
+        <testcase name="testSoftDeleteLeavesRow" file="C:\laragon\www\eventshub\tests\database\ExampleDatabaseTest.php" line="28" class="ExampleDatabaseTest" classname="ExampleDatabaseTest" assertions="2" time="0.025729"/>
+      </testsuite>
+      <testsuite name="ExampleSessionTest" file="C:\laragon\www\eventshub\tests\session\ExampleSessionTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.002410">
+        <testcase name="testSessionSimple" file="C:\laragon\www\eventshub\tests\session\ExampleSessionTest.php" line="10" class="ExampleSessionTest" classname="ExampleSessionTest" assertions="1" time="0.002410"/>
+      </testsuite>
+      <testsuite name="EventPlanningAssistantTest" file="C:\laragon\www\eventshub\tests\unit\EventPlanningAssistantTest.php" tests="1" assertions="9" errors="0" failures="0" skipped="0" time="0.051252">
+        <testcase name="testOnlyRecordedFactsAreReturnedAndPrivateFieldsStayOutOfTheRequest" file="C:\laragon\www\eventshub\tests\unit\EventPlanningAssistantTest.php" line="14" class="EventPlanningAssistantTest" classname="EventPlanningAssistantTest" assertions="9" time="0.051252"/>
+      </testsuite>
+      <testsuite name="EventReportDocumentTest" file="C:\laragon\www\eventshub\tests\unit\EventReportDocumentTest.php" tests="1" assertions="19" errors="0" failures="0" skipped="0" time="0.051445">
+        <testcase name="testWordPackageContainsEditableReportAndBranding" file="C:\laragon\www\eventshub\tests\unit\EventReportDocumentTest.php" line="11" class="EventReportDocumentTest" classname="EventReportDocumentTest" assertions="19" time="0.051445"/>
+      </testsuite>
+      <testsuite name="HealthTest" file="C:\laragon\www\eventshub\tests\unit\HealthTest.php" tests="2" assertions="3" errors="0" failures="0" skipped="0" time="0.019941">
+        <testcase name="testIsDefinedAppPath" file="C:\laragon\www\eventshub\tests\unit\HealthTest.php" line="12" class="HealthTest" classname="HealthTest" assertions="1" time="0.004481"/>
+        <testcase name="testBaseUrlHasBeenSet" file="C:\laragon\www\eventshub\tests\unit\HealthTest.php" line="17" class="HealthTest" classname="HealthTest" assertions="2" time="0.015460"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

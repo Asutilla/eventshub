@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\EmailVerification;
+use App\Models\CampusAttendance;
 use App\Models\CampusSchedule;
 use App\Models\UserModel;
 use App\Models\EventWorkspace;
@@ -193,6 +194,44 @@ class Site extends BaseController
                 'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($events)),
             ];
         });
+    }
+
+    public function adminAnalytics(): string
+    {
+        return $this->adminPage('analytics', 'Attendance analytics', function (): array {
+            $now = new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
+            $from = $this->request->getGet('from');
+            $through = $this->request->getGet('through');
+            if ($from === null && $through === null) {
+                $from = $now->format('Y-m-01');
+                $through = $now->format('Y-m-d');
+            }
+
+            $from = $this->attendanceDate($from);
+            $through = $this->attendanceDate($through);
+            $error = match (true) {
+                $from === '' || $through === '' => 'Enter a valid start date and end date.',
+                $from > $through => 'The end date must be on or after the start date.',
+                default => null,
+            };
+
+            return [
+                'from' => $from,
+                'through' => $through,
+                'rangeError' => $error,
+                'attendance' => $error === null ? (new CampusAttendance(db_connect()))->between($from, $through, $now) : null,
+            ];
+        });
+    }
+
+    private function attendanceDate(mixed $value): string
+    {
+        if (! is_string($value) || ! preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D', $value)) {
+            return '';
+        }
+        [$year, $month, $day] = array_map('intval', explode('-', $value));
+
+        return checkdate($month, $day, $year) ? $value : '';
     }
 
     public function account(): string

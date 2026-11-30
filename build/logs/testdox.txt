@@ -1,0 +1,17 @@
+Event Planning Assistant
+ [x] Only recorded facts are returned and private fields stay out of the request
+
+Event Report Document
+ [x] Word package contains editable report and branding
+
+Example Database
+ [x] Model find all
+ [x] Soft delete leaves row
+
+Example Session
+ [x] Session simple
+
+Health
+ [x] Is defined app path
+ [x] Base url has been set
+
