@@ -446,7 +446,7 @@
 .ai-button svg { width: 17px; height: 17px; color: var(--accent); }
 .ai-panel {
   position: absolute; inset: auto 0 calc(100% + 12px) auto; margin: 0;
-  width: 420px; height: min(580px, calc(100dvh - 80px - max(var(--ai-inset), env(safe-area-inset-bottom))));
+  width: 380px; height: min(520px, calc(100dvh - 80px - max(var(--ai-inset), env(safe-area-inset-bottom))));
   padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border-strong);
   background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-lg);
 }
