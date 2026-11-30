@@ -72,6 +72,44 @@
     EP.ui.renderAccountAvatar(EP.account.getCurrentUserSync());
   }
 
+  function bindArchivePicker(root) {
+    var picker = root.querySelector('#archiveEventPicker');
+    var dialog = root.querySelector('#eventArchiveDialog');
+    if (!picker || !dialog) return;
+    var form = dialog.querySelector('form');
+    var close = dialog.querySelector('[data-close-archive]');
+
+    picker.addEventListener('click', function () { dialog.showModal(); });
+    close.addEventListener('click', function () { dialog.close(); });
+    if (!form) return;
+
+    var submit = form.querySelector('[type="submit"]');
+    var error = form.querySelector('[role="alert"]');
+    dialog.addEventListener('close', function () {
+      form.reset();
+      error.hidden = true;
+    });
+    dialog.addEventListener('cancel', function (event) {
+      if (submit.disabled) event.preventDefault();
+    });
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      close.disabled = true;
+      error.hidden = true;
+      try {
+        await EP.store.setArchived(form.elements.event.value, true);
+        global.location.assign(EP.urls.events + '?view=archived');
+      } catch (problem) {
+        error.textContent = problem.message;
+        error.hidden = false;
+        submit.disabled = false;
+        close.disabled = false;
+      }
+    });
+  }
+
   function boot() {
     var root = document.getElementById('pageContainer');
     if (followLegacyBookmark(root)) return;
@@ -90,6 +128,7 @@
     }
     if (EP.animations.reduced()) document.documentElement.classList.add('reduced-motion');
     if (root.dataset.view === 'pages/event') EP.pages.eventWorkspace.init(root, root.dataset);
+    if (root.dataset.view === 'pages/events') bindArchivePicker(root);
     if (root.dataset.view === 'pages/event_info') EP.eventCountdown.update();
     if (root.dataset.view === 'pages/account') EP.pages.account.init(root);
     var assistant = document.getElementById('aiMount');

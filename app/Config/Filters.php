@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\AccountSafeDebugToolbar;
+use App\Filters\ArchiveEndedEvents;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -27,6 +28,7 @@ class Filters extends BaseFilters
     public array $aliases = [
         'csrf'          => CSRF::class,
         'toolbar'       => AccountSafeDebugToolbar::class,
+        'archive-ended' => ArchiveEndedEvents::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,
@@ -106,5 +108,7 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'archive-ended' => ['before' => ['/', 'home', 'events', 'events/*', 'calendar', 'workspace', 'workspace/*', 'admin', 'admin/*']],
+    ];
 }

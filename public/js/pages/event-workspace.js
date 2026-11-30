@@ -10,7 +10,6 @@
   var ui = EP.ui;
   var store = EP.store;
   var unsubscribe = null;
-  var archiveTimer;
 
   var TABS = ['details', 'planner', 'tasks', 'reports'];
 
@@ -153,31 +152,22 @@
   }
 
   function wireArchiveControl(root, event) {
-    global.clearTimeout(archiveTimer);
     var button = root.querySelector('#archiveEvent');
     if (!button) return;
     var hint = root.querySelector('#archiveHint');
 
-    function updateAvailability() {
-      var remaining = event.endTimestamp * 1000 - EP.eventCountdown.now();
-      button.disabled = !event.archived && remaining > 0;
-      hint.textContent = event.archived ? 'Restore this event to make corrections. Registration stays closed.' :
-        (button.disabled ? 'Available after the scheduled end. Events without an end time can be archived the next day.' :
-          'Move this event out of active lists and keep its records and reports.');
-      if (button.disabled) archiveTimer = global.setTimeout(updateAvailability, Math.min(remaining, 2147483647));
-    }
-
-    updateAvailability();
+    hint.textContent = event.archived ? 'Restore this event to make corrections. Registration stays closed.' :
+      'Finished events are archived automatically. You can archive this event early to close registration and stop check-ins.';
     button.addEventListener('click', async function () {
       var archive = !event.archived;
-      if (archive && !global.confirm('Archive this event? Your team can still view its records and reports.')) return;
+      if (archive && !global.confirm('Archive this event and stop registration and check-ins? Your team can still view its records and reports.')) return;
       button.disabled = true;
       try {
         await store.setArchived(event.id, archive);
         root.querySelector('#archiveEvent')?.focus();
         ui.toast(archive ? 'Event archived' : 'Event restored');
       } catch (error) {
-        updateAvailability();
+        button.disabled = false;
         ui.toast(error.message, 'warning');
       }
     });
@@ -223,7 +213,6 @@
 
   function init(root, route) {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-    global.clearTimeout(archiveTimer);
     if (!root) return;
     var event = store.getEvent(route.eventId);
     if (!event) {
@@ -304,7 +293,6 @@
 
     unsubscribe = store.subscribe(function () {
       if (!store.getEvent(event.id)) {
-        global.clearTimeout(archiveTimer);
         root.innerHTML = notFoundHtml(route.eventId);
         return;
       }

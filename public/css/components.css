@@ -51,6 +51,16 @@
 
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 34px; }
 .page-header__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.event-archive-dialog {
+  width: min(450px, calc(100% - 24px)); margin: auto; padding: 22px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-lg);
+}
+.event-archive-dialog::backdrop { background: rgba(10, 12, 11, .55); }
+.event-archive-dialog h2 { margin: 0 0 10px; font-size: 1.35rem; }
+.event-archive-dialog .field { display: grid; gap: 6px; font-size: .85rem; }
+.event-archive-dialog .select-field { width: 100%; min-width: 0; }
+.event-archive-dialog__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .section-block { margin-top: 72px; }
 .section-head-block { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
 .section-lead { max-width: 620px; color: var(--text-muted); font-size: 0.95rem; margin: 0; }

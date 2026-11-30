@@ -170,14 +170,14 @@ class Events extends BaseController
             if ($eventId === null) {
                 $id = $this->createEvent($userId, $data);
             } else {
-                $event = $this->db->query('SELECT organizer_id, date, start_time, end_time, registration_status, archived_at FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+                $event = $this->db->query('SELECT organizer_id, date, start_time, end_time, registration_status, archived_at, auto_archive_exempt FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
                 if (! $event || (int) $event['organizer_id'] !== $userId) {
                     throw new DomainException('Only the event organizer can change this event.', 403);
                 }
                 if ($action === 'archive-status') {
                     $this->changeArchiveStatus($eventId, $event, $data);
                     $id = $eventId;
-                } elseif ($event['archived_at'] !== null) {
+                } elseif ($event['archived_at'] !== null || (! $event['auto_archive_exempt'] && $this->hasEnded($event))) {
                     throw new DomainException('This event is archived. Restore it before making changes.', 409);
                 } elseif ($action === 'check-in') {
                     if (! $this->canOpenChecker($eventId, $event)) {
@@ -217,15 +217,20 @@ class Events extends BaseController
         if ($archive === ($event['archived_at'] !== null)) {
             return;
         }
-        if ($archive && EventDiscovery::scheduledEnd($event['date'], $event['end_time'])->getTimestamp() > time()) {
-            throw new DomainException('This event can only be archived after its scheduled end.', 409);
-        }
-
-        $changes = ['archived_at' => $archive ? gmdate('Y-m-d H:i:s') : null];
+        $changes = [
+            'archived_at' => $archive ? gmdate('Y-m-d H:i:s') : null,
+            // A restored finished event stays active so the organizer can make corrections.
+            'auto_archive_exempt' => (int) (! $archive && $this->hasEnded($event)),
+        ];
         if ($archive && $event['registration_status'] === 'open') {
             $changes['registration_status'] = 'closed';
         }
         $this->db->table('events')->where('id', $eventId)->update($changes);
+    }
+
+    private function hasEnded(array $event): bool
+    {
+        return EventDiscovery::scheduledEnd($event['date'], $event['end_time'])->getTimestamp() <= time();
     }
 
     private function changeRegistrationStatus(string $eventId, array $event, array $data): void
@@ -270,7 +275,11 @@ class Events extends BaseController
             throw new DomainException('Only drafts and events with requested changes can be edited or submitted.', 409);
         }
         if ($action === 'edit-details') {
-            $this->db->table('events')->where('id', $eventId)->update($this->eventDetails($data));
+            $details = $this->eventDetails($data);
+            if ($event['auto_archive_exempt'] && ! $this->hasEnded($details)) {
+                $details['auto_archive_exempt'] = 0;
+            }
+            $this->db->table('events')->where('id', $eventId)->update($details);
             return;
         }
         if (EventDiscovery::hasStarted($event)) {
