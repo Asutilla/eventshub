@@ -63,7 +63,7 @@ class EventReview
         try {
             // Serialize decisions with the organizer's submission, edits, and publishing.
             $event = $this->db->query(
-                'SELECT organizer_id, date, start_time, registration_status, archived_at FROM events WHERE id=? FOR UPDATE',
+                'SELECT organizer_id, title, date, start_time, registration_status, archived_at FROM events WHERE id=? FOR UPDATE',
                 [$eventId]
             )->getRowArray();
             $reviewer = $this->db->query(
@@ -91,6 +91,11 @@ class EventReview
                 'reviewed_at' => gmdate('Y-m-d H:i:s'),
                 'note' => $decision === 'changes_requested' ? $note : null,
             ]);
+            (new Notification($this->db))->send([$event['organizer_id']],
+                $decision === 'approved' ? 'Event approved' : 'Event changes requested',
+                $event['title'] . ($decision === 'changes_requested' ? ': ' . $note : ''),
+                "events/{$eventId}/details#eventReview"
+            );
             if (! $this->db->transStatus() || ! $this->db->transCommit()) {
                 throw new RuntimeException('Event review transaction failed.');
             }

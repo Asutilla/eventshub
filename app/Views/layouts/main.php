@@ -98,6 +98,9 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <script defer src="<?= base_url('js/appearance.js') ?>"></script>
     <script defer src="<?= base_url('js/animations.js') ?>"></script>
     <script defer src="<?= base_url('js/ui.js') ?>"></script>
+    <?php if ($currentUser): ?>
+    <script defer src="<?= base_url('js/notifications.js') ?>"></script>
+    <?php endif; ?>
     <?php if ($hasWizard || ($isWorkspace && $tab === 'tasks')): ?>
     <script defer src="<?= base_url('js/components/assignee-picker.js') ?>"></script>
     <?php endif; ?>

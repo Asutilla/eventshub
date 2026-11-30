@@ -237,6 +237,15 @@
     var panel = root.querySelector('#workspacePanel');
     if (panel) panel.innerHTML = panelHtml(event, tab);
     wirePanel(root, event, tab, refresh);
+    var anchor = global.location.hash.slice(1);
+    if (anchor === 'eventReview' || /^task-[1-9]\d*$/.test(anchor)) {
+      var target = document.getElementById(anchor);
+      if (target) {
+        var focusTarget = anchor === 'eventReview' ? target.querySelector('h2') : target;
+        focusTarget.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+      }
+    }
 
     unsubscribe = store.subscribe(function () {
       if (!store.getEvent(event.id)) {

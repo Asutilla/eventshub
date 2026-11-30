@@ -66,6 +66,9 @@
         </div>
       </div>
 
+      <?php if ($currentUser): ?>
+        <?= view('components/notifications') ?>
+      <?php endif; ?>
       <div class="account-menu-wrap" id="accountMenuWrap">
         <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">EH</button>
         <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>

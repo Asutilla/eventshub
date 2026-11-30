@@ -12,6 +12,8 @@ $routes->get('events/(:num)/report\.docx', 'EventReports::download/$1');
 $routes->post('events/(:num)/register', 'Events::attend/$1', ['filter' => 'csrf']);
 $routes->get('events/(:segment)/(:segment)', 'Site::event/$1/$2');
 $routes->get('calendar', 'Site::calendar');
+$routes->get('notifications', 'Notifications::index');
+$routes->post('notifications/read', 'Notifications::read', ['filter' => 'csrf']);
 $routes->get('workspace', 'Events::state');
 $routes->get('workspace/token', 'Events::token');
 $routes->get('workspace/assignees', 'Events::assignees');

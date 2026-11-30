@@ -6,6 +6,7 @@ use App\Libraries\EventTicketMailer;
 use App\Models\EventDiscovery;
 use App\Models\EventReview;
 use App\Models\EventWorkspace;
+use App\Models\Notification;
 use App\Models\UserModel;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -102,6 +103,7 @@ class Events extends BaseController
                     'event_id' => $eventId, 'user_id' => $userId, 'name' => $user['name'],
                     'token' => $token,
                 ]);
+                (new Notification($db))->send([$userId], 'Registration confirmed', $event['title'], "events/{$eventId}/info");
             }
             if (! $db->transStatus() || ! $db->transCommit()) {
                 throw new \RuntimeException('Registration transaction failed.');
@@ -248,6 +250,12 @@ class Events extends BaseController
             'event_id' => $eventId,
             'submitted_at' => gmdate('Y-m-d H:i:s'),
         ]);
+        $reviewId = $this->db->insertID();
+        $reviewers = $this->db->table('users')->select('id')->where('is_admin', 1)
+            ->where('email_verified_at IS NOT NULL', null, false)->where('id !=', $event['organizer_id'])
+            ->get()->getResultArray();
+        (new Notification($this->db))->send(array_column($reviewers, 'id'), 'Event review needed',
+            'An organizer submitted an event for campus review.', "admin/reviews#review-{$reviewId}");
     }
 
     private function createEvent(int $owner, array $data): string
@@ -368,11 +376,17 @@ class Events extends BaseController
     {
         $task = ['title' => $this->text($data, 'title', 255, true), 'description' => $this->text($data, 'description'),
             'due_date' => $this->date($data, 'dueDate'), 'budget_cents' => $this->number($data, 'budgetCents')];
+        $previousAssignees = [];
+        $dueDateChanged = false;
         if ($id === null) {
             $this->db->table('event_tasks')->insert($task + ['event_id' => $eventId, 'requirement_id' => $requirement,
                 'instructions' => $this->text($data, 'instructions')]);
             $id = (string) $this->db->insertID();
         } else {
+            $previousTask = $this->db->table('event_tasks')->select('due_date')->where('id', $id)->get()->getRowArray();
+            $dueDateChanged = $previousTask['due_date'] !== $task['due_date'];
+            $previousAssignees = array_column($this->db->table('task_assignees')->select('user_id')
+                ->where('task_id', $id)->get()->getResultArray(), 'user_id');
             $this->db->table('event_tasks')->where(['id' => $id, 'event_id' => $eventId])->update($task);
             $this->db->table('task_assignees')->where('task_id', $id)->delete();
         }
@@ -400,6 +414,15 @@ class Events extends BaseController
         }
         foreach (array_keys($users) as $userId) {
             $this->db->table('task_assignees')->insert(['task_id' => $id, 'user_id' => $userId]);
+        }
+        $recipients = array_diff(array_keys($users), [(int) session()->get('accountId')]);
+        $newAssignees = array_diff($recipients, $previousAssignees);
+        $notifications = new Notification($this->db);
+        $path = "events/{$eventId}/tasks#task-{$id}";
+        $notifications->send($newAssignees, 'New task assigned', $task['title'], $path);
+        if ($dueDateChanged) {
+            $message = $task['title'] . ($task['due_date'] === null ? ' — due date removed.' : ' — now due ' . $task['due_date'] . '.');
+            $notifications->send(array_intersect($recipients, $previousAssignees), 'Task due date changed', $message, $path);
         }
         return $id;
     }

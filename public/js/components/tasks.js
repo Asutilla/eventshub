@@ -173,7 +173,7 @@
     var statusEditable = event && canManageStatus(event);
     var budget = store.formatCurrency(task.budgetCents);
     return '' +
-      '<article class="card task-card' + (done ? ' is-done' : '') + '" data-task-row="' + ui.escapeHtml(task.id) + '">' +
+      '<article class="card task-card' + (done ? ' is-done' : '') + '" id="task-' + ui.escapeHtml(task.id) + '" tabindex="-1" data-task-row="' + ui.escapeHtml(task.id) + '">' +
         '<button type="button" class="task-card__check' + (done ? ' is-done' : '') + '" data-toggle-task="' + ui.escapeHtml(task.id) + '" aria-pressed="' + done + '" aria-label="' + (statusEditable ? 'Change status of ' + ui.escapeHtml(task.title) : 'Only the event organizer can change task status') + '"' + (statusEditable ? '' : ' disabled title="Only the event organizer can change task status"') + '>' + (done ? ui.icon('check') : '') + '</button>' +
         '<div>' +
           '<h3 class="task-card__title">' + ui.escapeHtml(task.title) + '</h3>' +
