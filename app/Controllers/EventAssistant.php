@@ -10,7 +10,7 @@ use Throwable;
 
 class EventAssistant extends BaseController
 {
-    public function ask(string $eventId): ResponseInterface
+    public function ask(?string $eventId = null): ResponseInterface
     {
         $session = session();
         $userId = (int) $session->get('accountId');
@@ -27,9 +27,12 @@ class EventAssistant extends BaseController
         }
 
         try {
-            $planning = (new EventWorkspace())->planningRecords($eventId, $userId);
-            if ($planning === null) {
-                return $this->reply(['error' => 'This event is not available to your account.'], 404);
+            $planning = null;
+            if ($eventId !== null) {
+                $planning = (new EventWorkspace())->planningRecords($eventId, $userId);
+                if ($planning === null) {
+                    return $this->reply(['error' => 'This event is not available to your account.'], 404);
+                }
             }
             if (! EventPlanningAssistant::isConfigured()) {
                 return $this->reply(['error' => 'AI questions are not set up yet. You can still use Quick answers.'], 503);
@@ -43,7 +46,10 @@ class EventAssistant extends BaseController
 
             // Persist the regenerated CSRF token and release the session before waiting for the provider.
             $session->close();
-            return $this->reply((new EventPlanningAssistant())->answer($question, $planning));
+            $assistant = new EventPlanningAssistant();
+            return $this->reply($planning === null
+                ? $assistant->answerAboutSite($question)
+                : $assistant->answer($question, $planning));
         } catch (Throwable) {
             // Provider errors can include the question, event facts, or API key.
             log_message('error', 'EventsHub could not answer an event assistant question.');

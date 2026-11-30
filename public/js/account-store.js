@@ -15,7 +15,7 @@
       if (photo) body.append('photo', photo);
       if (action === 'logout' && EP.assistantConfig?.enabled) {
         // An assistant request has already rotated its token while waiting for the AI.
-        var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
+        var token = await global.fetch(EP.assistantConfig.tokenUrl, { cache: 'no-store' });
         if (!token.ok) return { ok: false, error: 'Could not connect. Please try again.' };
         var session = await token.json();
         if (session.userId !== current?.id) return { ok: false, error: 'Your session has changed. Refresh this page.' };

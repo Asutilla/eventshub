@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Event planning assistant — AI questions and local quick answers.
+   EventsHub assistant — event planning and site help.
    ========================================================================== */
 
 (function (global) {
@@ -53,8 +53,16 @@
       : 'No gaps found in the recorded requirements for this event.';
   }
 
-  function render() {
+  function render(event) {
     var config = EP.assistantConfig;
+    var topics = event ? MD.aiSuggestions : config.siteTopics;
+    var questionLabel = event ? 'Ask about this event' : 'Ask how to use EventsHub';
+    var placeholder = event ? 'What should we tackle before Friday?' : 'How do I register for an event?';
+    var privacy = event ? 'Your question and selected planning records are sent to the AI provider.'
+      : 'Your question is sent to the AI provider with an EventsHub guide.';
+    var unavailable = EP.account.getCurrentUserSync()
+      ? 'AI questions are not set up yet. You can still use Quick answers.'
+      : '<a href="' + ui.escapeHtml(EP.urls.account) + '">Sign in to ask a question</a>, or choose a Quick answer below.';
     return '' +
       '<div class="ai-dock" id="aiDock">' +
         '<section class="ai-panel" id="aiPanel" aria-labelledby="aiTitle" hidden>' +
@@ -62,17 +70,17 @@
             '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="ai-close" aria-label="Close assistant">' + ui.icon('x') + '</button></div>' +
           (config.enabled
             ? '<form class="ai-form" method="post">' +
-                '<label for="aiQuestion">Ask about this event</label>' +
-                '<textarea id="aiQuestion" name="question" rows="2" maxlength="' + config.maxQuestionLength +
-                  '" required aria-describedby="aiPrivacy" placeholder="What should we tackle before Friday?"></textarea>' +
-                '<p class="ai-panel__hint" id="aiPrivacy">Your question and selected planning records are sent to the AI provider. Leave personal information out of your question.</p>' +
+                 '<label for="aiQuestion">' + questionLabel + '</label>' +
+                 '<textarea id="aiQuestion" name="question" rows="2" maxlength="' + config.maxQuestionLength +
+                   '" required aria-describedby="aiPrivacy" placeholder="' + placeholder + '"></textarea>' +
+                 '<p class="ai-panel__hint" id="aiPrivacy">' + privacy + ' Leave personal information out of your question.</p>' +
                 '<button class="btn btn--primary btn--sm" type="submit">Ask assistant</button>' +
               '</form>' +
               '<p class="ai-status" role="status"></p>' +
               '<div class="ai-response" id="aiResponse" aria-live="polite"></div>'
-            : '<p class="ai-panel__hint">AI questions are not set up yet. Quick answers use this event’s records.</p>') +
+             : '<p class="ai-panel__hint">' + unavailable + '</p>') +
           '<h3 class="ai-quick__title">Quick answers</h3>' +
-          '<div class="ai-suggestions">' + MD.aiSuggestions.map(function (s) {
+           '<div class="ai-suggestions">' + topics.map(function (s) {
             return '<button type="button" class="ai-suggestion" data-ai-suggest="' + ui.escapeHtml(s.id) + '">' + ui.icon(s.icon) + ' ' + ui.escapeHtml(s.label) + '</button>';
           }).join('') + '</div>' +
           '<div class="ai-response" id="aiQuickResponse" aria-live="polite"></div>' +
@@ -84,30 +92,87 @@
   }
 
   function answerHtml(answer, event) {
-    var eventUrl = EP.urls.events + '/' + encodeURIComponent(event.id);
-    var facts = answer.facts.map(function (fact) {
+    var eventUrl = event ? EP.urls.events + '/' + encodeURIComponent(event.id) : null;
+    var facts = event ? answer.facts.map(function (fact) {
       var section = fact.section === 'tasks' ? 'tasks' : 'details';
       return '<li>' + ui.escapeHtml(fact.text) + ' <a href="' + ui.escapeHtml(eventUrl + '/' + section) + '">' +
         (section === 'tasks' ? 'View tasks' : 'View details') + '</a></li>';
-    }).join('');
+    }).join('') : '';
     var suggestions = answer.suggestions.map(function (suggestion) {
       return '<li>' + ui.escapeHtml(suggestion) + '</li>';
     }).join('');
     var body = (facts ? '<h3>From your event</h3><ul>' + facts + '</ul>' : '') +
       (suggestions ? '<h3>Suggested next steps</h3><ul>' + suggestions + '</ul>' : '');
-    return (body || '<p>I couldn’t answer that from this event’s planning records. Try asking about tasks, requirements, or deadlines.</p>') +
+    var fallback = event ? 'I couldn’t answer that from this event’s planning records. Try asking about tasks, requirements, or deadlines.'
+      : 'I couldn’t answer that from the EventsHub guide. Try asking how to browse, register, or create an event.';
+    return (body || '<p>' + fallback + '</p>') +
       (answer.recordsOmitted ? '<p>Some records were omitted. Unfinished items with deadlines were prioritized.</p>' : '');
   }
 
-  function init(root, event) {
-    if (!root) return;
-    var dock = root.querySelector('#aiDock');
+  async function currentToken(userId) {
+    var token = await global.fetch(EP.assistantConfig.tokenUrl, { cache: 'no-store' });
+    if (!token.ok) throw new Error('Could not reach EventsHub. Try again or use Quick answers.');
+    var session = await token.json();
+    if (!userId || session.userId !== userId) throw new Error('Your session has changed. Sign in again to ask a question.');
+    return session.csrf;
+  }
+
+  async function askAboutSite(text, userId) {
+    var csrf = await currentToken(userId);
+    var response = await global.fetch(EP.assistantConfig.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ question: text, [EP.accountConfig.csrfName]: csrf })
+    });
+    var answer = await response.json().catch(function () { return {}; });
+    if (!response.ok || !Array.isArray(answer.suggestions)) {
+      throw new Error(answer.error || 'Could not ask the assistant. Try again or use Quick answers.');
+    }
+    return answer;
+  }
+
+  function quickAnswer(kind, event) {
+    if (event) return responseFor(kind, event);
+    var topic = EP.assistantConfig.siteTopics.find(function (item) { return item.id === kind; });
+    if (!topic) return '';
+    var url = EP.urls[topic.route];
+    return '<p>' + ui.escapeHtml(topic.answer) +
+      (url ? ' <a href="' + ui.escapeHtml(url) + '">Go to Events</a>' : '') + '</p>';
+  }
+
+  function mount(root, event) {
+    root.innerHTML = render(event);
     var panel = root.querySelector('#aiPanel');
     var button = root.querySelector('[data-action="ai-toggle"]');
-    if (!dock || !panel || !button) return;
     var form = panel.querySelector('.ai-form');
     var question = panel.querySelector('#aiQuestion');
     var quickResponse = panel.querySelector('#aiQuickResponse');
+    var siteQuestionRequested = false;
+    var refreshingForms = new WeakSet();
+    var refreshedForms = new WeakSet();
+
+    if (form && !event) {
+      document.addEventListener('submit', async function (submission) {
+        var otherForm = submission.target;
+        if (!siteQuestionRequested || submission.defaultPrevented || refreshedForms.has(otherForm)) return;
+        var field = otherForm.elements.namedItem(EP.accountConfig.csrfName);
+        if (!field) return;
+        // A site question rotates the token while existing page forms are still open.
+        submission.preventDefault();
+        if (refreshingForms.has(otherForm)) return;
+        refreshingForms.add(otherForm);
+        try {
+          field.value = await currentToken(EP.account.getCurrentUserSync()?.id);
+          refreshedForms.add(otherForm);
+          otherForm.requestSubmit(submission.submitter || undefined);
+        } catch (error) {
+          ui.toast(error.message, 'warning');
+        } finally {
+          refreshingForms.delete(otherForm);
+          refreshedForms.delete(otherForm);
+        }
+      });
+    }
 
     function open(openIt) {
       panel.hidden = !openIt;
@@ -125,14 +190,15 @@
         e.preventDefault();
         if (submit.disabled) return;
         var text = question.value.trim();
-        if (!text) { status.textContent = 'Enter a question about this event.'; question.focus(); return; }
+        if (!text) { status.textContent = 'Enter a question.'; question.focus(); return; }
 
         var userId = EP.account.getCurrentUserSync()?.id;
         submit.disabled = true;
         response.replaceChildren();
-        status.textContent = 'Checking this event’s planning records…';
+        status.textContent = event ? 'Checking this event’s planning records…' : 'Checking the EventsHub guide…';
+        if (!event) siteQuestionRequested = true;
         try {
-          var result = await store.askAboutEvent(event.id, text);
+          var result = event ? await store.askAboutEvent(event.id, text) : await askAboutSite(text, userId);
           status.textContent = '';
           if (EP.account.getCurrentUserSync()?.id === userId) response.innerHTML = answerHtml(result, event);
         } catch (error) {
@@ -148,7 +214,7 @@
       if (e.target.closest('[data-action="ai-close"]')) { open(false); button.focus(); return; }
       var suggestion = e.target.closest('[data-ai-suggest]');
       if (suggestion) {
-        quickResponse.innerHTML = responseFor(suggestion.getAttribute('data-ai-suggest'), event);
+        quickResponse.innerHTML = quickAnswer(suggestion.getAttribute('data-ai-suggest'), event);
         if (EP.animations) EP.animations.pulse(quickResponse);
       }
     });
@@ -158,5 +224,5 @@
   }
 
   EP.components = EP.components || {};
-  EP.components.ai = { render: render, init: init };
+  EP.components.ai = { mount: mount };
 })(window);

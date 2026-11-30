@@ -2,6 +2,7 @@
 $hasWizard = in_array($contentView, ['pages/home', 'pages/events', 'pages/calendar'], true);
 $isWorkspace = $contentView === 'pages/event';
 $isAdminPanel = isset($adminSection);
+$hasAssistant = $contentView !== 'pages/account';
 $urls = [];
 foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     $urls[$route] = parse_url(site_url($route), PHP_URL_PATH);
@@ -30,11 +31,14 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
         window.EP.workspaceUrl = <?= json_encode(parse_url(site_url('workspace'), PHP_URL_PATH)) ?>;
         window.EP.workspace = <?= json_encode($workspace, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         <?php endif; ?>
-        <?php if ($isWorkspace): ?>
+        <?php if ($hasAssistant): ?>
         window.EP.assistantConfig = <?= json_encode([
-            'enabled' => \App\Libraries\EventPlanningAssistant::isConfigured(),
+            'enabled' => $currentUser !== null && \App\Libraries\EventPlanningAssistant::isConfigured(),
             'maxQuestionLength' => \App\Libraries\EventPlanningAssistant::MAX_QUESTION_LENGTH,
-        ]) ?>;
+            'url' => parse_url(site_url('assistant'), PHP_URL_PATH),
+            'tokenUrl' => parse_url(site_url('workspace/token'), PHP_URL_PATH),
+            'siteTopics' => \App\Libraries\EventPlanningAssistant::SITE_TOPICS,
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         <?php endif; ?>
         window.EP.accountConfig = <?= json_encode([
             'base' => rtrim(parse_url(site_url('account'), PHP_URL_PATH), '/') . '/',
@@ -74,6 +78,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     </main>
 
     <?= view('components/footer') ?>
+    <?php if ($hasAssistant): ?><div id="aiMount"></div><?php endif; ?>
     <?php if ($hasWizard): ?><?= view('components/event_wizard') ?><?php endif; ?>
 
     <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -97,6 +102,9 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <?php if ($currentUser): ?>
     <script defer src="<?= base_url('js/notifications.js') ?>"></script>
     <?php endif; ?>
+    <?php if ($hasAssistant): ?>
+    <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
+    <?php endif; ?>
     <?php if ($hasWizard || ($isWorkspace && $tab === 'tasks')): ?>
     <script defer src="<?= base_url('js/components/assignee-picker.js') ?>"></script>
     <?php endif; ?>
@@ -107,7 +115,6 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <?php if ($tab !== 'details'): ?>
     <script defer src="<?= base_url("js/components/{$tab}.js") ?>"></script>
     <?php endif; ?>
-    <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
     <?php if ($tab === 'details'): ?>
     <script defer src="<?= base_url('js/components/event-review.js') ?>"></script>
     <?php endif; ?>

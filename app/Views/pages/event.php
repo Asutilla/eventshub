@@ -29,4 +29,3 @@ $tabs = [
 </nav>
 
 <div id="workspacePanel" class="workspace-panel"></div>
-<div id="aiMount"></div>

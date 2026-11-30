@@ -92,6 +92,10 @@
     if (root.dataset.view === 'pages/event') EP.pages.eventWorkspace.init(root, root.dataset);
     if (root.dataset.view === 'pages/event_info') EP.eventCountdown.update();
     if (root.dataset.view === 'pages/account') EP.pages.account.init(root);
+    var assistant = document.getElementById('aiMount');
+    if (assistant) {
+      EP.components.ai.mount(assistant, EP.store?.getEvent(root.dataset.eventId));
+    }
     EP.ui.hydrateIcons();
     EP.animations.reveal(root);
     EP.animations.refreshNavPill(true);

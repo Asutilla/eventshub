@@ -36,11 +36,11 @@
     return '<section class="card event-control-card" aria-labelledby="registrationTitle">' +
       '<h2 class="section-heading" id="registrationTitle">Student registration</h2>' +
       '<p class="muted">' + description + '</p>' +
-      '<span class="badge">' + status + '</span> ' +
+      '<div class="event-control-actions"><span class="badge">' + status + '</span>' +
       (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '">' +
         (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
-      (status !== 'Private' ? ' <a href="' + ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/info') + '">Public details</a>' : '') +
-      '</section>';
+      (status !== 'Private' ? '<a class="btn btn--ghost btn--sm" href="' + ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/info') + '">Public details</a>' : '') +
+      '</div></section>';
   }
 
   function archiveControls(event) {
@@ -218,8 +218,6 @@
     }
     var tab = TABS.indexOf(route.tab) >= 0 ? route.tab : 'details';
 
-    aiMount(event);
-
     function refresh() {
       var updated = store.getEvent(event.id);
       if (!updated) return;
@@ -255,13 +253,6 @@
       }
       refresh();
     });
-  }
-
-  function aiMount(event) {
-    var mount = document.getElementById('aiMount');
-    if (!mount || !EP.components.ai) return;
-    mount.innerHTML = EP.components.ai.render(event);
-    EP.components.ai.init(mount, event);
   }
 
   EP.pages = EP.pages || {};

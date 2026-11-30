@@ -26,14 +26,6 @@ $archived = $listing['archived'];
     <i data-lucide="search" aria-hidden="true"></i>
     <input type="search" name="q" value="<?= esc($listing['filters']['q'], 'attr') ?>" placeholder="Search events or venues…" aria-label="Search events">
   </div>
-  <?php if (! $archived): ?>
-    <select class="select-field" name="status" aria-label="Filter by status">
-      <option value="">All statuses</option>
-      <?php foreach ($listing['statuses'] as $status): ?>
-        <option <?= $listing['filters']['status'] === $status ? 'selected' : '' ?>><?= esc($status) ?></option>
-      <?php endforeach; ?>
-    </select>
-  <?php endif; ?>
   <select class="select-field" name="category" aria-label="Filter by category">
     <option value="">All categories</option>
     <?php foreach ($listing['categories'] as $category): ?>

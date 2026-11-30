@@ -35,21 +35,15 @@ class EventListing
         $categories = array_unique(array_merge(
             ['Academic', 'Workshop', 'Community', 'Social', 'Competition', 'Other'], array_column($cards, 'category')
         ));
-        $statuses = array_unique(array_merge(
-            ['Planning', 'Confirmed', 'In Progress', 'Completed', 'Registration open', 'Registration closed'],
-            array_column($cards, 'status')
-        ));
         $filters = [
             'q'        => is_string($query['q'] ?? null) ? trim($query['q']) : '',
             'category' => in_array($query['category'] ?? null, $categories, true) ? $query['category'] : '',
-            'status'   => ! $archived && in_array($query['status'] ?? null, $statuses, true) ? $query['status'] : '',
             'sort'     => in_array($query['sort'] ?? null, ['title', 'progress', 'budget'], true) ? $query['sort'] : 'date',
         ];
 
         $events = [];
         foreach ($cards as $card) {
-            if (($filters['category'] !== '' && $card['category'] !== $filters['category'])
-                || ($filters['status'] !== '' && $card['status'] !== $filters['status'])) {
+            if ($filters['category'] !== '' && $card['category'] !== $filters['category']) {
                 continue;
             }
             $fields = [$card['title'], $card['description'], $card['venue'], $card['category'], $card['status']];
@@ -72,6 +66,6 @@ class EventListing
             };
         });
 
-        return compact('events', 'categories', 'statuses', 'filters', 'archived');
+        return compact('events', 'categories', 'filters', 'archived');
     }
 }
