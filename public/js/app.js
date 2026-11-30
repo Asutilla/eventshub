@@ -69,12 +69,7 @@
       }
     });
 
-    var user = EP.account.getCurrentUserSync();
-    if (user) {
-      avatar.textContent = user.name.trim().split(/\s+/).map(function (part) { return part.charAt(0); }).slice(0, 2).join('').toUpperCase();
-      avatar.setAttribute('aria-label', 'Account: ' + user.name);
-      avatar.title = user.name;
-    }
+    EP.ui.renderAccountAvatar(EP.account.getCurrentUserSync());
   }
 
   function boot() {

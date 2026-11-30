@@ -122,6 +122,30 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
+  function renderAvatar(element, user) {
+    var initials = user.name.trim().split(/\s+/).slice(0, 2).map(function (part) {
+      return Array.from(part)[0] || '';
+    }).join('').toUpperCase();
+    element.textContent = initials;
+    if (!user.photoUrl) return;
+
+    var image = document.createElement('img');
+    image.alt = '';
+    image.addEventListener('error', function () {
+      if (image.parentNode === element) element.textContent = initials;
+    });
+    image.src = user.photoUrl;
+    element.replaceChildren(image);
+  }
+
+  function renderAccountAvatar(user) {
+    var button = document.getElementById('avatarBtn');
+    if (!button || !user) return;
+    renderAvatar(button, user);
+    button.setAttribute('aria-label', 'Account: ' + user.name);
+    button.title = user.name;
+  }
+
   global.EP = global.EP || {};
   global.EP.ui = {
     escapeHtml: escapeHtml,
@@ -134,6 +158,8 @@
     setOverlay: setOverlay,
     trapFocus: trapFocus,
     todayISO: todayISO,
+    renderAvatar: renderAvatar,
+    renderAccountAvatar: renderAccountAvatar,
     months: MONTHS,
     monthsLong: MONTHS_LONG
   };

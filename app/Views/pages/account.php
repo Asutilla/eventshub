@@ -1,5 +1,5 @@
-<section class="account-page" aria-labelledby="accountPageTitle" data-account-page data-after-sign-in="<?= esc($afterSignIn, 'attr') ?>">
-  <div class="account-page__story">
+<div class="account-page<?= $currentUser ? ' account-page--signed-in' : '' ?>" data-account-page data-after-sign-in="<?= esc($afterSignIn, 'attr') ?>">
+  <section class="account-page__story" aria-labelledby="accountPageTitle"<?= $currentUser ? ' hidden' : '' ?>>
     <a class="account-page__brand" href="<?= esc($urls['home'], 'attr') ?>" aria-label="EventsHub home">
       <span class="brand__mark">
         <img src="<?= esc(base_url('images/eventshub-mark.svg'), 'attr') ?>" alt="" width="30" height="30">
@@ -17,10 +17,10 @@
       </div>
     </div>
     <a class="account-page__back" href="<?= esc($urls['home'], 'attr') ?>"><i data-lucide="arrow-left"></i> Back to EventsHub</a>
-  </div>
+  </section>
 
   <div class="account-page__form-side">
-    <section class="account-card card" id="accountAuthCard" aria-labelledby="accountFormTitle">
+    <section class="account-card card" id="accountAuthCard" aria-labelledby="accountFormTitle"<?= $currentUser ? ' hidden' : '' ?>>
       <div class="account-card__heading">
         <span class="section-mini-title" id="accountModeLabel">Welcome back</span>
         <h2 id="accountFormTitle">Sign in</h2>
@@ -68,31 +68,51 @@
       <p class="account-card__switch"><button type="button" id="verificationCancel">Go back</button></p>
     </section>
 
-    <section class="account-card account-profile card" id="accountProfileCard" aria-labelledby="accountProfileTitle" hidden>
-      <span class="account-profile__avatar" id="accountProfileInitials">EH</span>
-      <span class="section-mini-title">Your account</span>
-      <h2 id="accountProfileTitle">My profile</h2>
-      <p id="accountProfileName"></p>
-      <p class="account-profile__email" id="accountProfileEmail"></p>
-      <div class="account-profile__settings">
-        <h3>Profile details</h3>
-        <form id="accountProfileForm" method="post" class="account-password-form">
-          <label>Your name<input type="text" name="name" autocomplete="name" required maxlength="80" placeholder="Your name"></label>
-          <label>Email address<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <p class="account-form__error" id="accountProfileError" role="alert" hidden></p>
-          <button class="btn btn--primary account-form__submit" type="submit">Save profile</button>
-        </form>
-      </div>
-      <div class="account-profile__settings">
-        <h3>Password settings</h3>
-        <form id="accountPasswordForm" method="post" class="account-password-form">
-          <label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required placeholder="Enter your current password"></label>
-          <label>New password<input type="password" name="newPassword" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
-          <p class="account-form__error" id="accountPasswordError" role="alert" hidden></p>
-          <button class="btn btn--primary account-form__submit" type="submit">Update password</button>
-        </form>
+    <section class="account-settings" id="accountProfileCard" aria-labelledby="accountSettingsTitle" hidden>
+      <h1 class="page-title" id="accountSettingsTitle">Account settings</h1>
+      <div class="account-settings__layout">
+        <nav class="card account-settings__nav" aria-label="Account settings">
+          <a href="<?= esc($urls['account'], 'attr') ?>"<?= $passwordSettings ? '' : ' aria-current="page"' ?>><i data-lucide="user-round" aria-hidden="true"></i> Profile settings</a>
+          <a href="<?= esc($urls['account'] . '?section=password', 'attr') ?>"<?= $passwordSettings ? ' aria-current="page"' : '' ?>><i data-lucide="lock-keyhole" aria-hidden="true"></i> Password</a>
+        </nav>
+
+        <section class="card account-settings__panel" aria-labelledby="accountProfileTitle"<?= $passwordSettings ? ' hidden' : '' ?>>
+          <h2 id="accountProfileTitle">Profile settings</h2>
+          <div class="account-settings__photo">
+            <span class="account-profile__avatar" id="accountProfileAvatar" aria-hidden="true">EH</span>
+            <div class="account-settings__photo-controls">
+              <div class="account-settings__photo-actions">
+                <input type="file" id="accountPhotoInput" accept="image/jpeg,image/png,image/webp" hidden>
+                <button class="btn btn--primary" id="accountUploadPhoto" type="button" aria-describedby="accountPhotoHint">Upload photo</button>
+                <button class="btn btn--secondary" id="accountRemovePhoto" type="button" hidden>Remove photo</button>
+              </div>
+              <p class="muted" id="accountPhotoHint">JPEG, PNG, or WebP, up to 5 MB.</p>
+              <p class="account-form__error" id="accountPhotoError" role="alert" hidden></p>
+            </div>
+          </div>
+          <form id="accountProfileForm" method="post" class="account-form account-settings__fields">
+            <label>Full name<input type="text" name="name" autocomplete="name" required maxlength="80"></label>
+            <label>Gender (optional)<input type="text" name="gender" maxlength="80"></label>
+            <label class="account-settings__wide">Email address
+              <input type="email" name="email" autocomplete="email" required maxlength="254" aria-describedby="accountEmailHint">
+              <span class="account-form__hint" id="accountEmailHint">A new email address requires a four-digit verification code.</span>
+            </label>
+            <p class="account-form__error account-settings__wide" id="accountProfileError" role="alert" hidden></p>
+            <button class="btn btn--primary account-settings__wide" type="submit">Save changes</button>
+          </form>
+        </section>
+
+        <section class="card account-settings__panel" aria-labelledby="accountPasswordTitle"<?= $passwordSettings ? '' : ' hidden' ?>>
+          <h2 id="accountPasswordTitle">Password</h2>
+          <form id="accountPasswordForm" method="post" class="account-form account-settings__password">
+            <label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required placeholder="Enter your current password"></label>
+            <label>New password<input type="password" name="newPassword" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+            <p class="account-form__error" id="accountPasswordError" role="alert" hidden></p>
+            <button class="btn btn--primary" type="submit">Update password</button>
+          </form>
+        </section>
       </div>
     </section>
 
   </div>
-</section>
+</div>

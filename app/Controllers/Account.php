@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\EmailVerification;
+use App\Libraries\ProfilePhoto;
 use App\Models\UserModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -75,6 +76,14 @@ class Account extends BaseController
         }
         try {
             $details = $this->profileFields();
+            $gender = $this->request->getPost('gender');
+            if ($gender !== null) {
+                if (! is_string($gender) || mb_strlen(trim($gender)) > 80) {
+                    throw new DomainException('Enter a gender of up to 80 characters or leave it blank.', 422);
+                }
+                $gender = trim($gender);
+                $details['gender'] = $gender === '' ? null : $gender;
+            }
             if ($details['email'] !== strtolower($user['email'])) {
                 $this->assertAvailable($details['email']);
                 $verification = new EmailVerification();
@@ -89,11 +98,59 @@ class Account extends BaseController
         } catch (DomainException $error) {
             return $this->error($error->getMessage(), $error->getCode());
         }
-        if (! $users->update($id, ['name' => $details['name']])) {
+        unset($details['email']);
+        if (! $users->update($id, $details)) {
             return $this->error('The profile could not be saved.', 500);
         }
         (new EmailVerification())->clear();
         return $this->success($users);
+    }
+
+    public function photo(): ResponseInterface
+    {
+        $id = session()->get('accountId');
+        $photo = $id === null ? null : db_connect()->table('user_profile_photos')
+            ->select('image')->where('user_id', $id)->get()->getRowArray();
+        if ($photo === null) {
+            return $this->response->noCache()->setStatusCode(404);
+        }
+        return $this->response->setHeader('Cache-Control', 'private, no-store')
+            ->setHeader('X-Content-Type-Options', 'nosniff')->setContentType('image/jpeg', '')
+            ->setBody($photo['image']);
+    }
+
+    public function uploadPhoto(): ResponseInterface
+    {
+        $id = session()->get('accountId');
+        if ($id === null) {
+            return $this->error('Sign in before adding a profile photo.', 401);
+        }
+        try {
+            $image = (new ProfilePhoto())->encode($this->request->getFile('photo'));
+            if (! db_connect()->table('user_profile_photos')->upsert([
+                'user_id' => $id, 'version' => hash('sha256', $image), 'image' => $image,
+            ])) {
+                throw new RuntimeException('Profile photo could not be saved.');
+            }
+        } catch (DomainException $error) {
+            return $this->error($error->getMessage());
+        } catch (Throwable) {
+            log_message('error', 'EventsHub could not save a profile photo.');
+            return $this->error('The photo could not be saved. Please try again.', 500);
+        }
+        return $this->success(new UserModel());
+    }
+
+    public function removePhoto(): ResponseInterface
+    {
+        $id = session()->get('accountId');
+        if ($id === null) {
+            return $this->error('Sign in before removing a profile photo.', 401);
+        }
+        if (! db_connect()->table('user_profile_photos')->where('user_id', $id)->delete()) {
+            return $this->error('The photo could not be removed. Please try again.', 500);
+        }
+        return $this->success(new UserModel());
     }
 
     public function verifyEmail(): ResponseInterface
@@ -172,6 +229,9 @@ class Account extends BaseController
             $fields = $draft['purpose'] === 'profile'
                 ? ['email' => $draft['email'], 'name' => $draft['name'], 'email_verified_at' => $now]
                 : ['last_login_at' => $now, 'email_verified_at' => $user['email_verified_at'] ?? $now];
+            if ($draft['purpose'] === 'profile' && array_key_exists('gender', $draft)) {
+                $fields['gender'] = $draft['gender'];
+            }
             $db->table('users')->where('id', $draft['userId'])->update($fields);
             if (! $db->transStatus() || ! $db->transCommit()) {
                 throw new RuntimeException('Account verification transaction failed.');

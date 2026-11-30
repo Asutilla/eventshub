@@ -61,3 +61,590 @@ ORDER BY `date`, `start_time`', [...], false)
 11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
 12 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
 ERROR - 2026-11-30 04:46:02 --> EventsHub could not answer an event assistant question.
+ERROR - 2026-11-30 07:47:40 --> Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Account.php(319): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Account.php(194): App\Controllers\Account->success(Object(App\Models\UserModel))
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Account->verifyEmail()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Account))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:40 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+[Method: POST, Route: account/verify-email]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 2 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 4 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 5 APPPATH\Controllers\Account.php(319): App\Models\UserModel->sessionProfile()
+ 6 APPPATH\Controllers\Account.php(194): App\Controllers\Account->success(Object(App\Models\UserModel))
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Account->verifyEmail()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Account))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:40 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 4 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 6 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 7 APPPATH\Controllers\Account.php(319): App\Models\UserModel->sessionProfile()
+ 8 APPPATH\Controllers\Account.php(194): App\Controllers\Account->success(Object(App\Models\UserModel))
+ 9 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Account->verifyEmail()
+10 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Account))
+11 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+12 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+13 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+14 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+15 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:40 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Account.php(319): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Account.php(194): App\Controllers\Account->success(Object(App\Models\UserModel))
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Account->verifyEmail()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Account))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-30 07:47:51 --> Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:51 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+[Method: GET, Route: account]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 2 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 4 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 5 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 6 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:51 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 4 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 6 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 7 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 8 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 9 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+10 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+11 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+12 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+13 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+14 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+15 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:51 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-30 07:47:52 --> Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:52 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+[Method: GET, Route: account]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 2 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 4 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 5 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 6 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:52 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 4 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 6 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 7 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 8 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 9 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+10 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+11 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+12 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+13 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+14 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+15 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:47:52 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-30 07:48:46 --> Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:48:46 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+[Method: GET, Route: account]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 2 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 4 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 5 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 6 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:48:46 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 4 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 6 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 7 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 8 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 9 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+10 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+11 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+12 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+13 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+14 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+15 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:48:46 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-30 07:48:48 --> Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:48:48 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+[Method: GET, Route: account]
+in SYSTEMPATH\Database\BaseConnection.php on line 883.
+ 1 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 2 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 4 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 5 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 6 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 7 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+ 8 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+ 9 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+13 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:48:48 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 330.
+ 1 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 2 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 4 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 6 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 7 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 8 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+ 9 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+10 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+11 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+12 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+13 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+14 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+15 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+CRITICAL - 2026-11-30 07:48:48 --> [Caused by] mysqli_sql_exception: Table 'eventhub_db.user_profile_photos' doesn't exist
+in SYSTEMPATH\Database\MySQLi\Connection.php on line 316.
+ 1 SYSTEMPATH\Database\MySQLi\Connection.php(316): mysqli->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26', 0)
+ 2 SYSTEMPATH\Database\BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 3 SYSTEMPATH\Database\BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = 26')
+ 4 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT `users`.`id`, `users`.`name`, `users`.`email`, `users`.`gender`, `users`.`is_admin`, `users`.`email_verified_at`, `p`.`version`
+FROM `users`
+LEFT JOIN `user_profile_photos` `p` ON `p`.`user_id` = `users`.`id`
+WHERE `users`.`id` = :users.id:', [...], false)
+ 5 SYSTEMPATH\Model.php(195): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH\BaseModel.php(615): CodeIgniter\Model->doFind(true, 26)
+ 7 APPPATH\Models\UserModel.php(60): CodeIgniter\BaseModel->find(26)
+ 8 APPPATH\Controllers\Site.php(26): App\Models\UserModel->sessionProfile()
+ 9 APPPATH\Controllers\Site.php(241): App\Controllers\Site->render('pages/account', 'Account — EventsHub', 'account', [...])
+10 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Site->account()
+11 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Site))
+12 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+13 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+14 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+15 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+16 SYSTEMPATH\rewrite.php(44): require_once('C:\\laragon\\www\\eventshub\\public\\index.php')
+ERROR - 2026-11-30 08:03:10 --> Email: sendWithSmtp threw ErrorException: fsockopen(): Unable to connect to smtp.gmail.com:587 (A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond) in C:\laragon\www\eventshub\system\Email\Email.php:1836
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'fsockopen(): Un...', 'C:\\laragon\\www\\...', 1836)
+#1 C:\laragon\www\eventshub\system\Email\Email.php(1836): fsockopen('smtp.gmail.com', 587, NULL, NULL, 5)
+#2 C:\laragon\www\eventshub\system\Email\Email.php(1749): CodeIgniter\Email\Email->SMTPConnect()
+#3 C:\laragon\www\eventshub\system\Email\Email.php(1634): CodeIgniter\Email\Email->sendWithSmtp()
+#4 C:\laragon\www\eventshub\system\Email\Email.php(1528): CodeIgniter\Email\Email->spoolEmail()
+#5 C:\laragon\www\eventshub\app\Libraries\VerificationMailer.php(38): CodeIgniter\Email\Email->send()
+#6 C:\laragon\www\eventshub\app\Libraries\EmailVerification.php(134): App\Libraries\VerificationMailer->send('hezron.a.asutil...', '4133')
+#7 C:\laragon\www\eventshub\app\Libraries\EmailVerification.php(40): App\Libraries\EmailVerification->send(Array)
+#8 C:\laragon\www\eventshub\app\Controllers\Account.php(34): App\Libraries\EmailVerification->begin(Array)
+#9 C:\laragon\www\eventshub\system\CodeIgniter.php(972): App\Controllers\Account->signup()
+#10 C:\laragon\www\eventshub\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Account))
+#11 C:\laragon\www\eventshub\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#12 C:\laragon\www\eventshub\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#13 C:\laragon\www\eventshub\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#14 C:\laragon\www\eventshub\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#15 C:\laragon\www\eventshub\system\rewrite.php(44): require_once('C:\\laragon\\www\\...')
+#16 {main}
+ERROR - 2026-11-30 08:03:10 --> Email: Unable to send email using SMTP. Your server might not be configured to send mail using this method.
+ERROR - 2026-11-30 08:03:10 --> 
+ERROR - 2026-11-30 08:03:10 --> EventsHub verification email could not be sent.
+ERROR - 2026-11-30 08:04:55 --> Email: sendWithSmtp threw ErrorException: fsockopen(): Unable to connect to smtp.gmail.com:587 (A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond) in C:\laragon\www\eventshub\system\Email\Email.php:1836
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'fsockopen(): Un...', 'C:\\laragon\\www\\...', 1836)
+#1 C:\laragon\www\eventshub\system\Email\Email.php(1836): fsockopen('smtp.gmail.com', 587, NULL, NULL, 5)
+#2 C:\laragon\www\eventshub\system\Email\Email.php(1749): CodeIgniter\Email\Email->SMTPConnect()
+#3 C:\laragon\www\eventshub\system\Email\Email.php(1634): CodeIgniter\Email\Email->sendWithSmtp()
+#4 C:\laragon\www\eventshub\system\Email\Email.php(1528): CodeIgniter\Email\Email->spoolEmail()
+#5 C:\laragon\www\eventshub\app\Libraries\EventTicketMailer.php(65): CodeIgniter\Email\Email->send()
+#6 C:\laragon\www\eventshub\app\Controllers\Events.php(123): App\Libraries\EventTicketMailer->send('hezron.a.asutil...', 'Hezron2', Array, 'b993f0445a11856...')
+#7 C:\laragon\www\eventshub\system\CodeIgniter.php(972): App\Controllers\Events->attend('6')
+#8 C:\laragon\www\eventshub\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Events))
+#9 C:\laragon\www\eventshub\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\laragon\www\eventshub\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\laragon\www\eventshub\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\laragon\www\eventshub\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\laragon\www\eventshub\system\rewrite.php(44): require_once('C:\\laragon\\www\\...')
+#14 {main}
+ERROR - 2026-11-30 08:04:55 --> Email: Unable to send email using SMTP. Your server might not be configured to send mail using this method.
+ERROR - 2026-11-30 08:04:55 --> 
+ERROR - 2026-11-30 08:04:55 --> EventsHub ticket email could not be sent.
+ERROR - 2026-11-30 08:11:28 --> Email: sendWithSmtp threw ErrorException: fsockopen(): Unable to connect to smtp.gmail.com:587 (A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond) in C:\laragon\www\eventshub\system\Email\Email.php:1836
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'fsockopen(): Un...', 'C:\\laragon\\www\\...', 1836)
+#1 C:\laragon\www\eventshub\system\Email\Email.php(1836): fsockopen('smtp.gmail.com', 587, NULL, NULL, 5)
+#2 C:\laragon\www\eventshub\system\Email\Email.php(1749): CodeIgniter\Email\Email->SMTPConnect()
+#3 C:\laragon\www\eventshub\system\Email\Email.php(1634): CodeIgniter\Email\Email->sendWithSmtp()
+#4 C:\laragon\www\eventshub\system\Email\Email.php(1528): CodeIgniter\Email\Email->spoolEmail()
+#5 C:\laragon\www\eventshub\app\Libraries\EventTicketMailer.php(65): CodeIgniter\Email\Email->send()
+#6 C:\laragon\www\eventshub\app\Controllers\Events.php(123): App\Libraries\EventTicketMailer->send('jargalarpe@gmai...', 'Eli Jared Galar...', Array, '426de49cfbd6251...')
+#7 C:\laragon\www\eventshub\system\CodeIgniter.php(972): App\Controllers\Events->attend('7')
+#8 C:\laragon\www\eventshub\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Events))
+#9 C:\laragon\www\eventshub\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\laragon\www\eventshub\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\laragon\www\eventshub\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\laragon\www\eventshub\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\laragon\www\eventshub\system\rewrite.php(44): require_once('C:\\laragon\\www\\...')
+#14 {main}
+ERROR - 2026-11-30 08:11:28 --> Email: Unable to send email using SMTP. Your server might not be configured to send mail using this method.
+ERROR - 2026-11-30 08:11:28 --> 
+ERROR - 2026-11-30 08:11:28 --> EventsHub ticket email could not be sent.

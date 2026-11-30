@@ -7,11 +7,12 @@
   var current = config.user;
   var pending = false;
 
-  async function submit(action, fields) {
+  async function submit(action, fields, photo) {
     if (pending) return { ok: false, error: 'An account request is already in progress.' };
     pending = true;
     try {
-      var body = new URLSearchParams(fields);
+      var body = photo ? new global.FormData() : new URLSearchParams(fields);
+      if (photo) body.append('photo', photo);
       if (action === 'logout' && EP.assistantConfig?.enabled) {
         // An assistant request has already rotated its token while waiting for the AI.
         var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
@@ -49,6 +50,8 @@
     signUp: function (input) { return submit('signup', input); },
     login: function (input) { return submit('login', input); },
     updateProfile: function (input) { return submit('profile', input); },
+    uploadPhoto: function (photo) { return submit('photo', null, photo); },
+    removePhoto: function () { return submit('photo/remove'); },
     verifyEmail: function (id, code) { return submit('verify-email', { id: id, code: code }); },
     resendCode: function (id) { return submit('resend-code', { id: id }); },
     cancelVerification: function (id) { return submit('cancel-verification', { id: id }); },

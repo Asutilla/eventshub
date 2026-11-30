@@ -240,6 +240,7 @@ class Site extends BaseController
         $destination = is_string($eventId) && ctype_digit($eventId) ? "events/{$eventId}/info" : 'home';
         return $this->render('pages/account', 'Account — EventsHub', 'account', [
             'afterSignIn' => parse_url(site_url($destination), PHP_URL_PATH),
+            'passwordSettings' => $this->request->getGet('section') === 'password',
             'verification' => (new EmailVerification())->status(),
         ]);
     }

@@ -25,10 +25,13 @@ $routes->get('admin/analytics', 'Site::adminAnalytics');
 $routes->post('admin/reviews/(:num)', 'EventReviews::decide/$1', ['filter' => 'csrf']);
 $routes->get('about-us', 'Site::about');
 $routes->get('account', 'Site::account');
+$routes->get('account/photo', 'Account::photo');
 $routes->group('account', ['filter' => 'csrf'], static function (RouteCollection $routes): void {
     $routes->post('signup', 'Account::signup');
     $routes->post('login', 'Account::login');
     $routes->post('profile', 'Account::profile');
+    $routes->post('photo', 'Account::uploadPhoto');
+    $routes->post('photo/remove', 'Account::removePhoto');
     $routes->post('verify-email', 'Account::verifyEmail');
     $routes->post('resend-code', 'Account::resendCode');
     $routes->post('cancel-verification', 'Account::cancelVerification');

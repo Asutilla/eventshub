@@ -8,7 +8,7 @@ use CodeIgniter\Model;
 class UserModel extends Model
 {
     protected $table = 'users';
-    protected $allowedFields = ['name', 'email', 'password_hash', 'created_at', 'last_login_at', 'email_verified_at'];
+    protected $allowedFields = ['name', 'email', 'gender', 'password_hash', 'created_at', 'last_login_at', 'email_verified_at'];
 
     public function searchAssignees(array $terms, array $excluded): array
     {
@@ -56,7 +56,8 @@ class UserModel extends Model
         if ($id === null) {
             return null;
         }
-        $user = $this->select('id, name, email, is_admin, email_verified_at')->find($id);
+        $user = $this->select('users.id, users.name, users.email, users.gender, users.is_admin, users.email_verified_at, p.version')
+            ->join('user_profile_photos p', 'p.user_id = users.id', 'left')->find($id);
         if ($user === null) {
             session()->remove('accountId');
             return null;
@@ -64,7 +65,9 @@ class UserModel extends Model
         // Event and task records use string IDs.
         $user['id'] = 'db-user-' . $user['id'];
         $user['isAdmin'] = (bool) $user['is_admin'] && $user['email_verified_at'] !== null;
-        unset($user['is_admin'], $user['email_verified_at']);
+        $user['photoUrl'] = $user['version'] === null ? null
+            : parse_url(site_url('account/photo'), PHP_URL_PATH) . '?v=' . $user['version'];
+        unset($user['is_admin'], $user['email_verified_at'], $user['version']);
         return $user;
     }
 }

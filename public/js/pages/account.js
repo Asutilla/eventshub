@@ -7,18 +7,6 @@
 
   var EP = global.EP = global.EP || {};
 
-  function initials(name) {
-    return String(name || 'EventsHub').trim().split(/\s+/).map(function (part) { return part.charAt(0); }).slice(0, 2).join('').toUpperCase();
-  }
-
-  function setAvatar(user) {
-    var button = document.getElementById('avatarBtn');
-    if (!button || !user) return;
-    button.textContent = initials(user.name);
-    button.setAttribute('aria-label', 'Account: ' + user.name);
-    button.title = user.name;
-  }
-
   function init(root) {
     if (!root) return;
     var account = EP.account;
@@ -28,6 +16,11 @@
     var passwordForm = root.querySelector('#accountPasswordForm');
     var authCard = root.querySelector('#accountAuthCard');
     var profileCard = root.querySelector('#accountProfileCard');
+    var profileAvatar = root.querySelector('#accountProfileAvatar');
+    var photoInput = root.querySelector('#accountPhotoInput');
+    var uploadPhoto = root.querySelector('#accountUploadPhoto');
+    var removePhoto = root.querySelector('#accountRemovePhoto');
+    var photoError = root.querySelector('#accountPhotoError');
     var verificationCard = root.querySelector('#accountVerificationCard');
     var verificationForm = root.querySelector('#accountVerificationForm');
     var verificationEmail = root.querySelector('#verificationEmail');
@@ -67,12 +60,32 @@
     function showProfile(user) {
       authCard.hidden = true;
       profileCard.hidden = false;
-      root.querySelector('#accountProfileInitials').textContent = initials(user.name);
-      root.querySelector('#accountProfileName').textContent = user.name;
-      root.querySelector('#accountProfileEmail').textContent = user.email;
-      profileForm.querySelector('[name="name"]').value = user.name;
-      profileForm.querySelector('[name="email"]').value = user.email;
-      setAvatar(user);
+      profileForm.elements.name.value = user.name;
+      profileForm.elements.email.value = user.email;
+      profileForm.elements.gender.value = user.gender ?? '';
+      showPhoto(user);
+    }
+
+    function showPhoto(user) {
+      EP.ui.renderAvatar(profileAvatar, user);
+      EP.ui.renderAccountAvatar(user);
+      removePhoto.hidden = !user.photoUrl;
+    }
+
+    async function changePhoto(file) {
+      uploadPhoto.disabled = true;
+      removePhoto.disabled = true;
+      showError(photoError);
+      var result = file ? await account.uploadPhoto(file) : await account.removePhoto();
+      uploadPhoto.disabled = false;
+      removePhoto.disabled = false;
+      if (!result.ok) {
+        showError(photoError, result.error);
+        return;
+      }
+      showPhoto(result.user);
+      if (!file) uploadPhoto.focus();
+      EP.ui.toast(file ? 'Your profile photo has been updated' : 'Your profile photo has been removed');
     }
 
     function showError(target, message) {
@@ -264,11 +277,19 @@
       });
     });
 
+    uploadPhoto.addEventListener('click', function () { photoInput.click(); });
+    photoInput.addEventListener('change', function () {
+      var file = photoInput.files[0];
+      photoInput.value = '';
+      if (file) changePhoto(file);
+    });
+    removePhoto.addEventListener('click', function () { changePhoto(); });
+
     profileForm.addEventListener('submit', function (event) {
       event.preventDefault();
       var data = new FormData(profileForm);
       var error = root.querySelector('#accountProfileError');
-      account.updateProfile({ name: data.get('name'), email: data.get('email') }).then(function (result) {
+      account.updateProfile({ name: data.get('name'), email: data.get('email'), gender: data.get('gender') }).then(function (result) {
         handleAccountResult(result, error, function (user) {
           showProfile(user);
           if (EP.ui) EP.ui.toast('Your profile has been updated');
