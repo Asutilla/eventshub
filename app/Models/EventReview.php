@@ -11,6 +11,8 @@ use Throwable;
 
 class EventReview
 {
+    public const EXEMPT = 'approval_exempt';
+
     public function __construct(private BaseConnection $db)
     {
     }
@@ -21,8 +23,11 @@ class EventReview
             ->orderBy('id', 'DESC')->limit(1)->get()->getRowArray();
     }
 
-    public static function state(?string $status, string $registrationStatus): string
+    public static function state(?string $status, string $registrationStatus, bool $approvalExempt = false): string
     {
+        if ($approvalExempt) {
+            return self::EXEMPT;
+        }
         if ($status === null) {
             return $registrationStatus === 'private' ? 'draft' : 'previously_published';
         }
@@ -31,7 +36,7 @@ class EventReview
 
     public static function canPublish(string $state): bool
     {
-        return in_array($state, ['approved', 'previously_published'], true);
+        return in_array($state, ['approved', 'previously_published', self::EXEMPT], true);
     }
 
     public static function approvalTimestamp(string $state, ?string $reviewedAt): ?int

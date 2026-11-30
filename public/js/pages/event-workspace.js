@@ -29,7 +29,7 @@
     var status = event.registrationStatus === 'private' ? 'Private' : (open ? 'Open' : 'Closed');
     var description = status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
       'New sign-ups stop when registration closes or the event starts.';
-    if (status === 'Private' && event.reviewStatus !== 'approved') {
+    if (status === 'Private' && !event.hasApproval) {
       description = 'Registration stays private until a campus admin approves the event and you open it.';
     }
     return '<section class="card event-control-card" aria-labelledby="registrationTitle">' +

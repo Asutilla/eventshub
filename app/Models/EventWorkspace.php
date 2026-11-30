@@ -73,7 +73,7 @@ class EventWorkspace
         $db = db_connect();
         $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
                 e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,
-                e.start_time AS startTime, e.end_time AS endTime, e.archived_at AS archivedAt,
+                e.start_time AS startTime, e.end_time AS endTime, e.archived_at AS archivedAt, e.approval_exempt,
                 r.id AS reviewId, r.status AS reviewStatus, r.note AS reviewNote, r.reviewed_at AS reviewedAt, reviewer.name AS reviewerName,
                 CONCAT('db-user-', u.id) AS createdByUserId, u.name AS organizer
             FROM events e JOIN users u ON u.id=e.organizer_id
@@ -94,8 +94,8 @@ class EventWorkspace
             $event['endTimestamp'] = EventDiscovery::scheduledEnd($event['date'], $event['endTime'])->getTimestamp();
             $event['endTime'] = substr($event['endTime'] ?? '', 0, 5);
             $event['archived'] = $event['archivedAt'] !== null;
-            unset($event['archivedAt']);
-            $event['reviewStatus'] = EventReview::state($event['reviewStatus'], $event['registrationStatus']);
+            $event['reviewStatus'] = EventReview::state($event['reviewStatus'], $event['registrationStatus'], (bool) $event['approval_exempt']);
+            unset($event['archivedAt'], $event['approval_exempt']);
             $event['reviewId'] = (string) $event['reviewId'];
             $event['approvedAt'] = EventReview::approvalTimestamp($event['reviewStatus'], $event['reviewedAt']);
             $event['hasApproval'] = EventReview::canPublish($event['reviewStatus']);

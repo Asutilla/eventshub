@@ -36,7 +36,7 @@ class Events extends BaseController
         }
 
         $this->db = db_connect();
-        $event = $this->db->table('events')->select('date, start_time, registration_status')
+        $event = $this->db->table('events')->select('date, start_time, registration_status, approval_exempt')
             ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
         if ($event === null) {
             return $this->reply(['error' => 'Only the event organizer can open Checker.'], 404);
@@ -48,7 +48,7 @@ class Events extends BaseController
     private function canOpenChecker(string $eventId, array $event): bool
     {
         $review = (new EventReview($this->db))->latest($eventId);
-        $state = EventReview::state($review['status'] ?? null, $event['registration_status']);
+        $state = EventReview::state($review['status'] ?? null, $event['registration_status'], (bool) $event['approval_exempt']);
 
         return EventReview::canPublish($state) && EventDiscovery::hasStarted($event);
     }
@@ -170,7 +170,8 @@ class Events extends BaseController
             if ($eventId === null) {
                 $id = $this->createEvent($userId, $data);
             } else {
-                $event = $this->db->query('SELECT organizer_id, date, start_time, end_time, registration_status, archived_at, auto_archive_exempt FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+                $event = $this->db->query('SELECT organizer_id, date, start_time, end_time, registration_status, archived_at,
+                    auto_archive_exempt, approval_exempt FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
                 if (! $event || (int) $event['organizer_id'] !== $userId) {
                     throw new DomainException('Only the event organizer can change this event.', 403);
                 }
@@ -244,7 +245,8 @@ class Events extends BaseController
         }
         if ($open) {
             $review = (new EventReview($this->db))->latest($eventId);
-            if (! EventReview::canPublish(EventReview::state($review['status'] ?? null, $event['registration_status']))) {
+            $state = EventReview::state($review['status'] ?? null, $event['registration_status'], (bool) $event['approval_exempt']);
+            if (! EventReview::canPublish($state)) {
                 throw new DomainException('A campus admin must approve this event before registration can open.', 409);
             }
         }
@@ -263,7 +265,7 @@ class Events extends BaseController
         if ($event['registration_status'] !== 'private') {
             throw new DomainException('This event has already been published.', 409);
         }
-        $state = EventReview::state($review['status'] ?? null, $event['registration_status']);
+        $state = EventReview::state($review['status'] ?? null, $event['registration_status'], (bool) $event['approval_exempt']);
         if ($action === 'withdraw-review') {
             if ($state !== 'pending') {
                 throw new DomainException('Only a pending submission can be withdrawn.', 409);
@@ -271,7 +273,10 @@ class Events extends BaseController
             $this->db->table('event_reviews')->where('id', $review['id'])->update(['status' => 'withdrawn']);
             return;
         }
-        if (! in_array($state, ['draft', 'changes_requested'], true)) {
+        if ($state === EventReview::EXEMPT && $action !== 'edit-details') {
+            throw new DomainException('This event does not require approval.', 409);
+        }
+        if (! in_array($state, ['draft', 'changes_requested', EventReview::EXEMPT], true)) {
             throw new DomainException('Only drafts and events with requested changes can be edited or submitted.', 409);
         }
         if ($action === 'edit-details') {
@@ -306,7 +311,10 @@ class Events extends BaseController
     {
         $key = $this->text($data, 'requestKey', 64, true);
         // Serialize retries for this organizer; a lost response must not create another event.
-        $this->db->query('SELECT id FROM users WHERE id=? FOR UPDATE', [$owner]);
+        $organizer = $this->db->query('SELECT is_admin, email_verified_at FROM users WHERE id=? FOR UPDATE', [$owner])->getRowArray();
+        if ($organizer === null) {
+            throw new DomainException('Sign in again before creating an event.', 401);
+        }
         $existing = $this->db->table('events')->where(['organizer_id' => $owner, 'request_key' => $key])->get()->getRowArray();
         if ($existing) {
             return (string) $existing['id'];
@@ -315,9 +323,11 @@ class Events extends BaseController
         if (! is_array($event)) {
             throw new DomainException('Invalid event details.');
         }
+        $approvalExempt = UserModel::isVerifiedAdmin($organizer);
         $details = $this->eventDetails($event) + [
             'budget_cents' => $this->number($event, 'budgetCents', 1),
             'organizer_id' => $owner, 'request_key' => $key, 'created_at' => gmdate('Y-m-d H:i:s'),
+            'approval_exempt' => (int) $approvalExempt,
         ];
         $this->db->table('events')->insert($details);
         $eventId = (string) $this->db->insertID();
@@ -341,7 +351,7 @@ class Events extends BaseController
             }
             $this->saveTask($eventId, $item, null, $requirementIds[$key] ?? null);
         }
-        if (($data['submitForReview'] ?? false) === true) {
+        if (! $approvalExempt && ($data['submitForReview'] ?? false) === true) {
             $this->submitReview($eventId, $details);
         }
         return $eventId;

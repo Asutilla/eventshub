@@ -1,6 +1,7 @@
 <?php
 use App\Models\CampusSchedule;
 use App\Models\EventDiscovery;
+use App\Models\EventReview;
 
 $selected = $calendar['selected'];
 $today = $calendar['today'];
@@ -11,6 +12,7 @@ $withinRange = static fn (DateTimeImmutable $date): bool => (int) $date->format(
 $labels = [
     'pending' => ['Pending review', 'badge--warning'],
     'approved' => ['Approved · not yet published', 'badge--success'],
+    EventReview::EXEMPT => ['No approval required · not yet published', 'badge--success'],
     'published' => ['Published', ''],
 ];
 ?>
@@ -18,7 +20,7 @@ $labels = [
   <div>
     <span class="eyebrow">Campus administration</span>
     <h1 class="page-title">Campus calendar</h1>
-    <p class="page-subtitle">See proposed and approved events together. Select a day to check its schedule and venue overlaps.</p>
+    <p class="page-subtitle">See events under review and events ready to publish. Select a day to check its schedule and venue overlaps.</p>
   </div>
 </header>
 

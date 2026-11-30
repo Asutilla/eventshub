@@ -20,7 +20,7 @@ class EventPlanningAssistant
         ['id' => 'create', 'icon' => 'calendar-plus', 'label' => 'Create an event', 'route' => 'events',
          'answer' => 'Sign in, go to Events, and select New Event. Add the schedule, venue, budget, requirements, and tasks in the wizard.'],
         ['id' => 'publish', 'icon' => 'clipboard-check', 'label' => 'Review and publish an event', 'route' => 'events',
-         'answer' => 'In your event’s Details tab, use Campus review to submit it for approval. After approval, use Student registration to open registration and publish the event.'],
+         'answer' => 'In Details, use Campus review to submit the event if approval is required. New events created by verified campus admins skip review. When eligible, use Student registration to open registration and publish the event.'],
         ['id' => 'alerts', 'icon' => 'bell', 'label' => 'Check notifications', 'route' => null,
          'answer' => 'Sign in and select the bell beside your profile photo. It turns red when you have unread notifications.'],
         ['id' => 'workshop', 'icon' => 'clipboard-list', 'label' => 'Plan a workshop', 'route' => null,
@@ -28,7 +28,7 @@ class EventPlanningAssistant
         ['id' => 'assign', 'icon' => 'users', 'label' => 'Task assignments', 'question' => 'How do I assign a task?', 'route' => null,
          'answer' => 'Open Tasks and add or edit a task. Under Search members by name, choose the account and save. You can also assign tasks during Task Delegation in the new event wizard.'],
         ['id' => 'open-registration', 'icon' => 'ticket', 'label' => 'How do I open registration?', 'route' => null,
-         'answer' => 'After campus approval, open the event’s Details tab. Under Student registration, select Open registration when you’re ready for students to sign up.'],
+         'answer' => 'In the event’s Details tab, select Open registration under Student registration. The event must be approved or marked No approval required, and it must not have started.'],
     ];
     private const MAX_FACTS = 6;
     private const MAX_SUGGESTIONS = 4;
@@ -38,7 +38,7 @@ class EventPlanningAssistant
     ];
     private const EVIDENCE_FIELDS = ['venue', 'date', 'startTime', 'endTime', 'attendees', 'budgetText'];
     private const GUIDE = [
-        'Approval and changes' => 'Approval does not open registration. If a campus reviewer requests changes, the organizer can read the feedback, edit the event details, and resubmit.',
+        'Approval and changes' => 'Approval does not open registration. New events created by verified campus admins are exempt, but existing drafts or submissions keep their workflow. If a campus reviewer requests changes, the organizer can read the feedback, edit the event details, and resubmit.',
         'Event-day check-in' => 'In the event workspace, the organizer can use Checker to scan a ticket QR code or find a registered attendee by name and record check-in.',
         'Campus administration' => 'Verified campus admins can open Account menu → Admin Panel. Review Queue is for approving submissions or requesting changes. Campus Calendar flags overlapping venue bookings as warnings.',
         'Attendance analytics' => 'In Admin Panel → Analytics, select an event date range. Completed published events contribute registrations and check-ins to the campus attendance rate. Upcoming events show sign-ups separately. Expected attendees is a planning estimate.',
@@ -108,7 +108,7 @@ class EventPlanningAssistant
                 'facts' => [], 'suggestions' => [], 'recordsOmitted' => false, 'action' => 'browse'];
         }
         if ($answer['kind'] === 'plan-event') {
-            return ['answer' => 'I can help you put together a draft and review it before submitting it for campus approval.',
+            return ['answer' => 'I can help you put together a draft and review it before you create the event.',
                 'facts' => [], 'suggestions' => [], 'recordsOmitted' => false, 'action' => 'plan-event'];
         }
         if ($answer['kind'] === 'unrelated') {

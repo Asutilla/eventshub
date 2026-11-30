@@ -454,8 +454,15 @@
     showError('');
     var titles = STEP_TITLES[step];
     document.getElementById('wizardTitle').textContent = titles[0];
-    document.getElementById('wizardSubtitle').textContent = step === 4 && draft.submitForReview
-      ? 'Confirm this plan before sending it to campus reviewers. Registration will stay closed.' : titles[1];
+    var isAdmin = EP.account.getCurrentUserSync()?.isAdmin;
+    var sendsForReview = draft.submitForReview && !isAdmin;
+    var subtitle = titles[1];
+    if (step === 4 && isAdmin) {
+      subtitle = 'No approval is required. The event stays private until you open registration.';
+    } else if (step === 4 && sendsForReview) {
+      subtitle = 'Confirm this plan before sending it to campus reviewers. Registration will stay closed.';
+    }
+    document.getElementById('wizardSubtitle').textContent = subtitle;
     metaEl.textContent = 'Step ' + step + ' of 4';
     stage.innerHTML = step === 1 ? stepOne() : step === 2 ? stepTwo() : step === 3 ? stepThree() : stepFour();
     if (step === 3) mountAssigneePickers();
@@ -471,7 +478,7 @@
     backBtn.hidden = step === 1;
     continueBtn.hidden = step === 4;
     createBtn.hidden = step !== 4;
-    createBtn.textContent = draft.submitForReview ? 'Create and submit for approval' : 'Create Event';
+    createBtn.textContent = sendsForReview ? 'Create and submit for approval' : 'Create event';
     if (EP.animations && !EP.animations.reduced()) {
       stage.style.animation = 'none';
       void stage.offsetWidth;
@@ -549,7 +556,7 @@
     draft = blankDraft();
     modified = false;
     close();
-    ui.toast(submitForReview ? 'Submitted for campus review — ' + created.title : 'Event created — ' + created.title);
+    ui.toast((created.reviewStatus === 'pending' ? 'Submitted for campus review — ' : 'Event created — ') + created.title);
     global.location.assign(EP.urls.events + '/' + encodeURIComponent(created.id) + '/details');
   }
 

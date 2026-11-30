@@ -37,13 +37,15 @@
     if (event.reviewStatus === 'previously_published') return '';
 
     var state = event.reviewStatus;
-    var editable = state === 'draft' || state === 'changes_requested';
+    var needsSubmission = state === 'draft' || state === 'changes_requested';
+    var editable = needsSubmission || (state === 'approval_exempt' && event.registrationStatus === 'private');
     var future = event.startTimestamp * 1000 > EP.eventCountdown.now();
     var copy = {
       draft: ['Draft', 'Save your event details, then submit them for campus review.'],
       pending: ['Pending review', 'The event is private while a campus admin reviews it. Withdraw the submission if you need to edit the details.'],
       changes_requested: ['Changes requested', 'Update the event using the feedback below, then resubmit for review.'],
-      approved: ['Approved', 'You can open registration when you’re ready to publish.']
+      approved: ['Approved', 'You can open registration when you’re ready to publish.'],
+      approval_exempt: ['No approval required', 'This event was created by a verified campus admin.']
     }[state];
     var reviewed = event.reviewedAt
       ? '<p class="muted">Reviewed by ' + escape(event.reviewerName) + ' · ' +
@@ -56,9 +58,9 @@
       '<p class="muted">' + copy[1] + '</p>' + reviewed +
       (event.reviewNote ? '<p class="event-review-feedback">' + escape(event.reviewNote) + '</p>' : '') +
       (editable ? editForm(event) : '') +
-      (editable && future ? '<button type="button" class="btn btn--secondary" data-review-submit="true">' +
+       (needsSubmission && future ? '<button type="button" class="btn btn--secondary" data-review-submit="true">' +
         (state === 'changes_requested' ? 'Resubmit for review' : 'Submit for review') + '</button>' : '') +
-      (editable && !future ? '<p class="muted">Set a future start time before submitting for review.</p>' : '') +
+       (needsSubmission && !future ? '<p class="muted">Set a future start time before submitting for review.</p>' : '') +
       (state === 'pending' ? '<button type="button" class="btn btn--secondary" data-review-submit="false">Withdraw submission</button>' : '') +
       '</section>';
   }

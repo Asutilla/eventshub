@@ -55,10 +55,10 @@
 
   <section class="card admin-section" aria-labelledby="adminWeekTitle">
     <div class="admin-section__heading">
-      <h2 class="section-heading" id="adminWeekTitle">This week’s approved &amp; published events</h2>
+      <h2 class="section-heading" id="adminWeekTitle">This week’s events ready to publish or already published</h2>
     </div>
     <?php if (! $approved): ?>
-      <p class="muted">No approved or published events this week.</p>
+      <p class="muted">No events ready to publish or already published this week.</p>
     <?php endif; ?>
     <?php foreach ($approved as $event): ?>
       <div class="admin-list-row">
@@ -67,7 +67,11 @@
           <div class="meta-text"><?= esc((new DateTimeImmutable($event['date']))->format('D, M j') . ' · ' . CampusSchedule::timeLabel($event)) ?></div>
           <div class="meta-text"><?= esc($event['venue']) ?></div>
         </div>
-        <span class="badge<?= $event['schedule_status'] === 'approved' ? ' badge--success' : '' ?>"><?= $event['schedule_status'] === 'approved' ? 'Approved' : 'Published' ?></span>
+        <span class="badge<?= $event['schedule_status'] === 'published' ? '' : ' badge--success' ?>"><?= match ($event['schedule_status']) {
+          'approved' => 'Approved',
+          'published' => 'Published',
+          default => 'No approval required',
+        } ?></span>
       </div>
     <?php endforeach; ?>
   </section>
