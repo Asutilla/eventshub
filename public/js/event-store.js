@@ -69,9 +69,9 @@
   var store = {
     getState: function () { return state; },
 
-    askAboutEvent: async function (eventId, question) {
-      var { response, result } = await request(encodeURIComponent(eventId) + '/assistant', { question: question }, 'asking a question');
-      if (!response.ok || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
+    askAboutEvent: async function (eventId, question, history) {
+      var { response, result } = await request(encodeURIComponent(eventId) + '/assistant', { question: question, history: history || [] }, 'asking a question');
+      if (!response.ok || typeof result.answer !== 'string' || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
         throw new Error(result.error || 'Could not ask the assistant. Try again or use Quick answers.');
       }
       return result;

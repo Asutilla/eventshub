@@ -40,6 +40,8 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
         window.EP.assistantConfig = <?= json_encode([
             'enabled' => $currentUser !== null && \App\Libraries\EventPlanningAssistant::isConfigured(),
             'maxQuestionLength' => \App\Libraries\EventPlanningAssistant::MAX_QUESTION_LENGTH,
+            'historyTurns' => \App\Libraries\EventPlanningAssistant::HISTORY_TURNS,
+            'historyReplyLength' => \App\Libraries\EventPlanningAssistant::HISTORY_REPLY_LENGTH,
             'url' => parse_url(site_url('assistant'), PHP_URL_PATH),
             'tokenUrl' => parse_url(site_url('workspace/token'), PHP_URL_PATH),
             'siteTopics' => \App\Libraries\EventPlanningAssistant::SITE_TOPICS,

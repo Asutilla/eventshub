@@ -23,6 +23,8 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
                 'content' => [[
                     'type' => 'output_text',
                     'text' => json_encode([
+                        'kind' => 'records',
+                        'answer' => 'Start with the overdue venue task.',
                         'factIds' => ['tasks-12', 'invented-task', 'tasks-13', 'tasks-12', 'requirements-summary'],
                         'suggestions' => ['Confirm the venue first, then schedule a sound check.'],
                     ]),
@@ -36,6 +38,8 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
             $this->assertFalse($options['json']['store']);
             $input = json_decode($options['json']['input'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('What should we tackle next?', $input['question']);
+            $this->assertSame('Help me prioritize.', $input['recentTurns'][0]['question']);
+            $this->assertArrayHasKey('Task assignments', $input['guide']);
             $this->assertStringNotContainsString('fixture-private', $options['json']['input']);
             $this->assertStringContainsString('(overdue)', $input['records']['tasks-12']);
 
@@ -53,8 +57,9 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
                     'status' => 'Todo', 'assigned' => false, 'assignee' => 'fixture-private-name'],
             ],
             'requirements' => [],
-        ]);
+        ], [['question' => 'Help me prioritize.', 'reply' => 'Start by looking at deadlines.']]);
 
+        $this->assertSame('Start with the overdue venue task.', $answer['answer']);
         $this->assertSame([
             ['text' => 'Task: Confirm venue — not marked complete; due 2000-01-01 (overdue); assigned.', 'section' => 'tasks'],
             ['text' => 'Task: Sound check — not marked complete; no deadline recorded; unassigned.', 'section' => 'tasks'],
@@ -62,5 +67,42 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
         ], $answer['facts']);
         $this->assertSame(['Confirm the venue first, then schedule a sound check.'], $answer['suggestions']);
         $this->assertFalse($answer['recordsOmitted']);
+    }
+
+    public function testUnsupportedAndConfirmationQuestionsDoNotDisplayModelClaims(): void
+    {
+        $http = $this->createMock(CURLRequest::class);
+        $kinds = ['unrelated', 'records', 'confirmation'];
+        $http->expects($this->exactly(3))->method('post')->willReturnCallback(function () use (&$kinds) {
+            $response = $this->createStub(ResponseInterface::class);
+            $response->method('getStatusCode')->willReturn(200);
+            $response->method('getBody')->willReturn(json_encode([
+                'status' => 'completed',
+                'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
+                    'type' => 'output_text', 'text' => json_encode([
+                        'kind' => array_shift($kinds), 'answer' => 'Unsupported claim', 'factIds' => ['unknown', 'tasks-9'],
+                        'suggestions' => ['Unsupported advice'],
+                    ]),
+                ]]]],
+            ]));
+            return $response;
+        });
+        Services::injectMock('curlrequest', $http);
+        $assistant = new EventPlanningAssistant();
+        $offTopic = $assistant->answer('Solve my algebra homework.');
+        $this->assertStringContainsString('campus event planning', $offTopic['answer']);
+        $this->assertSame([], $offTopic['suggestions']);
+        $missing = $assistant->answer('Is our projector booked?');
+        $this->assertStringContainsString('workspace', $missing['answer']);
+        $this->assertSame([], $missing['facts']);
+        $this->assertSame([], $missing['suggestions']);
+        $confirmation = $assistant->answer('Have we booked the projector?', [
+            'event' => ['title' => 'Workshop', 'category' => 'Workshop', 'date' => '2099-12-31', 'start_time' => '09:00'],
+            'tasks' => [['id' => 9, 'title' => 'Prepare projector', 'status' => 'Todo', 'assigned' => false, 'due_date' => null]],
+            'requirements' => [],
+        ]);
+        $this->assertStringContainsString('can’t confirm', $confirmation['answer']);
+        $this->assertStringContainsString('Prepare projector', $confirmation['facts'][0]['text']);
+        $this->assertSame([], $confirmation['suggestions']);
     }
 }

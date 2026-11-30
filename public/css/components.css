@@ -465,6 +465,11 @@
 .ai-response p { margin: 0; }
 .ai-response ul + h3, .ai-response ul + p { margin-top: 10px; }
 .ai-response ul { margin: 8px 0 0; padding-left: 18px; }
+.ai-chat:not(:empty) { max-height: 38dvh; overflow-y: auto; margin-bottom: 12px; }
+.ai-chat .ai-response:first-child { margin-top: 0; }
+.ai-response .ai-chat__question { margin-bottom: 8px; color: var(--text-muted); }
+.ai-answer { white-space: pre-line; }
+.ai-answer + h3 { margin-top: 10px; }
 
 /* ============================================================
    CALENDAR

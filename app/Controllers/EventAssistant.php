@@ -19,11 +19,22 @@ class EventAssistant extends BaseController
         }
 
         $body = $this->request->getBody() ?? '';
-        $data = strlen($body) <= 8192 ? json_decode($body, true) : null;
+        $data = strlen($body) <= 65536 ? json_decode($body, true) : null;
         $question = is_string($data['question'] ?? null) ? trim($data['question']) : '';
         $limit = EventPlanningAssistant::MAX_QUESTION_LENGTH;
         if ($question === '' || mb_strlen($question) > $limit) {
             return $this->reply(['error' => "Enter a question of up to {$limit} characters."], 422);
+        }
+        $history = $data['history'] ?? [];
+        if (! is_array($history) || ! array_is_list($history) || count($history) > EventPlanningAssistant::HISTORY_TURNS) {
+            return $this->reply(['error' => 'Invalid chat history. Reload to start a new chat.'], 422);
+        }
+        foreach ($history as $turn) {
+            if (! is_array($turn) || count($turn) !== 2 || ! is_string($turn['question'] ?? null)
+                || ! is_string($turn['reply'] ?? null) || mb_strlen($turn['question']) > $limit
+                || mb_strlen($turn['reply']) > EventPlanningAssistant::HISTORY_REPLY_LENGTH) {
+                return $this->reply(['error' => 'Invalid chat history. Reload to start a new chat.'], 422);
+            }
         }
 
         try {
@@ -47,9 +58,7 @@ class EventAssistant extends BaseController
             // Persist the regenerated CSRF token and release the session before waiting for the provider.
             $session->close();
             $assistant = new EventPlanningAssistant();
-            return $this->reply($planning === null
-                ? $assistant->answerAboutSite($question)
-                : $assistant->answer($question, $planning));
+            return $this->reply($assistant->answer($question, $planning, $history));
         } catch (Throwable) {
             // Provider errors can include the question, event facts, or API key.
             log_message('error', 'EventsHub could not answer an event assistant question.');
