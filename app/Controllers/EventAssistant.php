@@ -21,6 +21,7 @@ class EventAssistant extends BaseController
         $body = $this->request->getBody() ?? '';
         $data = strlen($body) <= 65536 ? json_decode($body, true) : null;
         $question = is_string($data['question'] ?? null) ? trim($data['question']) : '';
+        $draftPlan = $eventId === null && ($data['draftPlan'] ?? null) === true;
         $limit = EventPlanningAssistant::MAX_QUESTION_LENGTH;
         if ($question === '' || mb_strlen($question) > $limit) {
             return $this->reply(['error' => "Enter a question of up to {$limit} characters."], 422);
@@ -49,16 +50,19 @@ class EventAssistant extends BaseController
                 return $this->reply(['error' => 'AI questions are not set up yet. You can still use Quick answers.'], 503);
             }
 
-            $retry = (new EventAssistantLimit())->reserve($userId);
-            if ($retry > 0) {
-                return $this->reply(['error' => 'You’ve reached today’s AI question limit. Try again after midnight UTC or use Quick answers.'], 429)
-                    ->setHeader('Retry-After', (string) $retry);
+            $limit = (new EventAssistantLimit())->reserve($userId);
+            if ($limit !== null) {
+                $message = $limit['limit'] === 'day'
+                    ? 'You’ve reached today’s 30-question limit. Try again after midnight UTC.'
+                    : "You can ask 3 AI questions per minute. Try again in {$limit['retryAfter']} seconds.";
+                return $this->reply(['error' => $message . ' Quick answers are still available.'] + $limit, 429)
+                    ->setHeader('Retry-After', (string) $limit['retryAfter']);
             }
 
             // Persist the regenerated CSRF token and release the session before waiting for the provider.
             $session->close();
             $assistant = new EventPlanningAssistant();
-            return $this->reply($assistant->answer($question, $planning, $history));
+            return $this->reply($draftPlan ? $assistant->draftPlan($question) : $assistant->answer($question, $planning, $history));
         } catch (Throwable) {
             // Provider errors can include the question, event facts, or API key.
             log_message('error', 'EventsHub could not answer an event assistant question.');

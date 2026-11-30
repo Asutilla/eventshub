@@ -131,6 +131,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <?php endif; ?>
     <?php if ($hasWizard): ?>
     <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/ai-event-plan.js') ?>"></script>
     <?php endif; ?>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>

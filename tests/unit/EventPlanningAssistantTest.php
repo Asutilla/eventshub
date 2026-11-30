@@ -109,4 +109,30 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
         $this->assertStringContainsString('published events', $upcoming['answer']);
         $this->assertSame([], $upcoming['suggestions']);
     }
+
+    public function testDraftKeepsSuggestionsButDropsDetailsWithoutEvidenceInTheIdea(): void
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(json_encode([
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
+                'type' => 'output_text', 'text' => json_encode([
+                    'title' => 'Photography workshop', 'date' => '2099-01-01', 'venue' => 'Room A',
+                    'attendees' => '30', 'requirements' => ['Projector', 'Projector'],
+                    'evidence' => ['date' => '', 'venue' => 'Room A', 'attendees' => '30 students'],
+                ]),
+            ]]]],
+        ]));
+        $http = $this->createMock(CURLRequest::class);
+        $http->expects($this->once())->method('post')->willReturn($response);
+        Services::injectMock('curlrequest', $http);
+
+        $draft = (new EventPlanningAssistant())->draftPlan('A photography workshop for 30 students.')['draft'];
+        $this->assertSame('Photography workshop', $draft['event']['title']);
+        $this->assertSame('30', $draft['event']['attendees']);
+        $this->assertSame('', $draft['event']['date']);
+        $this->assertSame('', $draft['event']['venue']);
+        $this->assertSame(['Projector'], $draft['requirements']);
+    }
 }

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Four-step event creation wizard — integer-cent arithmetic.
-   Always opens on Step 1; discard confirmation only for modified drafts.
+   New events start on Step 1; assistant plans open on the review step.
    ========================================================================== */
 
 (function (global) {
@@ -130,7 +130,8 @@
     });
   }
 
-  function open() {
+  function open(plan) {
+    if (!overlay || !overlay.hidden) return false;
     if (!EP.account.getCurrentUserSync()) {
       ui.toast('Sign in to create an event.');
       global.location.assign(EP.urls.account);
@@ -138,15 +139,23 @@
     }
     lastFocus = document.activeElement;
     draft = blankDraft();
-    modified = false;
-    step = 1;
+    modified = Boolean(plan);
+    step = plan ? 4 : 1;
+    if (plan) {
+      draft.submitForReview = true;
+      Object.assign(draft.event, plan.event);
+      plan.requirements.forEach(function (name, index) {
+        addCatalogRequirement({ id: 'custom-plan-' + index, name: name, description: 'Event preparation.', task: name });
+      });
+    }
     discardOpen = false;
     discard.hidden = true;
     errorEl.hidden = true;
     ui.setOverlay(overlay, true);
     renderStep();
-    var first = stage.querySelector('input, select, textarea, button');
+    var first = plan ? backBtn : stage.querySelector('input, select, textarea, button');
     if (first) global.setTimeout(function () { first.focus(); }, 40);
+    return true;
   }
 
   function close() {
@@ -324,7 +333,13 @@
     }).join('');
     var total = store.parseCurrencyToCents(draft.event.budgetText);
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
-    return cards + '<section class="requirement-custom"><div><strong>Others</strong><p>Add a custom requirement for this event.</p></div><button type="button" class="btn btn--secondary btn--sm" data-action="add-custom-requirement">Add Custom</button></section>' +
+    var custom = draft.requirements.map(function (item, index) {
+      if (REQUIREMENT_CATALOG.some(function (entry) { return entry.id === item.catalogId; })) return '';
+      return '<div class="requirement-custom"><strong>' + ui.escapeHtml(item.name) + '</strong>' +
+        '<button type="button" class="btn btn--ghost btn--sm" data-remove-row="requirement" data-index="' + index +
+        '" aria-label="Remove ' + ui.escapeHtml(item.name) + '">Remove</button></div>';
+    }).join('');
+    return cards + custom + '<section class="requirement-custom"><div><strong>Others</strong><p>Add a custom requirement for this event.</p></div><button type="button" class="btn btn--secondary btn--sm" data-action="add-custom-requirement">Add Custom</button></section>' +
       '<p class="meta-text">' + draft.requirements.length + ' requirements selected. Each selected item creates a task in the next step.</p>' +
       '<section class="wizard-budget-live" id="wizardBudgetSummary" aria-label="Live budget allocation">' + budgetSummaryMarkup(total, allocated) + '</section>';
   }
@@ -439,7 +454,8 @@
     showError('');
     var titles = STEP_TITLES[step];
     document.getElementById('wizardTitle').textContent = titles[0];
-    document.getElementById('wizardSubtitle').textContent = titles[1];
+    document.getElementById('wizardSubtitle').textContent = step === 4 && draft.submitForReview
+      ? 'Confirm this plan before sending it to campus reviewers. Registration will stay closed.' : titles[1];
     metaEl.textContent = 'Step ' + step + ' of 4';
     stage.innerHTML = step === 1 ? stepOne() : step === 2 ? stepTwo() : step === 3 ? stepThree() : stepFour();
     if (step === 3) mountAssigneePickers();
@@ -455,6 +471,7 @@
     backBtn.hidden = step === 1;
     continueBtn.hidden = step === 4;
     createBtn.hidden = step !== 4;
+    createBtn.textContent = draft.submitForReview ? 'Create and submit for approval' : 'Create Event';
     if (EP.animations && !EP.animations.reduced()) {
       stage.style.animation = 'none';
       void stage.offsetWidth;
@@ -490,6 +507,7 @@
       return;
     }
     var e = draft.event;
+    var submitForReview = draft.submitForReview === true;
     var event = {
       title: String(e.title).trim(),
       description: String(e.description || '').trim(),
@@ -521,7 +539,7 @@
     saving = createBtn.disabled = true;
     var created;
     try {
-      created = await store.addEvent(event, tasks, requirements, draft.requestKey);
+      created = await store.addEvent(event, tasks, requirements, draft.requestKey, submitForReview);
     } catch (error) {
       showError(error.message + ' Your draft is preserved.');
       return;
@@ -531,7 +549,7 @@
     draft = blankDraft();
     modified = false;
     close();
-    ui.toast('Event created — ' + created.title);
+    ui.toast(submitForReview ? 'Submitted for campus review — ' + created.title : 'Event created — ' + created.title);
     global.location.assign(EP.urls.events + '/' + encodeURIComponent(created.id) + '/details');
   }
 

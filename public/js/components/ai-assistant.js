@@ -79,16 +79,18 @@
             '<p class="ai-panel__context">' + ui.escapeHtml(event ? event.title : 'Campus event help') + '</p></div></div>' +
             '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="ai-close" aria-label="Close assistant" autofocus>' + ui.icon('x') + '</button></header>' +
           '<div class="ai-chat" tabindex="0" role="region" aria-label="Chat transcript">' +
+            '<div class="ai-transcript">' +
             '<div class="ai-welcome"><h3>How can I help?</h3>' +
               '<p>' + (event ? 'Ask about this event’s tasks, deadlines, or what to plan next.' : 'Ask about EventsHub or get help planning a campus event.') + '</p>' +
               '<div class="ai-suggestions">' + topicButtons(starters) + '</div></div>' +
             '<div id="aiResponse" class="ai-messages" role="log" aria-label="Conversation"></div>' +
             '<div class="ai-status ai-message ai-message--assistant" role="status" hidden></div>' +
-            '<div id="aiQuickAnswers" class="ai-suggestions ai-quick-answers" hidden>' + topicButtons(topics) + '</div>' +
+            '<div id="aiQuickAnswers" class="ai-suggestions ai-quick-answers" hidden>' + topicButtons(topics) + '</div></div>' +
+            '<section class="ai-plan" aria-label="Event planner" hidden></section>' +
           '</div>' +
           '<footer class="ai-panel__foot">' +
-            '<button type="button" class="ai-quick-toggle" data-action="ai-quick" aria-expanded="false" aria-controls="aiQuickAnswers">' +
-              ui.icon('zap') + ' Quick answers</button>' +
+            '<div class="ai-actions"><button type="button" class="ai-quick-toggle" data-action="ai-quick" aria-expanded="false" aria-controls="aiQuickAnswers">' +
+              ui.icon('zap') + ' Quick answers</button>' + planButton() + '</div>' +
             (config.enabled
               ? '<form class="ai-form" method="post"><div class="ai-form__row">' +
                   '<label class="sr-only" for="aiQuestion">Message EventsHub</label>' +
@@ -107,7 +109,16 @@
       '</div>';
   }
 
-  function answerHtml(answer, event) {
+  function planButton(idea) {
+    if (!EP.account.getCurrentUserSync()) return '';
+    return EP.wizard
+      ? '<button type="button" class="ai-quick-toggle" data-action="ai-plan" data-idea="' + ui.escapeHtml(idea || '') +
+        '">' + ui.icon('calendar-plus') + ' Plan an event</button>'
+      : '<a class="ai-quick-toggle" href="' + ui.escapeHtml(EP.urls.events + '?plan=1') + '">' +
+        ui.icon('calendar-plus') + ' Plan an event</a>';
+  }
+
+  function answerHtml(answer, event, question) {
     var eventUrl = event ? EP.urls.events + '/' + encodeURIComponent(event.id) : null;
     var facts = event ? answer.facts.map(function (fact) {
       return '<li>' + ui.escapeHtml(fact.text) + '</li>';
@@ -115,6 +126,8 @@
     var action = '';
     if (answer.action === 'browse') {
       action = chatLink(EP.urls.home + '#upcoming-events', 'View upcoming events');
+    } else if (answer.action === 'plan-event') {
+      action = planButton(question);
     } else if (facts) {
       var tasks = answer.facts[0].section === 'tasks';
       action = chatLink(eventUrl + (tasks ? '/tasks' : '/details'), tasks ? 'View tasks' : 'View event details');
@@ -140,15 +153,17 @@
     return session.csrf;
   }
 
-  async function askAboutSite(text, userId, history) {
+  async function askAboutSite(text, userId, history, draftPlan = false) {
     var csrf = await currentToken(userId);
     var response = await global.fetch(EP.assistantConfig.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      body: JSON.stringify({ question: text, history: history, [EP.accountConfig.csrfName]: csrf })
+      body: JSON.stringify({ question: text, history: history, draftPlan: draftPlan, [EP.accountConfig.csrfName]: csrf })
     });
     var answer = await response.json().catch(function () { return {}; });
-    if (!response.ok || typeof answer.answer !== 'string' || !Array.isArray(answer.facts) || !Array.isArray(answer.suggestions)) {
+    var valid = draftPlan ? answer.draft?.event && Array.isArray(answer.draft.requirements)
+      : typeof answer.answer === 'string' && Array.isArray(answer.facts) && Array.isArray(answer.suggestions);
+    if (!response.ok || !valid) {
       throw new Error(answer.error || 'Could not ask the assistant. Try again or use Quick answers.');
     }
     return answer;
@@ -176,11 +191,43 @@
     var status = panel.querySelector('.ai-status');
     var quick = panel.querySelector('#aiQuickAnswers');
     var quickToggle = panel.querySelector('[data-action="ai-quick"]');
+    var transcript = panel.querySelector('.ai-transcript');
+    var footer = panel.querySelector('.ai-panel__foot');
+    var plannerRegion = panel.querySelector('.ai-plan');
     var mobile = global.matchMedia('(max-width: 760px)');
     var history = [];
     var siteQuestionRequested = false;
     var refreshingForms = new WeakSet();
     var refreshedForms = new WeakSet();
+    var planner = EP.wizard && EP.components.aiEventPlan && EP.components.aiEventPlan.mount(
+      plannerRegion,
+      function (idea) {
+        siteQuestionRequested = true;
+        return askAboutSite(idea, EP.account.getCurrentUserSync()?.id, [], true);
+      },
+      function (plan) {
+        if (EP.wizard.isOpen()) {
+          ui.toast('Finish or close the open event wizard first.', 'warning');
+          return;
+        }
+        panel.close();
+        EP.wizard.open(plan);
+      },
+      function () {
+        setPlanner(false);
+        panel.querySelector('.ai-panel__foot [data-action="ai-plan"]')?.focus();
+      }
+    );
+
+    function setPlanner(show, idea) {
+      plannerRegion.hidden = !show;
+      transcript.hidden = show;
+      footer.hidden = show;
+      if (show) {
+        planner.open(idea);
+        chat.scrollTop = 0;
+      }
+    }
 
     if (form && !event) {
       document.addEventListener('submit', async function (submission) {
@@ -210,7 +257,8 @@
       else panel.show();
       button.setAttribute('aria-expanded', 'true');
       updateViewport();
-      if (!mobile.matches && question) question.focus();
+      if (!plannerRegion.hidden) planner.open();
+      else if (!mobile.matches && question) question.focus();
     }
 
     function updateViewport() {
@@ -262,10 +310,12 @@
       if (panel.open) return;
       button.setAttribute('aria-expanded', 'false');
       showQuick(false);
-      button.focus({ preventScroll: true });
+      if (!EP.wizard?.isOpen()) button.focus({ preventScroll: true });
     });
     global.addEventListener('pagehide', function () {
       history = [];
+      planner?.reset();
+      setPlanner(false);
       messages.replaceChildren();
       welcome.hidden = false;
       if (form) {
@@ -300,7 +350,8 @@
           var result = event ? await store.askAboutEvent(event.id, text, history) : await askAboutSite(text, userId, history);
           if (history !== currentChat || EP.account.getCurrentUserSync()?.id !== userId) return;
           status.hidden = true;
-          appendMessage('assistant', answerHtml(result, event));
+          appendMessage('assistant', answerHtml(result, event, text));
+          ui.hydrateIcons(messages);
           var reply = [result.answer].concat(result.suggestions, result.facts.map(function (fact) { return fact.text; })).join('\n');
           remember(text, reply);
         } catch (error) {
@@ -322,6 +373,8 @@
         return;
       }
       if (e.target.closest('[data-action="ai-close"]')) { panel.close(); return; }
+      var planTrigger = e.target.closest('[data-action="ai-plan"]');
+      if (planTrigger && planner) { setPlanner(true, planTrigger.dataset.idea); return; }
       if (e.target.closest('[data-action="ai-quick"]')) { showQuick(quick.hidden); return; }
       if (e.target.closest('.ai-message__link') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
         panel.close();
@@ -344,6 +397,10 @@
       if (quick.hidden) panel.close();
       else { showQuick(false); quickToggle.focus(); }
     });
+    if (planner && EP.account.getCurrentUserSync() && new URLSearchParams(global.location.search).get('plan') === '1') {
+      open();
+      setPlanner(true);
+    }
   }
 
   EP.components = EP.components || {};

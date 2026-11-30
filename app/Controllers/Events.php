@@ -282,6 +282,11 @@ class Events extends BaseController
             $this->db->table('events')->where('id', $eventId)->update($details);
             return;
         }
+        $this->submitReview($eventId, $event);
+    }
+
+    private function submitReview(string $eventId, array $event): void
+    {
         if (EventDiscovery::hasStarted($event)) {
             throw new DomainException('Set a future start time before submitting this event.', 422);
         }
@@ -310,10 +315,11 @@ class Events extends BaseController
         if (! is_array($event)) {
             throw new DomainException('Invalid event details.');
         }
-        $this->db->table('events')->insert($this->eventDetails($event) + [
+        $details = $this->eventDetails($event) + [
             'budget_cents' => $this->number($event, 'budgetCents', 1),
             'organizer_id' => $owner, 'request_key' => $key, 'created_at' => gmdate('Y-m-d H:i:s'),
-        ]);
+        ];
+        $this->db->table('events')->insert($details);
         $eventId = (string) $this->db->insertID();
         $requirementIds = [];
         foreach ($this->items($data, 'requirements') as $item) {
@@ -334,6 +340,9 @@ class Events extends BaseController
                 throw new DomainException('A task refers to an unknown requirement.');
             }
             $this->saveTask($eventId, $item, null, $requirementIds[$key] ?? null);
+        }
+        if (($data['submitForReview'] ?? false) === true) {
+            $this->submitReview($eventId, $details);
         }
         return $eventId;
     }

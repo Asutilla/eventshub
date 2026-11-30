@@ -192,8 +192,10 @@
     getStatuses: function () { return clone(MD.statuses || []); },
     getTaskStatuses: function () { return clone(MD.taskStatuses || []); },
 
-    addEvent: async function (event, tasks, requirements, requestKey) {
-      var id = await write('create', { event: event, tasks: tasks, requirements: requirements, requestKey: requestKey });
+    addEvent: async function (event, tasks, requirements, requestKey, submitForReview) {
+      var fields = { event: event, tasks: tasks, requirements: requirements, requestKey: requestKey };
+      if (submitForReview) fields.submitForReview = true;
+      var id = await write('create', fields);
       return store.getEvent(id);
     },
 
