@@ -6,6 +6,7 @@ use App\Libraries\EventTicketMailer;
 use App\Models\EventDiscovery;
 use App\Models\EventReview;
 use App\Models\EventWorkspace;
+use App\Models\UserModel;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
 use DomainException;
@@ -24,6 +25,37 @@ class Events extends BaseController
     public function state(): ResponseInterface
     {
         return $this->reply(['state' => (new EventWorkspace())->forUser((int) session()->get('accountId'))]);
+    }
+
+    public function assignees(): ResponseInterface
+    {
+        $response = $this->response->noCache();
+        $users = new UserModel();
+        $user = $users->sessionProfile();
+        if ($user === null) {
+            return $response->setStatusCode(401)->setJSON(['error' => 'Sign in to search for members.']);
+        }
+
+        $query = $this->request->getGet('q');
+        $terms = is_string($query) && strlen($query) <= 320 && mb_strlen($query) <= 80
+            ? preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY)
+            : false;
+        if (! $terms) {
+            return $response->setJSON(['members' => []]);
+        }
+
+        $excluded = [];
+        foreach ((array) $this->request->getGet('exclude') as $id) {
+            if (is_string($id) && preg_match('/^db-user-([1-9][0-9]{0,19})$/D', $id, $match)) {
+                $excluded[] = $match[1];
+            }
+        }
+        if (! service('throttler')->check('assignees-' . $user['id'], 60, 60)) {
+            return $response->setStatusCode(429)->setJSON(['error' => 'Too many searches. Wait a moment and try again.']);
+        }
+        session()->close();
+
+        return $response->setJSON(['members' => $users->searchAssignees($terms, $excluded)]);
     }
 
     public function create(): ResponseInterface

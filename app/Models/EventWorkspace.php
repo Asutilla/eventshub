@@ -117,12 +117,13 @@ class EventWorkspace
                 due_date AS dueDate, budget_cents AS budgetCents, instructions, status')->whereIn('event_id', $ids)->orderBy('id')->get()->getResultArray();
             $assigned = [];
             if ($tasks) {
-                $rows = $db->table('task_assignees a')->select('a.task_id, u.id, u.name')->join('users u', 'u.id=a.user_id')
+                $rows = UserModel::selectAssigneeProfiles($db->table('task_assignees a'))
+                    ->select('a.task_id')->join('users u', 'u.id=a.user_id')
                     ->whereIn('a.task_id', array_column($tasks, 'id'))->orderBy('u.name')->get()->getResultArray();
                 foreach ($rows as $row) {
-                    $key = 'db-user-' . $row['id'];
-                    $members[$key] = ['id' => $key, 'name' => $row['name']];
-                    $assigned[$row['task_id']][] = $key;
+                    $member = UserModel::assigneeProfile($row);
+                    $members[$member['id']] = $member;
+                    $assigned[$row['task_id']][] = $member['id'];
                 }
             }
             foreach ($tasks as $task) {

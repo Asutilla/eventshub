@@ -184,7 +184,6 @@
       var registration = store.getRegistration(registrationId);
       return write(registration.eventId + '/check-in', { id: registrationId, method: method });
     },
-    getAssignableUsers: function () { return state.members.slice(); },
     getMember: function (id) {
       return state.members.find(function (member) { return member.id === id; }) || null;
     },
