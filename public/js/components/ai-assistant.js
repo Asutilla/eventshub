@@ -53,37 +53,54 @@
       : 'No gaps found in the recorded requirements for this event.';
   }
 
-  function render(event) {
+  function topicButtons(topics) {
+    return topics.map(function (topic) {
+      return '<button type="button" class="ai-suggestion" data-ai-suggest="' + ui.escapeHtml(topic.id) + '">' +
+        ui.icon(topic.icon) + ' ' + ui.escapeHtml(topic.question || topic.label) + '</button>';
+    }).join('');
+  }
+
+  function render(event, topics) {
     var config = EP.assistantConfig;
-    var topics = event ? MD.aiSuggestions : config.siteTopics;
-    var questionLabel = event ? 'Ask about this event or planning' : 'Ask about EventsHub or campus event planning';
-    var placeholder = event ? 'What should we tackle before Friday?' : 'What should I prepare for a campus workshop?';
+    var starters = event ? topics.slice(0, 3) : ['workshop', 'assign', 'open-registration'].map(function (id) {
+      return topics.find(function (topic) { return topic.id === id; });
+    }).filter(Boolean);
+    if (!starters.length) starters = topics.slice(0, 3);
     var privacy = 'Your question and recent chat' + (event ? ', along with selected event records,' : '') + ' are sent to the AI provider.';
     var unavailable = EP.account.getCurrentUserSync()
       ? 'AI questions are not set up yet. You can still use Quick answers.'
-      : '<a href="' + ui.escapeHtml(EP.urls.account) + '">Sign in to ask a question</a>, or choose a Quick answer below.';
+      : '<a href="' + ui.escapeHtml(EP.urls.account) + '">Sign in to send a message</a>. Quick answers are available now.';
     return '' +
       '<div class="ai-dock" id="aiDock">' +
-        '<section class="ai-panel" id="aiPanel" aria-labelledby="aiTitle" hidden>' +
-          '<div class="ai-panel__head"><h2 class="ai-panel__title" id="aiTitle">' + ui.icon('sparkles') + ' AI Assistant</h2>' +
-            '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="ai-close" aria-label="Close assistant">' + ui.icon('x') + '</button></div>' +
-          (config.enabled
-             ? '<div class="ai-chat" id="aiResponse" role="log" aria-label="Current conversation"></div>' +
-               '<form class="ai-form" method="post">' +
-                 '<label for="aiQuestion">' + questionLabel + '</label>' +
-                 '<textarea id="aiQuestion" name="question" rows="2" maxlength="' + config.maxQuestionLength +
-                   '" required aria-describedby="aiPrivacy" placeholder="' + placeholder + '"></textarea>' +
-                 '<p class="ai-panel__hint" id="aiPrivacy">' + privacy + ' Leave personal information out of your question.</p>' +
-                '<button class="btn btn--primary btn--sm" type="submit">Ask assistant</button>' +
-              '</form>' +
-               '<p class="ai-status" role="status"></p>'
-             : '<p class="ai-panel__hint">' + unavailable + '</p>') +
-          '<h3 class="ai-quick__title">Quick answers</h3>' +
-           '<div class="ai-suggestions">' + topics.map(function (s) {
-            return '<button type="button" class="ai-suggestion" data-ai-suggest="' + ui.escapeHtml(s.id) + '">' + ui.icon(s.icon) + ' ' + ui.escapeHtml(s.label) + '</button>';
-          }).join('') + '</div>' +
-          '<div class="ai-response" id="aiQuickResponse" aria-live="polite"></div>' +
-        '</section>' +
+        '<dialog class="ai-panel" id="aiPanel" aria-labelledby="aiTitle">' +
+          '<header class="ai-panel__head"><div class="ai-panel__identity">' +
+            '<span class="ai-panel__mark" aria-hidden="true">' + ui.icon('sparkles') + '</span>' +
+            '<div><h2 id="aiTitle" class="ai-panel__title">EventsHub Assistant</h2>' +
+            '<p class="ai-panel__context">' + ui.escapeHtml(event ? event.title : 'Campus event help') + '</p></div></div>' +
+            '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="ai-close" aria-label="Close assistant" autofocus>' + ui.icon('x') + '</button></header>' +
+          '<div class="ai-chat" tabindex="0" role="region" aria-label="Chat transcript">' +
+            '<div class="ai-welcome"><h3>How can I help?</h3>' +
+              '<p>' + (event ? 'Ask about this event’s tasks, deadlines, or what to plan next.' : 'Ask about EventsHub or get help planning a campus event.') + '</p>' +
+              '<div class="ai-suggestions">' + topicButtons(starters) + '</div></div>' +
+            '<div id="aiResponse" class="ai-messages" role="log" aria-label="Conversation"></div>' +
+            '<div class="ai-status ai-message ai-message--assistant" role="status" hidden></div>' +
+            '<div id="aiQuickAnswers" class="ai-suggestions ai-quick-answers" hidden>' + topicButtons(topics) + '</div>' +
+          '</div>' +
+          '<footer class="ai-panel__foot">' +
+            '<button type="button" class="ai-quick-toggle" data-action="ai-quick" aria-expanded="false" aria-controls="aiQuickAnswers">' +
+              ui.icon('zap') + ' Quick answers</button>' +
+            (config.enabled
+              ? '<form class="ai-form" method="post"><div class="ai-form__row">' +
+                  '<label class="sr-only" for="aiQuestion">Message EventsHub</label>' +
+                  '<textarea id="aiQuestion" name="question" rows="2" maxlength="' + config.maxQuestionLength +
+                    '" required aria-describedby="aiPrivacy" placeholder="Message EventsHub…"></textarea>' +
+                  '<button class="btn btn--primary ai-send" type="submit" aria-label="Send message">' +
+                    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>' +
+                '</div><p class="ai-panel__hint" id="aiPrivacy" title="' + ui.escapeHtml(privacy) + '">' +
+                  ui.escapeHtml(privacy) + ' Leave out personal information.</p></form>'
+              : '<p class="ai-panel__hint">' + unavailable + '</p>') +
+          '</footer>' +
+        '</dialog>' +
         '<button type="button" class="ai-button" data-action="ai-toggle" aria-expanded="false" aria-controls="aiPanel">' +
           ui.icon('sparkles') + '<span>AI Assistant</span>' +
         '</button>' +
@@ -93,18 +110,26 @@
   function answerHtml(answer, event) {
     var eventUrl = event ? EP.urls.events + '/' + encodeURIComponent(event.id) : null;
     var facts = event ? answer.facts.map(function (fact) {
-      var section = fact.section === 'tasks' ? 'tasks' : 'details';
-      return '<li>' + ui.escapeHtml(fact.text) + ' <a href="' + ui.escapeHtml(eventUrl + '/' + section) + '">' +
-        (section === 'tasks' ? 'View tasks' : 'View details') + '</a></li>';
+      return '<li>' + ui.escapeHtml(fact.text) + '</li>';
     }).join('') : '';
+    var action = '';
+    if (answer.action === 'browse') {
+      action = chatLink(EP.urls.home + '#upcoming-events', 'View upcoming events');
+    } else if (facts) {
+      var tasks = answer.facts[0].section === 'tasks';
+      action = chatLink(eventUrl + (tasks ? '/tasks' : '/details'), tasks ? 'View tasks' : 'View event details');
+    }
     var suggestions = answer.suggestions.map(function (suggestion) {
       return '<li>' + ui.escapeHtml(suggestion) + '</li>';
     }).join('');
     var body = '<p class="ai-answer">' + ui.escapeHtml(answer.answer) + '</p>' +
-      (facts ? '<h3>From your event</h3><ul>' + facts + '</ul>' : '') +
-      (suggestions ? '<h3>Suggested next steps</h3><ul>' + suggestions + '</ul>' : '');
-    return body +
-      (answer.recordsOmitted ? '<p>Some records were omitted. Unfinished items with deadlines were prioritized.</p>' : '');
+      (suggestions ? '<ul>' + suggestions + '</ul>' : '') +
+      (facts ? '<details><summary>Supporting records</summary><ul>' + facts + '</ul></details>' : '');
+    return body + (answer.recordsOmitted ? '<p class="ai-message__note">Some event records were omitted. Unfinished items with deadlines were prioritized.</p>' : '') + action;
+  }
+
+  function chatLink(url, label) {
+    return '<a class="ai-message__link" href="' + ui.escapeHtml(url) + '">' + label + ' <span aria-hidden="true">→</span></a>';
   }
 
   async function currentToken(userId) {
@@ -129,22 +154,30 @@
     return answer;
   }
 
-  function quickAnswer(kind, event) {
-    if (event) return responseFor(kind, event);
-    var topic = EP.assistantConfig.siteTopics.find(function (item) { return item.id === kind; });
-    if (!topic) return '';
+  function quickAnswer(topic, event) {
+    if (event) return responseFor(topic.id, event);
     var url = EP.urls[topic.route];
-    return '<p>' + ui.escapeHtml(topic.answer) +
-      (url ? ' <a href="' + ui.escapeHtml(url) + '">Go to Events</a>' : '') + '</p>';
+    return '<p>' + ui.escapeHtml(topic.answer) + '</p>' +
+      (topic.id === 'browse' ? chatLink(EP.urls.home + '#upcoming-events', 'View upcoming events')
+        : (url ? chatLink(url, 'Open Events') : ''));
   }
 
   function mount(root, event) {
-    root.innerHTML = render(event);
+    var topics = event ? MD.aiSuggestions : EP.assistantConfig.siteTopics;
+    root.innerHTML = render(event, topics);
     var panel = root.querySelector('#aiPanel');
     var button = root.querySelector('[data-action="ai-toggle"]');
     var form = panel.querySelector('.ai-form');
     var question = panel.querySelector('#aiQuestion');
-    var quickResponse = panel.querySelector('#aiQuickResponse');
+    var submit = form?.querySelector('[type="submit"]');
+    var chat = panel.querySelector('.ai-chat');
+    var messages = panel.querySelector('#aiResponse');
+    var welcome = panel.querySelector('.ai-welcome');
+    var status = panel.querySelector('.ai-status');
+    var quick = panel.querySelector('#aiQuickAnswers');
+    var quickToggle = panel.querySelector('[data-action="ai-quick"]');
+    var mobile = global.matchMedia('(max-width: 760px)');
+    var history = [];
     var siteQuestionRequested = false;
     var refreshingForms = new WeakSet();
     var refreshedForms = new WeakSet();
@@ -172,70 +205,144 @@
       });
     }
 
-    function open(openIt) {
-      panel.hidden = !openIt;
-      button.setAttribute('aria-expanded', String(openIt));
-      if (openIt) {
-        (question || panel.querySelector('.ai-suggestion')).focus();
-      }
+    function open() {
+      if (mobile.matches) panel.showModal();
+      else panel.show();
+      button.setAttribute('aria-expanded', 'true');
+      updateViewport();
+      if (!mobile.matches && question) question.focus();
     }
 
-    if (form) {
-      var submit = form.querySelector('[type="submit"]');
-      var status = panel.querySelector('.ai-status');
-      var response = panel.querySelector('#aiResponse');
-      var history = [];
-      global.addEventListener('pagehide', function () {
-        history = [];
-        response.replaceChildren();
+    function updateViewport() {
+      var viewport = global.visualViewport;
+      if (!panel.open || !mobile.matches || !viewport) return;
+      panel.style.setProperty('--ai-viewport-height', viewport.height + 'px');
+      panel.style.setProperty('--ai-viewport-top', viewport.offsetTop + 'px');
+    }
+
+    function showQuick(show) {
+      quick.hidden = !show;
+      quickToggle.setAttribute('aria-expanded', String(show));
+      if (show) quick.querySelector('button')?.focus();
+    }
+
+    function appendMessage(speaker, html) {
+      var message = document.createElement('div');
+      message.className = 'ai-message ai-message--' + speaker;
+      message.innerHTML = '<span class="sr-only">' + (speaker === 'user' ? 'You: ' : 'Assistant: ') + '</span>' + html;
+      messages.appendChild(message);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function startMessage(text) {
+      welcome.hidden = true;
+      showQuick(false);
+      appendMessage('user', '<p class="ai-answer">' + ui.escapeHtml(text) + '</p>');
+    }
+
+    function remember(text, reply) {
+      history.push({ question: text, reply: Array.from(reply).slice(0, EP.assistantConfig.historyReplyLength).join('') });
+      if (history.length > EP.assistantConfig.historyTurns) history.shift();
+    }
+
+    function setPending(pending) {
+      submit.disabled = pending;
+      quickToggle.disabled = pending;
+      status.hidden = !pending;
+    }
+
+    mobile.addEventListener('change', function () {
+      if (!panel.open) return;
+      panel.close();
+      open();
+    });
+    global.visualViewport?.addEventListener('resize', updateViewport);
+    global.visualViewport?.addEventListener('scroll', updateViewport);
+    panel.addEventListener('close', function () {
+      if (panel.open) return;
+      button.setAttribute('aria-expanded', 'false');
+      showQuick(false);
+      button.focus({ preventScroll: true });
+    });
+    global.addEventListener('pagehide', function () {
+      history = [];
+      messages.replaceChildren();
+      welcome.hidden = false;
+      if (form) {
         question.value = '';
-        status.textContent = '';
+        setPending(false);
+      }
+      if (panel.open) panel.close();
+    });
+
+    if (form) {
+      question.addEventListener('keydown', function (e) {
+        if (mobile.matches || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        form.requestSubmit();
       });
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (submit.disabled) return;
         var text = question.value.trim();
-        if (!text) { status.textContent = 'Enter a question.'; question.focus(); return; }
+        if (!text) { question.focus(); return; }
 
         var userId = EP.account.getCurrentUserSync()?.id;
         var currentChat = history;
-        submit.disabled = true;
-        status.textContent = 'Preparing your answer…';
+        startMessage(text);
+        question.value = '';
+        question.focus({ preventScroll: true });
+        status.innerHTML = '<span class="ai-typing" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Assistant is typing</span>';
+        setPending(true);
+        chat.scrollTop = chat.scrollHeight;
         if (!event) siteQuestionRequested = true;
         try {
           var result = event ? await store.askAboutEvent(event.id, text, history) : await askAboutSite(text, userId, history);
           if (history !== currentChat || EP.account.getCurrentUserSync()?.id !== userId) return;
-          status.textContent = '';
-          var exchange = document.createElement('article');
-          exchange.className = 'ai-response';
-          exchange.innerHTML = '<p class="ai-chat__question"><strong>You:</strong> ' + ui.escapeHtml(text) + '</p>' + answerHtml(result, event);
-          response.appendChild(exchange);
-          response.scrollTop = response.scrollHeight;
+          status.hidden = true;
+          appendMessage('assistant', answerHtml(result, event));
           var reply = [result.answer].concat(result.suggestions, result.facts.map(function (fact) { return fact.text; })).join('\n');
-          history.push({ question: text, reply: Array.from(reply).slice(0, EP.assistantConfig.historyReplyLength).join('') });
-          if (history.length > EP.assistantConfig.historyTurns) history.shift();
-          if (question.value.trim() === text) question.value = '';
+          remember(text, reply);
         } catch (error) {
           if (history === currentChat && EP.account.getCurrentUserSync()?.id === userId) {
-            status.textContent = error instanceof TypeError ? 'Could not reach EventsHub. Try again or use Quick answers.' : error.message;
+            status.hidden = true;
+            appendMessage('assistant', '<p>' + ui.escapeHtml(error instanceof TypeError
+              ? 'Could not reach EventsHub. Try again or use Quick answers.' : error.message) + '</p>');
+            if (!question.value) question.value = text;
           }
         } finally {
-          submit.disabled = false;
+          if (history === currentChat) setPending(false);
         }
       });
     }
 
     root.addEventListener('click', function (e) {
-      if (e.target.closest('[data-action="ai-toggle"]')) { open(panel.hidden); return; }
-      if (e.target.closest('[data-action="ai-close"]')) { open(false); button.focus(); return; }
+      if (e.target.closest('[data-action="ai-toggle"]')) {
+        if (panel.open) panel.close(); else open();
+        return;
+      }
+      if (e.target.closest('[data-action="ai-close"]')) { panel.close(); return; }
+      if (e.target.closest('[data-action="ai-quick"]')) { showQuick(quick.hidden); return; }
+      if (e.target.closest('.ai-message__link') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        panel.close();
+        return;
+      }
       var suggestion = e.target.closest('[data-ai-suggest]');
-      if (suggestion) {
-        quickResponse.innerHTML = quickAnswer(suggestion.getAttribute('data-ai-suggest'), event);
-        if (EP.animations) EP.animations.pulse(quickResponse);
+      if (suggestion && !submit?.disabled) {
+        var topic = topics.find(function (item) { return item.id === suggestion.dataset.aiSuggest; });
+        var text = topic.question || topic.label;
+        startMessage(text);
+        appendMessage('assistant', quickAnswer(topic, event));
+        // Event quick answers can include assignee names; keep those local.
+        if (!event && form) remember(text, topic.answer);
+        quickToggle.focus({ preventScroll: true });
       }
     });
     panel.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { open(false); button.focus(); }
+      if (e.key !== 'Escape' || e.isComposing) return;
+      e.preventDefault();
+      if (quick.hidden) panel.close();
+      else { showQuick(false); quickToggle.focus(); }
     });
   }
 

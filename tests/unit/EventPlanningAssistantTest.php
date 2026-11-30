@@ -72,8 +72,8 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
     public function testUnsupportedAndConfirmationQuestionsDoNotDisplayModelClaims(): void
     {
         $http = $this->createMock(CURLRequest::class);
-        $kinds = ['unrelated', 'records', 'confirmation'];
-        $http->expects($this->exactly(3))->method('post')->willReturnCallback(function () use (&$kinds) {
+        $kinds = ['unrelated', 'records', 'confirmation', 'browse'];
+        $http->expects($this->exactly(4))->method('post')->willReturnCallback(function () use (&$kinds) {
             $response = $this->createStub(ResponseInterface::class);
             $response->method('getStatusCode')->willReturn(200);
             $response->method('getBody')->willReturn(json_encode([
@@ -104,5 +104,9 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
         $this->assertStringContainsString('can’t confirm', $confirmation['answer']);
         $this->assertStringContainsString('Prepare projector', $confirmation['facts'][0]['text']);
         $this->assertSame([], $confirmation['suggestions']);
+        $upcoming = $assistant->answer('Are there upcoming campus events?');
+        $this->assertSame('browse', $upcoming['action']);
+        $this->assertStringContainsString('published events', $upcoming['answer']);
+        $this->assertSame([], $upcoming['suggestions']);
     }
 }
