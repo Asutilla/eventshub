@@ -22,10 +22,11 @@ $tabs = [
 
 <nav class="tabs" aria-label="Event sections">
   <?php foreach ($tabs as $section) : ?>
-    <a class="tab<?= $tab === $section['id'] ? ' is-active' : '' ?>" href="<?= esc(parse_url(site_url("events/{$eventId}/{$section['id']}"), PHP_URL_PATH), 'attr') ?>"<?= $tab === $section['id'] ? ' aria-current="page"' : '' ?>>
+    <a class="tab<?= $tab === $section['id'] ? ' is-active' : '' ?>" href="<?= esc(parse_url(site_url("events/{$eventId}/{$section['id']}"), PHP_URL_PATH), 'attr') ?>"<?= $tab === $section['id'] ? ' aria-current="page"' : '' ?><?= $section['id'] === 'planner' ? ' id="checkerTab" aria-disabled="true" aria-describedby="checkerAvailability"' : '' ?>>
       <i data-lucide="<?= esc($section['icon'], 'attr') ?>" aria-hidden="true"></i><span><?= esc($section['label']) ?></span>
     </a>
   <?php endforeach; ?>
 </nav>
+<p class="muted checker-availability" id="checkerAvailability" role="status" hidden></p>
 
 <div id="workspacePanel" class="workspace-panel"></div>

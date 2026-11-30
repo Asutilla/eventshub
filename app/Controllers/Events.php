@@ -28,6 +28,31 @@ class Events extends BaseController
         return $this->reply(['state' => (new EventWorkspace())->forUser((int) session()->get('accountId'))]);
     }
 
+    public function checker(string $eventId): ResponseInterface
+    {
+        $userId = (int) session()->get('accountId');
+        if (! $userId) {
+            return $this->reply(['error' => 'Sign in to open Checker.'], 401);
+        }
+
+        $this->db = db_connect();
+        $event = $this->db->table('events')->select('date, start_time, registration_status')
+            ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
+        if ($event === null) {
+            return $this->reply(['error' => 'Only the event organizer can open Checker.'], 404);
+        }
+
+        return $this->reply(['open' => $this->canOpenChecker($eventId, $event)]);
+    }
+
+    private function canOpenChecker(string $eventId, array $event): bool
+    {
+        $review = (new EventReview($this->db))->latest($eventId);
+        $state = EventReview::state($review['status'] ?? null, $event['registration_status']);
+
+        return EventReview::canPublish($state) && EventDiscovery::hasStarted($event);
+    }
+
     public function assignees(): ResponseInterface
     {
         $response = $this->response->noCache();
@@ -154,6 +179,11 @@ class Events extends BaseController
                     $id = $eventId;
                 } elseif ($event['archived_at'] !== null) {
                     throw new DomainException('This event is archived. Restore it before making changes.', 409);
+                } elseif ($action === 'check-in') {
+                    if (! $this->canOpenChecker($eventId, $event)) {
+                        throw new DomainException('Checker opens when an approved event reaches its scheduled start.', 409);
+                    }
+                    $id = $this->changeEvent($eventId, $action, $data);
                 } elseif ($action === 'registration-status') {
                     $this->changeRegistrationStatus($eventId, $event, $data);
                     $id = $eventId;

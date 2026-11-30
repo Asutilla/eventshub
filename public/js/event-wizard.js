@@ -293,6 +293,7 @@
 
   function stepOne() {
     var e = draft.event;
+    var zone = ui.escapeHtml(EP.campusClock.timeZone === 'Asia/Manila' ? 'PHT' : EP.campusClock.timeZone);
     return '' +
       '<form class="form-grid" id="wizardForm" autocomplete="off">' +
         '<div class="field field--full"><label for="evTitle">Event name *</label><input id="evTitle" name="title" value="' + ui.escapeHtml(e.title) + '" placeholder="e.g. Design Systems Roundtable" required></div>' +
@@ -301,8 +302,8 @@
         '<div class="field"><label for="evVenue">Venue *</label><input id="evVenue" name="venue" value="' + ui.escapeHtml(e.venue) + '" placeholder="e.g. University Auditorium" required></div>' +
         '<div class="field"><label for="evDate">Event date *</label><input type="date" id="evDate" name="date" value="' + ui.escapeHtml(e.date) + '" required></div>' +
         '<div class="field"><label for="evAttendees">Expected attendees</label><input type="number" min="0" id="evAttendees" name="attendees" value="' + ui.escapeHtml(e.attendees) + '"></div>' +
-        '<div class="field"><label for="evStart">Start time *</label><input type="time" id="evStart" name="startTime" value="' + ui.escapeHtml(e.startTime) + '" required></div>' +
-        '<div class="field"><label for="evEnd">End time</label><input type="time" id="evEnd" name="endTime" value="' + ui.escapeHtml(e.endTime) + '"></div>' +
+        '<div class="field"><label for="evStart">Start time (' + zone + ') *</label><input type="time" id="evStart" name="startTime" value="' + ui.escapeHtml(e.startTime) + '" required></div>' +
+        '<div class="field"><label for="evEnd">End time (' + zone + ')</label><input type="time" id="evEnd" name="endTime" value="' + ui.escapeHtml(e.endTime) + '"></div>' +
         '<div class="field field--full"><label for="evBudget">Total budget * (₱)</label>' +
           '<input id="evBudget" name="budgetText" inputmode="decimal" value="' + ui.escapeHtml(e.budgetText) + '" placeholder="12500" required>' +
           '<span class="field__hint">Whole pesos or decimals — calculations use integer cents.</span></div>' +

@@ -97,8 +97,10 @@ class EventWorkspace
             unset($event['archivedAt']);
             $event['reviewStatus'] = EventReview::state($event['reviewStatus'], $event['registrationStatus']);
             $event['reviewId'] = (string) $event['reviewId'];
-            $event['registrationCanOpen'] = ! $event['archived'] && $event['startTimestamp'] > time()
-                && EventReview::canPublish($event['reviewStatus']);
+            $event['approvedAt'] = EventReview::approvalTimestamp($event['reviewStatus'], $event['reviewedAt']);
+            $event['hasApproval'] = EventReview::canPublish($event['reviewStatus']);
+            $event['hasStarted'] = $event['startTimestamp'] <= time();
+            $event['registrationCanOpen'] = ! $event['archived'] && ! $event['hasStarted'] && $event['hasApproval'];
             $owner = $event['createdByUserId'];
             if ($owner === 'db-user-' . $userId) {
                 $owned[] = $event['id'];

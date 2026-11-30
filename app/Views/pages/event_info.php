@@ -20,7 +20,12 @@ if ($publicEvent['endTime'] !== '') {
       <dt>Time</dt>
       <dd class="event-info__time">
         <?= esc($time . ' (' . config('App')->appTimezone . ')') ?>
-        <span class="badge badge--quiet tabular-nums" data-event-start="<?= esc((string) $publicEvent['startTimestamp'], 'attr') ?>" hidden></span>
+        <?php if ($publicEvent['hasApproval'] && ! $publicEvent['archived']): ?>
+          <span class="badge badge--quiet tabular-nums" data-event-start="<?= esc((string) $publicEvent['startTimestamp'], 'attr') ?>" hidden></span>
+        <?php endif; ?>
+        <?php if ($publicEvent['approvedAt'] !== null): ?>
+          <span class="meta-text" data-event-approved="<?= esc((string) $publicEvent['approvedAt'], 'attr') ?>" hidden></span>
+        <?php endif; ?>
       </dd>
     </div>
     <div class="info-list__row"><dt>Venue</dt><dd><?= esc($publicEvent['venue']) ?></dd></div>

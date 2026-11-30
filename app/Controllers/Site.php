@@ -95,6 +95,11 @@ class Site extends BaseController
         if ($event === null) {
             return $this->notFound();
         }
+        // Public event details are available only for already-published events.
+        $review = (new EventReview(db_connect()))->latest($eventId);
+        $reviewState = EventReview::state($review['status'] ?? null, 'closed');
+        $event['hasApproval'] = EventReview::canPublish($reviewState);
+        $event['approvedAt'] = EventReview::approvalTimestamp($reviewState, $review['reviewed_at'] ?? null);
         $userId = (int) session()->get('accountId');
         $ticket = session()->getFlashdata('registrationTicket');
 

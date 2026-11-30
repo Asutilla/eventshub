@@ -26,6 +26,11 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
           if (p && p.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         } catch (e) { /* defaults stay in the markup */ }
         window.EP = window.EP || {};
+        window.EP.campusClock = {
+          timeZone: <?= json_encode(config('App')->appTimezone, JSON_HEX_TAG) ?>,
+          now: <?= (int) floor(microtime(true) * 1000) ?>,
+          loadedAt: performance.now()
+        };
         window.EP.urls = <?= json_encode($urls, JSON_HEX_TAG) ?>;
         <?php if ($workspace !== null): ?>
         window.EP.workspaceUrl = <?= json_encode(parse_url(site_url('workspace'), PHP_URL_PATH)) ?>;

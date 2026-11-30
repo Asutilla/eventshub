@@ -100,9 +100,21 @@
       '</div>';
   }
 
-  function panelHtml(event, tab) {
-    if (tab === 'planner' && !store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id)) {
-      return '<p class="card">Only the event organizer can manage attendance.</p>';
+  function checkerLock(event, checkerConfirmed) {
+    if (!store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id)) {
+      return 'Only the event organizer can manage attendance.';
+    }
+    if (!event.hasApproval) return 'Checker opens at the scheduled start after campus approval.';
+    if (!event.hasStarted && !checkerConfirmed) {
+      return 'Checker opens ' + EP.eventCountdown.formatCampusTime(event.startTimestamp) + '.';
+    }
+    return '';
+  }
+
+  function panelHtml(event, tab, checkerConfirmed) {
+    if (tab === 'planner') {
+      var locked = checkerLock(event, checkerConfirmed);
+      if (locked) return '<section class="card"><h2 class="section-heading">Checker is locked</h2><p class="muted">' + ui.escapeHtml(locked) + '</p></section>';
     }
     if (tab === 'planner' && EP.components.planner) return EP.components.planner.render(event);
     if (tab === 'tasks' && EP.components.tasks) return EP.components.tasks.render(event);
@@ -120,10 +132,12 @@
       if (event.endTime) time += ' – ' + ui.formatTime(event.endTime);
       meta.innerHTML = '' +
         '<span>' + ui.icon('calendar') + ui.escapeHtml(ui.formatLongDate(event.date)) + '</span>' +
-        '<span>' + ui.icon('clock') + ui.escapeHtml(time) + '</span>' +
-        '<span class="badge badge--quiet tabular-nums" data-event-start="' + ui.escapeHtml(event.startTimestamp) + '" hidden></span>' +
+        '<span>' + ui.icon('clock') + ui.escapeHtml(time + ' ' + EP.eventCountdown.zoneLabel) + '</span>' +
+        (event.hasApproval && !event.archived ? '<span class="badge badge--quiet tabular-nums" data-event-start="' +
+          ui.escapeHtml(event.startTimestamp) + '" hidden></span>' : '') +
         '<span>' + ui.icon('map-pin') + ui.escapeHtml(event.venue || 'Venue TBA') + '</span>' +
-        '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>';
+        '<span>' + ui.icon('tag') + ui.escapeHtml(event.category || 'Other') + '</span>' +
+        (event.approvedAt != null ? '<span class="meta-text" data-event-approved="' + ui.escapeHtml(event.approvedAt) + '" hidden></span>' : '');
       EP.eventCountdown.update();
     }
     var status = root.querySelector('#workspaceStatus');
@@ -145,7 +159,7 @@
     var hint = root.querySelector('#archiveHint');
 
     function updateAvailability() {
-      var remaining = event.endTimestamp * 1000 - Date.now();
+      var remaining = event.endTimestamp * 1000 - EP.eventCountdown.now();
       button.disabled = !event.archived && remaining > 0;
       hint.textContent = event.archived ? 'Restore this event to make corrections. Registration stays closed.' :
         (button.disabled ? 'Available after the scheduled end. Events without an end time can be archived the next day.' :
@@ -217,24 +231,67 @@
       return;
     }
     var tab = TABS.indexOf(route.tab) >= 0 ? route.tab : 'details';
+    var checkerTab = root.querySelector('#checkerTab');
+    var availability = root.querySelector('#checkerAvailability');
+    var checkerConfirmed = false;
+    var checkingStart = false;
 
-    function refresh() {
+    function updateChecker(announce) {
+      var locked = checkerLock(event, checkerConfirmed);
+      if (locked) checkerTab.setAttribute('aria-disabled', 'true');
+      else checkerTab.removeAttribute('aria-disabled');
+      availability.textContent = locked || (announce ? 'Checker is now open.' : '');
+      availability.hidden = !availability.textContent;
+    }
+
+    async function confirmStart() {
+      if (checkingStart || checkerConfirmed || event.hasStarted || !event.hasApproval ||
+          !root.contains(checkerTab) || !store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id) ||
+          event.startTimestamp * 1000 > EP.eventCountdown.now()) return;
+      checkingStart = true;
+      try {
+        var response = await global.fetch(EP.workspaceUrl + '/' + encodeURIComponent(event.id) + '/checker', { cache: 'no-store' });
+        if (response.status === 401 || response.status === 404) return;
+        if (!response.ok || !(await response.json()).open) {
+          global.setTimeout(confirmStart, 2000);
+          return;
+        }
+        checkerConfirmed = true;
+        updateChecker(true);
+        if (tab === 'planner') refresh(true);
+      } catch (error) {
+        global.setTimeout(confirmStart, 5000);
+      } finally {
+        checkingStart = false;
+      }
+    }
+
+    checkerTab.addEventListener('click', function (e) {
+      if (checkerLock(event, checkerConfirmed)) e.preventDefault();
+    });
+    document.addEventListener('event-countdown-ended', confirmStart);
+
+    function refresh(announceChecker) {
       var updated = store.getEvent(event.id);
       if (!updated) return;
       event = updated;
       hydrateHead(root, event);
+      updateChecker(announceChecker === true);
       var panel = root.querySelector('#workspacePanel');
       if (panel) {
         if (tab === 'planner' && EP.components.planner && EP.components.planner.destroy) EP.components.planner.destroy();
-        panel.innerHTML = panelHtml(event, tab);
+        panel.innerHTML = panelHtml(event, tab, checkerConfirmed);
         wirePanel(root, event, tab, refresh);
       }
+      confirmStart();
     }
 
     hydrateHead(root, event);
+    updateChecker(false);
     var panel = root.querySelector('#workspacePanel');
-    if (panel) panel.innerHTML = panelHtml(event, tab);
+    if (panel) panel.innerHTML = panelHtml(event, tab, checkerConfirmed);
     wirePanel(root, event, tab, refresh);
+    confirmStart();
     var anchor = global.location.hash.slice(1);
     if (anchor === 'eventReview' || /^task-[1-9]\d*$/.test(anchor)) {
       var target = document.getElementById(anchor);

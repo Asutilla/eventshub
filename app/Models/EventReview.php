@@ -34,6 +34,13 @@ class EventReview
         return in_array($state, ['approved', 'previously_published'], true);
     }
 
+    public static function approvalTimestamp(string $state, ?string $reviewedAt): ?int
+    {
+        return $state === 'approved' && $reviewedAt !== null
+            ? (new DateTimeImmutable($reviewedAt, new DateTimeZone('UTC')))->getTimestamp()
+            : null;
+    }
+
     public function queue(int $reviewerId): array
     {
         $now = new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));

@@ -240,6 +240,8 @@
 .tab:hover { color: var(--text); }
 .tab.is-active { background: var(--text); color: var(--bg); }
 .workspace-panel { min-height: 320px; }
+.tab[aria-disabled="true"] { opacity: .66; cursor: not-allowed; }
+.checker-availability { margin: 0 0 var(--space-4); font-size: .85rem; }
 .panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .panel-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .workspace-panel .panel-grid + .event-control-card,

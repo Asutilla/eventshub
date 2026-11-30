@@ -118,8 +118,14 @@
   }
 
   function todayISO() {
-    var d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var clock = global.EP.campusClock;
+    var now = clock.now + global.performance.now() - clock.loadedAt;
+    var parts = new Intl.DateTimeFormat('en', {
+      timeZone: clock.timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(now);
+    var date = {};
+    parts.forEach(function (part) { date[part.type] = part.value; });
+    return date.year + '-' + date.month + '-' + date.day;
   }
 
   function renderAvatar(element, user) {
