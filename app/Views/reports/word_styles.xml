@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="141714"/><w:sz w:val="21"/></w:rPr></w:rPrDefault>
+    <w:pPrDefault><w:pPr><w:spacing w:after="65" w:line="255" w:lineRule="auto"/></w:pPr></w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Brand">
+    <w:name w:val="EventsHub Brand"/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:pBdr><w:bottom w:val="single" w:sz="10" w:space="6" w:color="1F9D68"/></w:pBdr>
+      <w:spacing w:after="220"/>
+    </w:pPr>
+    <w:rPr><w:b/><w:sz w:val="27"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ReportTitle">
+    <w:name w:val="Report Title"/>
+    <w:pPr><w:keepNext/><w:spacing w:after="45"/></w:pPr>
+    <w:rPr><w:b/><w:sz w:val="44"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="EventTitle">
+    <w:name w:val="Event Title"/>
+    <w:pPr><w:keepNext/><w:spacing w:after="55"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="177A51"/><w:sz w:val="30"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Metadata">
+    <w:name w:val="Event Metadata"/>
+    <w:pPr><w:spacing w:after="120"/></w:pPr>
+    <w:rPr><w:color w:val="545F56"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="SectionTitle">
+    <w:name w:val="Report Section"/>
+    <w:pPr><w:keepNext/><w:spacing w:before="185" w:after="80"/><w:outlineLvl w:val="0"/></w:pPr>
+    <w:rPr><w:b/><w:sz w:val="24"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="AttendanceLabel">
+    <w:name w:val="Attendance Label"/>
+    <w:pPr><w:spacing w:after="20"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="545F56"/><w:sz w:val="19"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="AttendanceValue">
+    <w:name w:val="Attendance Value"/>
+    <w:pPr><w:spacing w:after="0"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="177A51"/><w:sz w:val="34"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TableText">
+    <w:name w:val="Metric Label"/>
+    <w:pPr><w:spacing w:after="0"/></w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TableValue">
+    <w:name w:val="Metric Value"/><w:basedOn w:val="TableText"/>
+    <w:pPr><w:jc w:val="right"/></w:pPr>
+    <w:rPr><w:b/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="NegativeValue">
+    <w:name w:val="Over Budget Value"/><w:basedOn w:val="TableValue"/>
+    <w:rPr><w:color w:val="9E3737"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="RemarkLine">
+    <w:name w:val="Remark Line"/>
+    <w:pPr><w:spacing w:after="0" w:line="330" w:lineRule="atLeast"/></w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="SignatureHeading">
+    <w:name w:val="Signature Heading"/>
+    <w:pPr><w:keepNext/><w:spacing w:after="100"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="177A51"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="SignatureLine">
+    <w:name w:val="Signature Field"/>
+    <w:pPr><w:spacing w:after="100"/></w:pPr>
+  </w:style>
+  <w:style w:type="table" w:styleId="AttendanceTable">
+    <w:name w:val="Attendance Summary"/>
+    <w:tblPr>
+      <w:tblBorders><w:insideV w:val="single" w:sz="16" w:color="FFFFFF"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="110" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="110" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tcPr><w:shd w:val="clear" w:fill="EEF4EF"/></w:tcPr>
+  </w:style>
+  <w:style w:type="table" w:styleId="MetricTable">
+    <w:name w:val="Report Metrics"/>
+    <w:tblPr>
+      <w:tblBorders><w:top w:val="single" w:sz="8" w:color="1F9D68"/><w:bottom w:val="single" w:sz="4" w:color="DDE2DD"/><w:insideH w:val="single" w:sz="4" w:color="DDE2DD"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="66" w:type="dxa"/><w:left w:w="130" w:type="dxa"/><w:bottom w:w="66" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+  </w:style>
+  <w:style w:type="table" w:styleId="RemarksTable">
+    <w:name w:val="Remarks Box"/>
+    <w:tblPr>
+      <w:tblBorders><w:top w:val="single" w:sz="6" w:color="DDE2DD"/><w:left w:val="single" w:sz="6" w:color="DDE2DD"/><w:bottom w:val="single" w:sz="6" w:color="DDE2DD"/><w:right w:val="single" w:sz="6" w:color="DDE2DD"/></w:tblBorders>
+      <w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="130" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="130" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+  </w:style>
+  <w:style w:type="table" w:styleId="SignoffTable">
+    <w:name w:val="Report Sign-off"/>
+    <w:tblPr><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>
+  </w:style>
+</w:styles>

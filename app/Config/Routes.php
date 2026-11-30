@@ -8,7 +8,7 @@ $routes->get('/', 'Site::home');
 $routes->get('home', 'Site::home');
 $routes->get('events', 'Site::events');
 $routes->get('events/(:num)/info', 'Site::eventInfo/$1');
-$routes->get('events/(:num)/report\.csv', 'EventReports::download/$1');
+$routes->get('events/(:num)/report\.docx', 'EventReports::download/$1');
 $routes->post('events/(:num)/register', 'Events::attend/$1', ['filter' => 'csrf']);
 $routes->get('events/(:segment)/(:segment)', 'Site::event/$1/$2');
 $routes->get('calendar', 'Site::calendar');
