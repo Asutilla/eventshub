@@ -8,7 +8,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
 }
 ?>
 <!doctype html>
-<html lang="en" data-theme="light" data-surface="hybrid" data-glass="medium">
+<html lang="en" data-theme="light" data-surface="hybrid" data-glass="strong">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,10 +22,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
       (function () {
         try {
           var p = JSON.parse(localStorage.getItem('ep.appearance.v1') || '{}');
-          var r = document.documentElement;
-          r.setAttribute('data-theme', p.theme === 'dark' ? 'dark' : 'light');
-          r.setAttribute('data-surface', p.surface === 'classic' ? 'classic' : 'hybrid');
-          r.setAttribute('data-glass', ['subtle', 'medium', 'strong'].indexOf(p.glass) >= 0 ? p.glass : 'medium');
+          if (p && p.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         } catch (e) { /* defaults stay in the markup */ }
         window.EP = window.EP || {};
         window.EP.urls = <?= json_encode($urls, JSON_HEX_TAG) ?>;
@@ -95,7 +92,6 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <script defer src="<?= base_url('js/event-store.js') ?>"></script>
     <?php endif; ?>
     <script defer src="<?= base_url('js/theme.js') ?>"></script>
-    <script defer src="<?= base_url('js/appearance.js') ?>"></script>
     <script defer src="<?= base_url('js/animations.js') ?>"></script>
     <script defer src="<?= base_url('js/ui.js') ?>"></script>
     <?php if ($currentUser): ?>

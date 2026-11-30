@@ -284,29 +284,6 @@ h1, h2, h3 { letter-spacing: -0.035em; line-height: 1.12; font-weight: 700; }
 .account-settings__fields label .account-form__hint { margin: 0; font-weight: 400; }
 .topbar__new { white-space: nowrap; }
 
-/* Appearance popover */
-.appearance-wrap { position: relative; }
-.appearance-popover {
-  position: absolute; top: calc(100% + 12px); right: 0; width: 296px; z-index: 110;
-  padding: 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-  background: var(--surface-raised); box-shadow: var(--shadow-lg);
-  backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
-}
-.appearance-popover__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.appearance-popover__title { font-weight: 700; font-size: 0.95rem; }
-.appearance-popover__group { margin-bottom: 14px; }
-.appearance-popover__label { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 7px; }
-.appearance-popover__hint { margin: 0; font-size: 0.72rem; color: var(--text-faint); }
-.segmented { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-muted); }
-.segmented button {
-  flex: 1; padding: 7px 6px; border: 0; border-radius: var(--radius-pill);
-  background: transparent; color: var(--text-muted); font-size: 0.74rem; font-weight: 600; cursor: pointer;
-  transition: background var(--dur-fast), color var(--dur-fast);
-}
-.segmented button:hover { color: var(--text); }
-.segmented button.is-active { background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-sm); }
-[data-theme="dark"] .segmented button.is-active { background: #303632; }
-
 /* Footer */
 .app-footer { border-top: 1px solid var(--border); background: var(--surface); }
 .app-footer__inner {
