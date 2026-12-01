@@ -306,8 +306,28 @@
 .checker-camera__corners { position: absolute; z-index: 1; inset: 22% 27%; border: 2px solid rgb(66 212 156 / .72); border-radius: 18px; pointer-events: none; }
 .checker-camera-status { min-height: 36px; margin: 10px 0; color: var(--text-muted); font-size: .73rem; line-height: 1.5; }
 .checker-camera-status.is-error { color: var(--danger); }
+.checker-camera-controls { display: grid; gap: 8px 12px; align-items: end; }
+.checker-camera-choice { display: grid; gap: 6px; min-width: 0; }
+.checker-camera-choice label { color: var(--text-muted); font-size: .78rem; font-weight: 700; }
+.checker-camera-choice select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: var(--surface-muted); color: var(--text); color-scheme: light;
+  font: inherit; cursor: pointer;
+}
+[data-theme="dark"] .checker-camera-choice select { color-scheme: dark; }
+.checker-camera-choice select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.checker-camera-hint { margin: 0; color: var(--text-muted); font-size: .73rem; }
+.checker-camera-choice[hidden] + .checker-camera-hint { display: none; }
 .checker-camera-actions { display: flex; gap: 8px; }
-.checker-camera-choice { margin-bottom: 10px; }
+.checker-camera-actions .btn { min-height: 44px; }
+@media (min-width: 761px) {
+  .checker-camera-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .checker-camera-hint { grid-row: 2; grid-column: 1 / -1; }
+  .checker-camera-choice:not([hidden]) ~ .checker-camera-actions { grid-row: 1; grid-column: 2; }
+}
+@media (max-width: 760px) {
+  .checker-camera-actions .btn { width: 100%; }
+}
 .checker-candidate { margin-top: 12px; }
 .checker-match { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--accent-soft); }
 .checker-match > div { display: grid; gap: 4px; }

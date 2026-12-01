@@ -68,8 +68,11 @@
           '<span class="section-mini-title">Organizer check-in</span><h2 class="section-heading" id="checkerScannerTitle">QR code scanner</h2>' +
           '<div class="checker-camera" id="checkerCameraFrame"><video id="checkerCameraVideo" playsinline muted aria-label="Live camera view for scanning attendee QR codes"></video><div class="checker-camera__placeholder" id="checkerCameraPlaceholder"><span>' + ui.icon('scan-line') + '</span><strong>Camera is off</strong><small>Start the camera to scan an attendee QR code.</small></div><span class="checker-camera__corners" aria-hidden="true"></span></div>' +
           '<p class="checker-camera-status" id="checkerCameraStatus" role="status">Start the camera and hold the attendee’s QR code inside the frame.</p>' +
-          '<div class="field checker-camera-choice" id="checkerCameraChoice" hidden><label for="checkerCameraSelect">Camera</label><select id="checkerCameraSelect"></select></div>' +
-          '<div class="checker-camera-actions"><button class="btn btn--primary btn--sm" id="checkerStartCamera" type="button">' + ui.icon('camera') + ' Start camera</button><button class="btn btn--secondary btn--sm" id="checkerStopCamera" type="button" hidden>Stop camera</button></div>' +
+           '<div class="checker-camera-controls">' +
+             '<div class="checker-camera-choice" id="checkerCameraChoice" hidden><label for="checkerCameraSelect">Camera</label><select id="checkerCameraSelect" aria-describedby="checkerCameraHint"></select></div>' +
+             '<p class="checker-camera-hint" id="checkerCameraHint">Automatic uses the rear camera when available.</p>' +
+             '<div class="checker-camera-actions"><button class="btn btn--primary btn--sm" id="checkerStartCamera" type="button">' + ui.icon('camera') + ' Start camera</button><button class="btn btn--secondary btn--sm" id="checkerStopCamera" type="button" hidden>Stop camera</button></div>' +
+           '</div>' +
           '<div class="checker-candidate" id="checkerCandidate" aria-live="polite"></div>' +
         '</section>' +
         '<section class="card checker-search-card" aria-labelledby="checkerSearchTitle">' +
@@ -118,7 +121,7 @@
     if (selectedCamera && devices.length && !devices.some(function (device) { return device.deviceId === selectedCamera; })) {
       selectedCamera = '';
     }
-    select.replaceChildren(new Option('Automatic (prefer rear camera)', ''));
+    select.replaceChildren(new Option('Automatic', ''));
     devices.forEach(function (device, index) {
       select.add(new Option(device.label || 'Camera ' + (index + 1), device.deviceId));
     });
