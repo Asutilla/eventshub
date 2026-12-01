@@ -110,6 +110,41 @@
     });
   }
 
+  function bindRegistrationDialogs(root) {
+    var registrations = root.querySelectorAll('[data-event-registration]');
+    if (!registrations.length) return;
+    registrations.forEach(function (registration) {
+      var trigger = registration.querySelector('[aria-haspopup="dialog"]');
+      var dialog = registration.querySelector('dialog');
+      var close = dialog.querySelector('[data-cancel-registration]');
+      var form = dialog.querySelector('form');
+      var confirm = form.querySelector('[type="submit"]');
+
+      trigger.addEventListener('click', function () { dialog.showModal(); });
+      close.addEventListener('click', function () { dialog.close(); });
+      dialog.addEventListener('close', function () {
+        confirm.disabled = close.disabled = false;
+        trigger.focus({ preventScroll: true });
+      });
+      dialog.addEventListener('cancel', function (event) {
+        if (confirm.disabled) event.preventDefault();
+      });
+      global.addEventListener('pagehide', function () {
+        if (dialog.open) dialog.close();
+      });
+    });
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form.matches('.event-registration-dialog__actions') || event.defaultPrevented) return;
+      var confirm = form.querySelector('[type="submit"]');
+      if (confirm.disabled || !form.closest('dialog').open) {
+        event.preventDefault();
+        return;
+      }
+      confirm.disabled = form.querySelector('[data-cancel-registration]').disabled = true;
+    });
+  }
+
   function boot() {
     var root = document.getElementById('pageContainer');
     if (followLegacyBookmark(root)) return;
@@ -135,6 +170,8 @@
     if (assistant) {
       EP.components.ai.mount(assistant, EP.store?.getEvent(root.dataset.eventId));
     }
+    // Bind after the assistant's document-level CSRF refresh listener.
+    bindRegistrationDialogs(root);
     EP.ui.hydrateIcons();
     EP.animations.reveal(root);
     EP.animations.refreshNavPill(true);

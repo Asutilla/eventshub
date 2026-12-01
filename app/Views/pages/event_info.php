@@ -44,7 +44,7 @@ if ($publicEvent['endTime'] !== '') {
   <?php elseif (! $publicEvent['registrationOpen']): ?>
     <p class="badge">Registration closed</p>
   <?php elseif (! $workspaceAccess): ?>
-    <?= view('components/event_registration', ['eventId' => $id, 'currentUser' => $currentUser], ['saveData' => false]) ?>
+    <?= view('components/event_registration', ['event' => $publicEvent, 'currentUser' => $currentUser], ['saveData' => false]) ?>
   <?php endif; ?>
   <?php if ($workspaceAccess): ?>
     <a class="btn btn--secondary" href="<?= esc(parse_url(site_url("events/{$id}/details"), PHP_URL_PATH), 'attr') ?>">View Event</a>

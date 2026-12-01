@@ -91,7 +91,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
           <div class="event-card__foot">
             <a class="btn btn--secondary" href="<?= esc($detailsUrl, 'attr') ?>">Event details</a>
             <?php if ($event['registrationOpen'] && ! $registered && ! in_array($id, $teamEventIds, true)): ?>
-              <?= view('components/event_registration', ['eventId' => $id, 'currentUser' => $currentUser], ['saveData' => false]) ?>
+              <?= view('components/event_registration', ['event' => $event, 'currentUser' => $currentUser], ['saveData' => false]) ?>
             <?php endif; ?>
           </div>
         </article>
