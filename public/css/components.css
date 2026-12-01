@@ -423,11 +423,6 @@
 .donut-legend { display: grid; gap: 9px; font-size: 0.78rem; }
 .donut-legend span { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
 .donut-legend i { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); display: inline-block; }
-.bar-chart { display: flex; align-items: flex-end; gap: 14px; height: 170px; padding-top: 16px; }
-.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
-.bar-col__bar { width: 100%; max-width: 46px; border-radius: 8px 8px 3px 3px; background: var(--accent); min-height: 3px; transition: height var(--dur-slow) var(--ease); }
-.bar-col__bar.is-muted { background: var(--border-strong); }
-.bar-col__label { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
 .report-bars { display: grid; gap: 14px; }
 .report-bar__top { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 7px; }
 .report-summary { overflow-wrap: anywhere; }
@@ -440,11 +435,16 @@
 .report-summary__allocation { margin: 0 0 10px; color: var(--text-muted); font-size: .84rem; }
 .report-summary__percent { margin: 6px 0 0; color: var(--text-muted); font-size: .75rem; text-align: end; }
 .report-summary__attendance {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline;
-  gap: 8px 16px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border);
+  display: grid; gap: 6px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border);
+}
+.report-summary__attendance > div {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; gap: 16px;
 }
 .report-summary__attendance dt { color: var(--text-muted); font-size: .84rem; }
 .report-summary__attendance dd { margin: 0; font-size: 1rem; font-weight: 700; text-align: end; }
+.report-summary__attendance-total dt { color: var(--text); font-weight: 700; }
+.report-summary__attendance-method dt { padding-inline-start: 12px; }
+.report-summary__attendance-method dd { font-size: .84rem; font-weight: 600; }
 
 /* AI assistant */
 .ai-dock {

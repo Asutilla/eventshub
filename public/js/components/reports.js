@@ -20,7 +20,8 @@
       requirements: p.totalRequirements,
       doneRequirements: p.doneRequirements,
       budget: store.getBudgetSummary(event.id),
-      attendees: event.attendees ?? 'Not specified'
+      attendees: event.attendees ?? 'Not specified',
+      attendance: event.attendance ?? { total: 0, qr: 0, byName: 0 }
     };
   }
 
@@ -46,20 +47,6 @@
       '</div>';
   }
 
-  function bars(r) {
-    var rows = [
-      { label: 'Todo', value: r.todoTasks, color: true },
-      { label: 'Completed', value: r.completedTasks, color: true },
-      { label: 'Reqs done', value: r.doneRequirements, color: false }
-    ];
-    var max = Math.max.apply(null, rows.map(function (x) { return x.value; }).concat([1]));
-    return '<div class="bar-chart" aria-label="Task and requirement counts">' + rows.map(function (x) {
-      var height = Math.max(3, Math.round((x.value / max) * 130));
-      return '<div class="bar-col"><div class="bar-col__bar' + (x.color ? '' : ' is-muted') + '" style="height:' + height + 'px"></div>' +
-        '<span class="bar-col__label">' + ui.escapeHtml(x.label) + '</span><span class="bar-col__label tabular-nums">' + x.value + '</span></div>';
-    }).join('') + '</div>';
-  }
-
   function barRow(label, value, max, suffix) {
     var pct = max ? Math.min(100, Math.round((value / max) * 100)) : 0;
     return '<div class="report-bar"><div class="report-bar__top"><span>' + ui.escapeHtml(label) + '</span><span class="tabular-nums">' + ui.escapeHtml(value + (suffix || '')) + '</span></div>' +
@@ -68,6 +55,8 @@
 
   function eventSummary(report) {
     var budget = report.budget;
+    var attendance = report.attendance;
+    var unknown = attendance.total - attendance.qr - attendance.byName;
     var fill = budget.overBudget ? 100 : budget.percent;
     var currency = function (cents) { return ui.escapeHtml(store.formatCurrency(cents)); };
     var allocationLabel = budget.overBudget && budget.totalBudgetCents === 0 ? 'No budget set' : budget.percent + '% allocated';
@@ -83,9 +72,19 @@
       '<div class="progress-track" aria-hidden="true"><div class="progress-fill' + (budget.overBudget ? ' is-over' : '') +
         '" style="width:' + fill + '%"></div></div>' +
       '<p class="report-summary__percent tabular-nums">' + allocationLabel + '</p>' +
-      '<dl class="report-summary__attendance"><dt>Expected attendees</dt><dd class="tabular-nums">' +
-        ui.escapeHtml(report.attendees) + '</dd></dl>' +
+      '<dl class="report-summary__attendance">' +
+        attendanceRow('Expected attendees', report.attendees) +
+        attendanceRow('Checked in', attendance.total, 'total') +
+        attendanceRow('By QR scanner', attendance.qr, 'method') +
+        attendanceRow('By name', attendance.byName, 'method') +
+        (unknown > 0 ? attendanceRow('Method not recorded', unknown, 'method') : '') +
+      '</dl>' +
       '</section>';
+  }
+
+  function attendanceRow(label, count, kind) {
+    return '<div' + (kind ? ' class="report-summary__attendance-' + kind + '"' : '') +
+      '><dt>' + label + '</dt><dd class="tabular-nums">' + ui.escapeHtml(count) + '</dd></div>';
   }
 
   function render(event) {
@@ -124,7 +123,12 @@
           '<section class="card anim-item">' +
             '<span class="section-mini-title">Distribution</span>' +
             '<h2 class="section-heading">Tasks by status</h2>' +
-            bars(r) +
+            (r.totalTasks
+              ? '<div class="report-bars">' +
+                  barRow('To do', r.todoTasks, r.totalTasks) +
+                  barRow('Completed', r.completedTasks, r.totalTasks) +
+                '</div>'
+              : '<p class="card__subtitle">No tasks added yet.</p>') +
           '</section>' +
           eventSummary(r) +
         '</div>' +

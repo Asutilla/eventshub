@@ -80,6 +80,18 @@ class EventWorkspace
             LEFT JOIN event_reviews r ON r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)
             LEFT JOIN users reviewer ON reviewer.id=r.reviewer_id
             WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
+        $ids = array_column($events, 'id');
+        // Share only aggregate check-ins with the team; registrations and tickets are organizer-only.
+        $attendance = [];
+        if ($ids) {
+            $totals = $db->table('event_registrations')
+                ->select("event_id, COUNT(*) AS total,
+                    COUNT(CASE WHEN check_in_method = 'qr' THEN 1 END) AS qr,
+                    COUNT(CASE WHEN check_in_method = 'search' THEN 1 END) AS by_name", false)
+                ->whereIn('event_id', $ids)->where('checked_in_at IS NOT NULL', null, false)
+                ->groupBy('event_id')->get()->getResultArray();
+            $attendance = array_column($totals, null, 'event_id');
+        }
         $me = $db->table('users')->select('id, name')->where('id', $userId)->get()->getRowArray();
         $members = [];
         if ($me) {
@@ -89,6 +101,12 @@ class EventWorkspace
         $owned = [];
         foreach ($events as $event) {
             $event['id'] = (string) $event['id'];
+            $counts = $attendance[$event['id']] ?? [];
+            $event['attendance'] = [
+                'total' => (int) ($counts['total'] ?? 0),
+                'qr' => (int) ($counts['qr'] ?? 0),
+                'byName' => (int) ($counts['by_name'] ?? 0),
+            ];
             $event['startTimestamp'] = EventDiscovery::scheduledStart($event['date'], $event['startTime'])->getTimestamp();
             $event['startTime'] = substr($event['startTime'], 0, 5);
             $event['endTimestamp'] = EventDiscovery::scheduledEnd($event['date'], $event['endTime'])->getTimestamp();
@@ -114,7 +132,6 @@ class EventWorkspace
             $state['events'][] = $event;
         }
         if ($events) {
-            $ids = array_column($events, 'id');
             $tasks = $db->table('event_tasks')->select('id, event_id AS eventId, requirement_id AS requirementId, title, description,
                 due_date AS dueDate, budget_cents AS budgetCents, instructions, status')->whereIn('event_id', $ids)->orderBy('id')->get()->getResultArray();
             $assigned = [];
