@@ -11,8 +11,6 @@
 
   function calculate(event) {
     var p = store.getProgress(event.id);
-    var allocated = store.getBudgetSummary(event.id).allocatedCents;
-    var budget = Number(event.budgetCents) || 0;
     return {
       totalTasks: p.totalTasks,
       completedTasks: p.completedTasks,
@@ -21,9 +19,7 @@
       preparation: p.overall,
       requirements: p.totalRequirements,
       doneRequirements: p.doneRequirements,
-      budget: budget,
-      allocated: allocated,
-      remaining: budget - allocated,
+      budget: store.getBudgetSummary(event.id),
       attendees: event.attendees ?? 'Not specified'
     };
   }
@@ -70,6 +66,28 @@
       '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div></div>';
   }
 
+  function eventSummary(report) {
+    var budget = report.budget;
+    var fill = budget.overBudget ? 100 : budget.percent;
+    var currency = function (cents) { return ui.escapeHtml(store.formatCurrency(cents)); };
+    var allocationLabel = budget.overBudget && budget.totalBudgetCents === 0 ? 'No budget set' : budget.percent + '% allocated';
+
+    return '<section class="card anim-item report-summary" aria-labelledby="reportSummaryTitle">' +
+      '<span class="section-mini-title">Budget &amp; attendance</span>' +
+      '<h2 class="section-heading" id="reportSummaryTitle">Event summary</h2>' +
+      '<p class="report-summary__balance' + (budget.overBudget ? ' is-over' : '') + '">' +
+        '<strong class="tabular-nums">' + currency(Math.abs(budget.remainingCents)) + '</strong> ' +
+        '<span>' + (budget.overBudget ? 'over budget' : 'remaining') + '</span></p>' +
+      '<p class="report-summary__allocation tabular-nums">' + currency(budget.allocatedCents) + ' of ' +
+        currency(budget.totalBudgetCents) + ' allocated to tasks</p>' +
+      '<div class="progress-track" aria-hidden="true"><div class="progress-fill' + (budget.overBudget ? ' is-over' : '') +
+        '" style="width:' + fill + '%"></div></div>' +
+      '<p class="report-summary__percent tabular-nums">' + allocationLabel + '</p>' +
+      '<dl class="report-summary__attendance"><dt>Expected attendees</dt><dd class="tabular-nums">' +
+        ui.escapeHtml(report.attendees) + '</dd></dl>' +
+      '</section>';
+  }
+
   function render(event) {
     var r = calculate(event);
     var organizer = store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id);
@@ -108,17 +126,7 @@
             '<h2 class="section-heading">Tasks by status</h2>' +
             bars(r) +
           '</section>' +
-          '<section class="card anim-item">' +
-            '<span class="section-mini-title">Budget &amp; attendance</span>' +
-            '<h2 class="section-heading">Event summary</h2>' +
-            '<div class="budget-summary">' +
-              '<div class="budget-summary__item"><span>Total budget</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.budget)) + '</strong></div>' +
-              '<div class="budget-summary__item"><span>Allocated to tasks</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.allocated)) + '</strong></div>' +
-              '<div class="budget-summary__item' + (r.remaining < 0 ? ' is-over' : '') + '"><span>Remaining</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.remaining)) + '</strong></div>' +
-              '<div class="budget-summary__item"><span>Expected attendees</span><strong class="tabular-nums">' + r.attendees + '</strong></div>' +
-            '</div>' +
-            '<p class="card__subtitle">Task allocations update when organizers change task budgets.</p>' +
-          '</section>' +
+          eventSummary(r) +
         '</div>' +
       '</div>';
   }

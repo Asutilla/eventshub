@@ -430,6 +430,21 @@
 .bar-col__label { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
 .report-bars { display: grid; gap: 14px; }
 .report-bar__top { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 7px; }
+.report-summary { overflow-wrap: anywhere; }
+.report-summary__balance {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 18px 0 6px;
+}
+.report-summary__balance strong { font-size: clamp(1.5rem, 1.15rem + 1vw, 2.25rem); line-height: 1.1; }
+.report-summary__balance span { font-size: .88rem; font-weight: 700; }
+.report-summary__balance.is-over { color: var(--danger); }
+.report-summary__allocation { margin: 0 0 10px; color: var(--text-muted); font-size: .84rem; }
+.report-summary__percent { margin: 6px 0 0; color: var(--text-muted); font-size: .75rem; text-align: end; }
+.report-summary__attendance {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline;
+  gap: 8px 16px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border);
+}
+.report-summary__attendance dt { color: var(--text-muted); font-size: .84rem; }
+.report-summary__attendance dd { margin: 0; font-size: 1rem; font-weight: 700; text-align: end; }
 
 /* AI assistant */
 .ai-dock {
