@@ -230,6 +230,17 @@ class Events extends BaseController
                     $id = $this->changeEvent($eventId, $action, $data);
                 }
             }
+            $workspace = new EventWorkspace();
+            if ($eventId !== null && in_array($action, ['register', 'check-in'], true)) {
+                $counts = $workspace->attendanceTotals([$eventId])[$eventId];
+                // Normally send one record. Catch up this event if another desk also made changes.
+                $refreshRoster = isset($data['knownRegistered'], $data['knownCheckedIn'])
+                    && ($data['knownRegistered'] !== $counts['registered'] - (int) ($action === 'register')
+                        || $data['knownCheckedIn'] !== $counts['total'] - (int) ($action === 'check-in'));
+                $rosterChange = $workspace->roster($eventId, $refreshRoster ? null : $id);
+                $rosterChange['attendance'] = $counts;
+                $rosterChange['replace'] = $refreshRoster;
+            }
             if (! $this->db->transStatus() || ! $this->db->transCommit()) {
                 throw new \RuntimeException('Event transaction failed.');
             }
@@ -241,7 +252,10 @@ class Events extends BaseController
             log_message('error', 'Event save failed: {error}', ['error' => $e->getMessage()]);
             return $this->reply(['error' => 'Could not save the changes. Please try again.'], 500);
         }
-        return $this->reply(['id' => (string) $id, 'state' => (new EventWorkspace())->forUser($userId)]);
+        if (isset($rosterChange)) {
+            return $this->reply(['id' => (string) $id, 'rosterChange' => $rosterChange]);
+        }
+        return $this->reply(['id' => (string) $id, 'state' => $workspace->forUser($userId)]);
     }
 
     private function deleteDraft(string $eventId, array $event): void

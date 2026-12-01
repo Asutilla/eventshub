@@ -21,7 +21,7 @@
       doneRequirements: p.doneRequirements,
       budget: store.getBudgetSummary(event.id),
       attendees: event.attendees ?? 'Not specified',
-      attendance: event.attendance ?? { total: 0, qr: 0, byName: 0 }
+      attendance: event.attendance ?? { registered: 0, total: 0, qr: 0, byName: 0 }
     };
   }
 
@@ -74,6 +74,7 @@
       '<p class="report-summary__percent tabular-nums">' + allocationLabel + '</p>' +
       '<dl class="report-summary__attendance">' +
         attendanceRow('Expected attendees', report.attendees) +
+        attendanceRow('Registered attendees', attendance.registered) +
         attendanceRow('Checked in', attendance.total, 'total') +
         attendanceRow('By QR scanner', attendance.qr, 'method') +
         attendanceRow('By name', attendance.byName, 'method') +

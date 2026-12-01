@@ -47,13 +47,37 @@
     return { response: response, result: result };
   }
 
-  async function write(path, fields) {
+  async function write(path, fields, rosterEventId) {
     if (saving) throw new Error('A save is in progress.');
     saving = true;
     try {
+      if (rosterEventId) {
+        fields.knownRegistered = state.registrations.filter(function (row) { return row.eventId === rosterEventId; }).length;
+        fields.knownCheckedIn = state.checkIns.filter(function (row) { return row.eventId === rosterEventId; }).length;
+      }
       var { response, result } = await request(EP.workspaceUrl + '/' + path, fields, 'saving');
-      if (!response.ok || !result.state) throw new Error(result.error || 'Could not save. Please try again.');
-      state = result.state;
+      if (!response.ok) throw new Error(result.error || 'Could not save. Please try again.');
+      if (rosterEventId && result.rosterChange) {
+        var change = result.rosterChange;
+        ['registrations', 'checkIns'].forEach(function (key) {
+          state[key] = state[key].filter(function (row) {
+            return row.eventId !== rosterEventId || (!change.replace && row.id !== result.id);
+          }).concat(change[key]);
+        });
+        store.getEvent(rosterEventId).attendance = change.attendance;
+      } else if (result.state) {
+        // Summary snapshots omit the private roster already loaded on the Checker page.
+        var organizerId = EP.account.getCurrentUserSync()?.id;
+        var owned = new Set(result.state.events.filter(function (event) {
+          return event.createdByUserId === organizerId;
+        }).map(function (event) { return event.id; }));
+        ['registrations', 'checkIns'].forEach(function (key) {
+          if (!result.state[key].length) result.state[key] = state[key].filter(function (row) { return owned.has(row.eventId); });
+        });
+        state = result.state;
+      } else {
+        throw new Error('Could not confirm the save. Please refresh the page.');
+      }
       notify();
       return result.id;
     } finally {
@@ -196,7 +220,7 @@
       return state.checkIns.filter(function (c) { return c.eventId === eventId; }).slice().sort(function (a, b) { return String(b.checkedInAt).localeCompare(String(a.checkedInAt)); });
     },
     addRegistration: async function (eventId, name) {
-      return store.getRegistration(await write(eventId + '/register', { name: name }));
+      return store.getRegistration(await write(eventId + '/register', { name: name }, eventId));
     },
     lookupTicket: async function (eventId, token) {
       var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/checker/lookup',
@@ -207,8 +231,8 @@
       return result.registration;
     },
     checkInAttendee: function (registrationId, method, eventId) {
-      return write(encodeURIComponent(eventId ?? store.getRegistration(registrationId).eventId) + '/check-in',
-        { id: registrationId, method: method });
+      var id = eventId ?? store.getRegistration(registrationId).eventId;
+      return write(encodeURIComponent(id) + '/check-in', { id: registrationId, method: method }, id);
     },
     getMember: function (id) {
       return state.members.find(function (member) { return member.id === id; }) || null;

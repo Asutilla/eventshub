@@ -98,7 +98,46 @@ class EventWorkspace
         ];
     }
 
-    public function forUser(?int $userId): array
+    public function attendanceTotals(array $eventIds): array
+    {
+        if ($eventIds === []) {
+            return [];
+        }
+        $rows = db_connect()->table('event_registrations')
+            ->select("event_id, COUNT(*) AS registered, COUNT(checked_in_at) AS total,
+                COUNT(CASE WHEN checked_in_at IS NOT NULL AND check_in_method = 'qr' THEN 1 END) AS qr,
+                COUNT(CASE WHEN checked_in_at IS NOT NULL AND check_in_method = 'search' THEN 1 END) AS byName", false)
+            ->whereIn('event_id', $eventIds)->groupBy('event_id')->get()->getResultArray();
+        $totals = array_fill_keys($eventIds, ['registered' => 0, 'total' => 0, 'qr' => 0, 'byName' => 0]);
+        foreach ($rows as $row) {
+            $eventId = $row['event_id'];
+            unset($row['event_id']);
+            $totals[$eventId] = array_map('intval', $row);
+        }
+        return $totals;
+    }
+
+    /** Private Checker records, called only after verifying event ownership. */
+    public function roster(string $eventId, ?string $registrationId = null): array
+    {
+        $builder = db_connect()->table('event_registrations')
+            ->select('id, name, token, checked_in_at, check_in_method')->where('event_id', $eventId);
+        if ($registrationId !== null) {
+            $builder->where('id', $registrationId);
+        }
+        $registrations = $checkIns = [];
+        foreach ($builder->get()->getResultArray() as $row) {
+            $id = (string) $row['id'];
+            $registrations[] = ['id' => $id, 'eventId' => $eventId, 'name' => $row['name'], 'token' => $row['token']];
+            if ($row['checked_in_at'] !== null) {
+                $checkIns[] = ['id' => $id, 'registrationId' => $id, 'eventId' => $eventId,
+                    'method' => $row['check_in_method'], 'checkedInAt' => str_replace(' ', 'T', $row['checked_in_at']) . 'Z'];
+            }
+        }
+        return compact('registrations', 'checkIns');
+    }
+
+    public function forUser(?int $userId, ?string $checkerEventId = null): array
     {
         $state = ['events' => [], 'tasks' => [], 'requirements' => [], 'members' => [], 'registrations' => [], 'checkIns' => [],
             'publicEvents' => (new EventDiscovery())->upcoming()];
@@ -116,32 +155,16 @@ class EventWorkspace
             LEFT JOIN users reviewer ON reviewer.id=r.reviewer_id
             WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
         $ids = array_column($events, 'id');
-        // Share only aggregate check-ins with the team; registrations and tickets are organizer-only.
-        $attendance = [];
-        if ($ids) {
-            $totals = $db->table('event_registrations')
-                ->select("event_id, COUNT(*) AS total,
-                    COUNT(CASE WHEN check_in_method = 'qr' THEN 1 END) AS qr,
-                    COUNT(CASE WHEN check_in_method = 'search' THEN 1 END) AS by_name", false)
-                ->whereIn('event_id', $ids)->where('checked_in_at IS NOT NULL', null, false)
-                ->groupBy('event_id')->get()->getResultArray();
-            $attendance = array_column($totals, null, 'event_id');
-        }
+        $attendance = $this->attendanceTotals($ids);
         $me = $db->table('users')->select('id, name')->where('id', $userId)->get()->getRowArray();
         $members = [];
         if ($me) {
             $key = 'db-user-' . $me['id'];
             $members[$key] = ['id' => $key, 'name' => $me['name']];
         }
-        $owned = [];
         foreach ($events as $event) {
             $event['id'] = (string) $event['id'];
-            $counts = $attendance[$event['id']] ?? [];
-            $event['attendance'] = [
-                'total' => (int) ($counts['total'] ?? 0),
-                'qr' => (int) ($counts['qr'] ?? 0),
-                'byName' => (int) ($counts['by_name'] ?? 0),
-            ];
+            $event['attendance'] = $attendance[$event['id']];
             $event['startTimestamp'] = EventDiscovery::scheduledStart($event['date'], $event['startTime'])->getTimestamp();
             $event['startTime'] = substr($event['startTime'], 0, 5);
             $event['endTimestamp'] = EventDiscovery::scheduledEnd($event['date'], $event['endTime'])->getTimestamp();
@@ -156,7 +179,9 @@ class EventWorkspace
             $event['registrationCanOpen'] = ! $event['archived'] && ! $event['hasStarted'] && $event['hasApproval'];
             $owner = $event['createdByUserId'];
             if ($owner === 'db-user-' . $userId) {
-                $owned[] = $event['id'];
+                if ($event['id'] === $checkerEventId && $event['hasApproval'] && $event['hasStarted']) {
+                    $state = array_replace($state, $this->roster($checkerEventId));
+                }
                 if ($event['reviewedAt'] !== null) {
                     $event['reviewedAt'] = str_replace(' ', 'T', $event['reviewedAt']) . 'Z';
                 }
@@ -193,18 +218,6 @@ class EventWorkspace
                 $row['eventId'] = (string) $row['eventId'];
                 $row['done'] = (bool) $row['done'];
                 $state['requirements'][] = $row;
-            }
-        }
-        if ($owned) {
-            $rows = $db->table('event_registrations')->whereIn('event_id', $owned)->get()->getResultArray();
-            foreach ($rows as $row) {
-                $id = (string) $row['id'];
-                $eventId = (string) $row['event_id'];
-                $state['registrations'][] = ['id' => $id, 'eventId' => $eventId, 'name' => $row['name'], 'token' => $row['token']];
-                if ($row['checked_in_at'] !== null) {
-                    $state['checkIns'][] = ['id' => $id, 'registrationId' => $id, 'eventId' => $eventId,
-                        'method' => $row['check_in_method'], 'checkedInAt' => str_replace(' ', 'T', $row['checked_in_at']) . 'Z'];
-                }
             }
         }
         $state['members'] = array_values($members);

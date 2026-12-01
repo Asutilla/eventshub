@@ -68,6 +68,34 @@ test('a rejected save leaves the confirmed workspace untouched', async () => {
   assert.equal(store.getEvents().length, 0);
 });
 
+test('Checker applies a confirmed record and catches up concurrent changes for the selected event', async () => {
+  const first = { id: '11', eventId: '1', name: 'Jo' };
+  const next = { id: '12', eventId: '1', name: 'Sam' };
+  const other = { id: '21', eventId: '2', name: 'Lee' };
+  const state = { ...empty, events: [{ id: '1' }, { id: '2' }], registrations: [first, other] };
+  const checkIn = { id: first.id, eventId: '1', registrationId: first.id, method: 'qr' };
+  const store = open(state, (url, data) => {
+    assert.equal(data.knownRegistered, 1);
+    if (url.endsWith('/check-in')) {
+      assert.equal(data.knownCheckedIn, 0);
+      return { id: first.id, rosterChange: { replace: false, registrations: [first], checkIns: [checkIn],
+        attendance: { registered: 1, total: 1, qr: 1, byName: 0 } } };
+    }
+    assert.equal(data.knownCheckedIn, 1);
+    const concurrent = { id: '13', eventId: '1', name: 'Robin' };
+    return { id: next.id, rosterChange: { replace: true, registrations: [first, next, concurrent], checkIns: [checkIn],
+      attendance: { registered: 3, total: 1, qr: 1, byName: 0 } } };
+  });
+  await store.checkInAttendee(first.id, 'qr', '1');
+  assert.equal(store.getCheckInsForEvent('1').length, 1);
+  assert.equal(store.getRegistrationsForEvent('1').length, 1);
+  assert.equal((await store.addRegistration('1', 'Sam')).id, next.id);
+  assert.equal(store.getEvent('1').attendance.registered, 3);
+  assert.equal(store.getRegistrationsForEvent('1').length, 3);
+  assert.equal(store.getCheckInsForEvent('1').length, 1);
+  assert.equal(store.getRegistration(other.id), other);
+});
+
 test('brand views and page titles use EventsHub', () => {
   const files = ['app/Controllers/Site.php', 'app/Views/layouts/main.php', 'app/Views/components/navbar.php',
     'app/Views/components/footer.php', 'app/Views/pages/about.php', 'app/Views/pages/index.php'];

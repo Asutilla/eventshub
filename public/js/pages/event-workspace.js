@@ -52,7 +52,7 @@
   }
 
   function draftDeletionControls(event) {
-    if (event.reviewStatus !== 'draft' || event.reviewId !== '' || store.getRegistrationsForEvent(event.id).length) return '';
+    if (event.reviewStatus !== 'draft' || event.reviewId !== '' || event.attendance.registered) return '';
     return '<section class="card event-control-card" aria-labelledby="deleteDraftTitle">' +
       '<div class="card__header"><div class="card__title-group">' +
         '<h2 class="section-heading" id="deleteDraftTitle">Delete this draft</h2>' +
@@ -74,7 +74,8 @@
             row('Category', event.category) + row('Date', ui.formatLongDate(event.date)) +
             row('Time', ui.formatTime(event.startTime) + ' – ' + ui.formatTime(event.endTime)) +
             row('Venue', event.venue || 'Venue TBA') +
-            row('Expected attendees', event.attendees ?? 'Not specified') +
+             row('Expected attendees', event.attendees ?? 'Not specified') +
+             row('Registered attendees', event.attendance.registered) +
           '</div>' +
         '</section>' +
         '<section class="card anim-item">' +
@@ -270,7 +271,7 @@
         }
         checkerConfirmed = true;
         updateChecker(true);
-        if (tab === 'planner') refresh(true);
+        if (tab === 'planner') global.location.reload();
       } catch (error) {
         global.setTimeout(confirmStart, 5000);
       } finally {

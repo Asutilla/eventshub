@@ -87,3 +87,5 @@ Run these from the project root. The JavaScript suite uses Node.js; it does not 
 composer test
 node --test tests/js/*.test.cjs
 ```
+
+The attendance and login workflow tests use MySQL transactions. To include them, configure `database.tests` in `.env` with the same connection fields as above, a **separate, disposable database**, and an empty `database.tests.DBPrefix`. With the default SQLite test connection, PHPUnit skips those tests.

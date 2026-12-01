@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\EmailVerification;
 use App\Libraries\ProfilePhoto;
+use App\Models\LoginLimit;
 use App\Models\UserModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -43,9 +44,14 @@ class Account extends BaseController
         if (session()->get('accountId') !== null) {
             return $this->error('You are already signed in.', 409);
         }
-        $users = new UserModel();
-        $user = $users->where('email', strtolower(trim($this->field('email'))))->first();
-        if ($user === null || ! password_verify($this->field('password'), $user['password_hash'])) {
+        $login = (new LoginLimit())->authenticate(strtolower(trim($this->field('email'))),
+            $this->field('password'), $this->request->getIPAddress());
+        if ($login['retryAfter'] > 0) {
+            return $this->error('Too many sign-in attempts. Please try again in a few minutes.', 429)
+                ->setHeader('Retry-After', (string) $login['retryAfter']);
+        }
+        $user = $login['user'];
+        if ($user === null) {
             return $this->error('Email or password is incorrect.', 401);
         }
         if ($user['email_verified_at'] === null) {
@@ -59,6 +65,7 @@ class Account extends BaseController
                 'passwordFingerprint' => hash('sha256', $user['password_hash']),
             ]));
         }
+        $users = new UserModel();
         if (! $users->update($user['id'], ['last_login_at' => gmdate('Y-m-d H:i:s')])) {
             return $this->error('Sign-in could not be completed.', 500);
         }

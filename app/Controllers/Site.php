@@ -83,7 +83,7 @@ class Site extends BaseController
             return $this->notFound();
         }
         return $this->render('pages/event', 'Event Workspace — EventsHub', 'events', [
-            'workspace' => (new EventWorkspace())->forUser((int) session()->get('accountId')),
+            'workspace' => (new EventWorkspace())->forUser((int) session()->get('accountId'), $tab === 'planner' ? $eventId : null),
             'eventId' => $eventId,
             'tab'     => is_string($tab) && in_array($tab, ['details', 'planner', 'tasks', 'reports'], true) ? $tab : 'details',
         ]);
