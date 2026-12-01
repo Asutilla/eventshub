@@ -53,6 +53,11 @@
 .admin-calendar-day__count { display: none; }
 .admin-day, .admin-review-card { scroll-margin-top: calc(var(--topbar-height) + 18px); }
 .admin-review-card { overflow-wrap: anywhere; }
+.admin-proposal-reader { display: grid; justify-items: start; gap: 12px; margin: 16px 0; }
+.admin-proposal-reader summary { cursor: pointer; font-weight: 600; }
+.admin-summary { border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
+.admin-summary h3, .admin-summary p, .admin-proposal-reader details p { margin: 4px 0; }
+.admin-proposal-reader [hidden] { display: none; }
 .admin-review-card:target { outline: 2px solid var(--accent); }
 
 .admin-attendance-filter {

@@ -27,6 +27,7 @@ $routes->post('workspace/(:num)/(:segment)', 'Events::change/$1/$2', ['filter' =
 $routes->get('admin', 'Site::adminDashboard');
 $routes->get('admin/reviews', 'Site::adminReviews');
 $routes->get('admin/reviews/queue', 'Site::adminReviewQueue');
+$routes->post('admin/reviews/(:num)/summary', 'EventAssistant::reviewSummary/$1', ['filter' => 'csrf']);
 $routes->get('admin/calendar', 'Site::adminCalendar');
 $routes->get('admin/analytics', 'Site::adminAnalytics');
 $routes->post('admin/reviews/(:num)', 'EventReviews::decide/$1', ['filter' => 'csrf']);

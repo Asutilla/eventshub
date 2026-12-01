@@ -16,8 +16,6 @@ $timezone = config('App')->appTimezone;
     <div data-review-details>
       <span class="badge badge--warning"><?= $submission['resubmitted'] ? 'Resubmitted' : 'Pending review' ?></span>
       <h2 class="section-heading" id="review-title-<?= $reviewId ?>"><?= esc($submission['title']) ?></h2>
-      <p class="muted"><?= nl2br(esc($submission['description'] ?: 'No description provided.')) ?></p>
-
       <dl class="info-list">
         <div class="info-list__row"><dt>Organizer</dt><dd><?= esc($submission['organizer']) ?></dd></div>
         <div class="info-list__row"><dt>Category</dt><dd><?= esc($submission['category']) ?></dd></div>
@@ -26,7 +24,33 @@ $timezone = config('App')->appTimezone;
         <div class="info-list__row"><dt>Expected attendees</dt><dd><?= esc((string) ($submission['attendees'] ?? 'Not specified')) ?></dd></div>
       </dl>
 
-      <?= view('components/admin_conflicts', ['conflicts' => $conflictsByEvent[$submission['event_id']] ?? []], ['saveData' => false]) ?>
+      <?php $conflicts = $conflictsByEvent[$submission['event_id']] ?? []; ?>
+      <div class="<?= $conflicts ? 'admin-conflict' : 'meta-text' ?>">
+        <strong>Schedule check:</strong>
+        <?php if ($conflicts): ?>
+          Possible venue overlap at <?= esc($submission['venue']) ?>.
+          <ul>
+            <?php foreach ($conflicts as $other): ?>
+              <li><?= esc($other['title']) ?> · <?= esc(CampusSchedule::timeLabel($other)) ?>
+                <?= $other['schedule_status'] === 'pending' ? '(pending proposal)' : '(on the campus schedule)' ?></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php else: ?>
+          No venue overlap flagged in the campus schedule.
+        <?php endif; ?>
+      </div>
+    </div>
+    <div class="admin-proposal-reader">
+      <button hidden type="button" class="btn btn--secondary btn--sm" data-summary-url="<?= esc(site_url('admin/reviews/' . $submission['review_id'] . '/summary'), 'attr') ?>"
+        aria-expanded="false" aria-controls="summary-<?= $reviewId ?>">Summarize proposal</button>
+      <section hidden class="admin-summary" id="summary-<?= $reviewId ?>" aria-labelledby="summary-title-<?= $reviewId ?>">
+        <h3 id="summary-title-<?= $reviewId ?>">AI review summary</h3>
+        <p role="status" data-summary-text></p>
+      </section>
+      <details>
+        <summary>View full proposal</summary>
+        <p><?= nl2br(esc($submission['description'] ?: 'No description provided.')) ?></p>
+      </details>
     </div>
     <form class="event-review-form" method="post" action="<?= esc(site_url('admin/reviews/' . $submission['event_id']), 'attr') ?>">
       <?= csrf_field() ?>

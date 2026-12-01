@@ -4,7 +4,9 @@ namespace App\Controllers;
 
 use App\Libraries\EventPlanningAssistant;
 use App\Models\EventAssistantLimit;
+use App\Models\EventReview;
 use App\Models\EventWorkspace;
+use App\Models\UserModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use Throwable;
 
@@ -112,6 +114,36 @@ class EventAssistant extends BaseController
         } catch (Throwable) {
             log_message('error', 'EventsHub could not check an event plan.');
             return $this->reply(['error' => 'Could not check the plan. Try again or review tasks manually.'], 503);
+        }
+    }
+
+    public function reviewSummary(string $reviewId): ResponseInterface
+    {
+        if (empty((new UserModel())->sessionProfile()['isAdmin'])) {
+            return $this->reply(['error' => 'Review queue unavailable.'], 404);
+        }
+        $session = session();
+        $userId = (int) $session->get('accountId');
+        try {
+            $review = (new EventReview(db_connect()))->queue($userId, $reviewId)[0] ?? null;
+            if ($review === null) {
+                return $this->reply(['error' => 'This proposal is no longer in your review queue.'], 404);
+            }
+            if (trim($review['description']) === '') {
+                return $this->reply(['summary' => 'No description was submitted. Purpose, audience, and activities are not specified.']);
+            }
+            if (! EventPlanningAssistant::isConfigured()) {
+                return $this->reply(['error' => 'AI summaries are unavailable. You can still read the full proposal.'], 503);
+            }
+            if ($limited = $this->checkLimit($userId)) {
+                return $limited;
+            }
+            $session->close();
+            $summary = (new EventPlanningAssistant())->summarizeProposal($review['title'], $review['description']);
+            return $this->reply(['summary' => $summary]);
+        } catch (Throwable) {
+            log_message('error', 'Could not summarize a campus review proposal.');
+            return $this->reply(['error' => 'Could not prepare a summary. Try again or read the full proposal.'], 503);
         }
     }
 

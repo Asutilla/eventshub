@@ -46,12 +46,12 @@ class EventReview
             : null;
     }
 
-    public function queue(int $reviewerId): array
+    public function queue(int $reviewerId, ?string $reviewId = null): array
     {
         $now = new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
         $date = $now->format('Y-m-d');
 
-        return $this->db->table('event_reviews r')
+        $query = $this->db->table('event_reviews r')
             ->select('r.id AS review_id, r.submitted_at, e.id AS event_id, e.title, e.description,
                 e.date, e.start_time, e.end_time, e.venue, e.category, e.attendees, u.name AS organizer')
             ->select('EXISTS (SELECT 1 FROM event_reviews older WHERE older.event_id=r.event_id AND older.id<r.id) AS resubmitted', false)
@@ -60,8 +60,11 @@ class EventReview
             ->where('r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)', null, false)
             ->groupStart()->where('e.date >', $date)
                 ->orGroupStart()->where('e.date', $date)->where('e.start_time >', $now->format('H:i:s'))->groupEnd()
-            ->groupEnd()
-            ->orderBy('e.date')->orderBy('e.start_time')->orderBy('r.id')->get()->getResultArray();
+            ->groupEnd();
+        if ($reviewId !== null) {
+            $query->where('r.id', $reviewId);
+        }
+        return $query->orderBy('e.date')->orderBy('e.start_time')->orderBy('r.id')->get()->getResultArray();
     }
 
     public function decide(string $eventId, string $reviewId, int $reviewerId, string $decision, string $note): void

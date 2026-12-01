@@ -8,6 +8,86 @@
   var checking = false;
   var unavailable = false;
   var retrying = false;
+  var summaryRequested = false;
+  var preparedDecision = null;
+  var preparingDecision = false;
+
+  function enableSummaryButtons(container) {
+    container.querySelectorAll('[data-summary-url]').forEach(function (button) { button.hidden = false; });
+  }
+
+  async function freshToken() {
+    var response = await fetch(window.EP.assistantConfig.tokenUrl, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Could not connect. Try again.');
+    var data = await response.json();
+    if (!data.csrf || !data.userId || data.userId !== window.EP.accountConfig.user.id) {
+      throw new Error('Your session changed. Reload the review queue.');
+    }
+    return data.csrf;
+  }
+
+  queue.addEventListener('click', async function (event) {
+    var button = event.target.closest('[data-summary-url]');
+    if (!button || preparingDecision) return;
+    var panel = document.getElementById(button.getAttribute('aria-controls'));
+    var text = panel.querySelector('[data-summary-text]');
+    if (button.dataset.ready) {
+      panel.hidden = !panel.hidden;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+      button.textContent = panel.hidden ? 'Show summary' : 'Hide summary';
+      return;
+    }
+    if (button.disabled) return;
+    summaryRequested = true;
+    button.disabled = true;
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    text.textContent = 'Reading the proposal…';
+    try {
+      var body = new URLSearchParams();
+      body.set(window.EP.accountConfig.csrfName, await freshToken());
+      if (!queue.contains(button)) return;
+      var response = await fetch(button.dataset.summaryUrl, {
+        method: 'POST', body: body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      var data = await response.json();
+      if (!response.ok || typeof data.summary !== 'string') {
+        throw new Error(data.error || 'Could not prepare a summary. Try again or read the full proposal.');
+      }
+      if (!queue.contains(button)) return;
+      text.textContent = data.summary;
+      button.dataset.ready = 'true';
+      button.textContent = 'Hide summary';
+    } catch (error) {
+      text.textContent = error instanceof SyntaxError ? 'Reload the queue or read the full proposal.' : error.message;
+      button.textContent = 'Retry summary';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // Summary POSTs rotate the session token before the provider replies. A reviewer
+  // can still act immediately, including while a summary or queue poll is in flight.
+  queue.addEventListener('submit', async function (event) {
+    var form = event.target;
+    if (!summaryRequested || form === preparedDecision || !form.matches('.event-review-form')) return;
+    event.preventDefault();
+    if (preparingDecision) return;
+    preparingDecision = true;
+    var submitter = event.submitter;
+    try {
+      var token = await freshToken();
+      if (!queue.contains(form)) return;
+      form.elements.namedItem(window.EP.accountConfig.csrfName).value = token;
+      preparedDecision = form;
+      form.requestSubmit(submitter);
+    } catch (error) {
+      status.textContent = 'Your decision was not sent. Refresh the queue and try again.';
+    } finally {
+      preparedDecision = null;
+      preparingDecision = false;
+    }
+  });
 
   function updateQueue(html) {
     var template = document.createElement('template');
@@ -44,6 +124,7 @@
         }
         item = current;
       } else {
+        enableSummaryButtons(item);
         changed = true;
       }
       if (item !== next) queue.insertBefore(item, next);
@@ -81,6 +162,7 @@
     }
   }
 
+  enableSummaryButtons(queue);
   status.textContent = automaticMessage;
   document.addEventListener('visibilitychange', refresh);
   window.addEventListener('pageshow', function (event) {
