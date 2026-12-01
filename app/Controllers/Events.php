@@ -45,6 +45,38 @@ class Events extends BaseController
         return $this->reply(['open' => $this->canOpenChecker($eventId, $event)]);
     }
 
+    public function checkerLookup(string $eventId): ResponseInterface
+    {
+        $userId = (int) session()->get('accountId');
+        if (! $userId) {
+            return $this->reply(['error' => 'Sign in to scan attendee tickets.'], 401);
+        }
+        $data = json_decode($this->request->getBody() ?? '', true);
+        $token = $data['token'] ?? null;
+        if (! is_string($token) || ! preg_match('/^[a-f0-9]{48}$/D', $token)) {
+            return $this->reply(['registration' => null]);
+        }
+
+        $this->db = db_connect();
+        $event = $this->db->table('events')->select('date, start_time, end_time, archived_at, auto_archive_exempt, registration_status, approval_exempt')
+            ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
+        if ($event === null) {
+            return $this->reply(['error' => 'Only the event organizer can scan tickets.'], 404);
+        }
+        if ($event['archived_at'] !== null || (! $event['auto_archive_exempt'] && $this->hasEnded($event))
+            || ! $this->canOpenChecker($eventId, $event)) {
+            return $this->reply(['error' => 'Checker is not open for this event.'], 409);
+        }
+
+        $registration = $this->db->table('event_registrations')->select('id, name, checked_in_at')
+            ->where(['event_id' => $eventId, 'token' => $token])->get()->getRowArray();
+        return $this->reply(['registration' => $registration === null ? null : [
+            'id' => (string) $registration['id'],
+            'name' => $registration['name'],
+            'checkedIn' => $registration['checked_in_at'] !== null,
+        ]]);
+    }
+
     private function canOpenChecker(string $eventId, array $event): bool
     {
         $review = (new EventReview($this->db))->latest($eventId);

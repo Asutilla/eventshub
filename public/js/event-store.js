@@ -190,9 +190,17 @@
     addRegistration: async function (eventId, name) {
       return store.getRegistration(await write(eventId + '/register', { name: name }));
     },
-    checkInAttendee: function (registrationId, method) {
-      var registration = store.getRegistration(registrationId);
-      return write(registration.eventId + '/check-in', { id: registrationId, method: method });
+    lookupTicket: async function (eventId, token) {
+      var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/checker/lookup',
+        { token: token }, 'scanning a ticket');
+      if (!response.ok || !Object.hasOwn(result, 'registration')) {
+        throw new Error(result.error || 'Could not look up this ticket. Try again or search by name.');
+      }
+      return result.registration;
+    },
+    checkInAttendee: function (registrationId, method, eventId) {
+      return write(encodeURIComponent(eventId ?? store.getRegistration(registrationId).eventId) + '/check-in',
+        { id: registrationId, method: method });
     },
     getMember: function (id) {
       return state.members.find(function (member) { return member.id === id; }) || null;

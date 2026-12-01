@@ -307,6 +307,7 @@
 .checker-camera-status { min-height: 36px; margin: 10px 0; color: var(--text-muted); font-size: .73rem; line-height: 1.5; }
 .checker-camera-status.is-error { color: var(--danger); }
 .checker-camera-actions { display: flex; gap: 8px; }
+.checker-camera-choice { margin-bottom: 10px; }
 .checker-candidate { margin-top: 12px; }
 .checker-match { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--accent-soft); }
 .checker-match > div { display: grid; gap: 4px; }

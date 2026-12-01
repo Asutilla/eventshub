@@ -13,10 +13,9 @@
   var candidate = null;
   var candidateMethod = 'search';
   var managerOpen = false;
-  var cameraControls = null;
-  var cameraReader = null;
-  var cameraVideo = null;
-  var scanGeneration = 0;
+  var cameraRun = null;
+  var selectedCamera = '';
+  var cameraListRequest = 0;
   var query = '';
   var boundRoot = null;
   var boundClick = null;
@@ -54,7 +53,7 @@
   }
 
   function render(event) {
-    if (activeEventId && activeEventId !== event.id) { managerOpen = false; query = ''; }
+    if (activeEventId && activeEventId !== event.id) { managerOpen = false; query = ''; selectedCamera = ''; }
     activeEventId = event.id;
     candidate = null;
     var count = store.getCheckInsForEvent(event.id).length;
@@ -68,7 +67,8 @@
         '<section class="card checker-scanner-card" aria-labelledby="checkerScannerTitle">' +
           '<span class="section-mini-title">Organizer check-in</span><h2 class="section-heading" id="checkerScannerTitle">QR code scanner</h2>' +
           '<div class="checker-camera" id="checkerCameraFrame"><video id="checkerCameraVideo" playsinline muted aria-label="Live camera view for scanning attendee QR codes"></video><div class="checker-camera__placeholder" id="checkerCameraPlaceholder"><span>' + ui.icon('scan-line') + '</span><strong>Camera is off</strong><small>Start the camera to scan an attendee QR code.</small></div><span class="checker-camera__corners" aria-hidden="true"></span></div>' +
-          '<p class="checker-camera-status" id="checkerCameraStatus" role="status">Camera access is available on localhost or a secure connection.</p>' +
+          '<p class="checker-camera-status" id="checkerCameraStatus" role="status">Start the camera and hold the attendee’s QR code inside the frame.</p>' +
+          '<div class="field checker-camera-choice" id="checkerCameraChoice" hidden><label for="checkerCameraSelect">Camera</label><select id="checkerCameraSelect"></select></div>' +
           '<div class="checker-camera-actions"><button class="btn btn--primary btn--sm" id="checkerStartCamera" type="button">' + ui.icon('camera') + ' Start camera</button><button class="btn btn--secondary btn--sm" id="checkerStopCamera" type="button" hidden>Stop camera</button></div>' +
           '<div class="checker-candidate" id="checkerCandidate" aria-live="polite"></div>' +
         '</section>' +
@@ -84,20 +84,47 @@
   }
 
   function stopCamera() {
-    scanGeneration += 1;
-    if (cameraControls && typeof cameraControls.stop === 'function') cameraControls.stop();
-    cameraControls = null;
-    if (cameraReader && typeof cameraReader.reset === 'function') cameraReader.reset();
-    if (cameraVideo && cameraVideo.srcObject && cameraVideo.srcObject.getTracks) {
-      cameraVideo.srcObject.getTracks().forEach(function (track) { track.stop(); });
-      cameraVideo.srcObject = null;
+    var run = cameraRun;
+    cameraRun = null;
+    if (run) {
+      run.controls?.stop();
+      if (run.video.srcObject === run.stream) run.video.srcObject = null;
+      run.stream?.getTracks().forEach(function (track) { track.stop(); });
     }
+    showCameraState(false);
+  }
+
+  function showCameraState(running) {
     var placeholder = document.getElementById('checkerCameraPlaceholder');
-    var start = document.getElementById('checkerStartCamera');
-    var stop = document.getElementById('checkerStopCamera');
-    if (placeholder) placeholder.hidden = false;
-    if (start) start.hidden = false;
-    if (stop) stop.hidden = true;
+    if (!placeholder) return;
+    placeholder.hidden = running;
+    document.getElementById('checkerStartCamera').hidden = running;
+    document.getElementById('checkerStopCamera').hidden = !running;
+  }
+
+  async function listCameras() {
+    var select = boundRoot?.querySelector('#checkerCameraSelect');
+    if (!select || !global.navigator.mediaDevices?.enumerateDevices) return;
+    var request = ++cameraListRequest;
+    var devices;
+    try {
+      devices = (await global.navigator.mediaDevices.enumerateDevices()).filter(function (device) {
+        return device.kind === 'videoinput' && device.deviceId;
+      });
+    } catch (error) {
+      return; // The default camera can still be used when device names are unavailable.
+    }
+    if (request !== cameraListRequest) return;
+    if (selectedCamera && devices.length && !devices.some(function (device) { return device.deviceId === selectedCamera; })) {
+      selectedCamera = '';
+    }
+    select.replaceChildren(new Option('Automatic (prefer rear camera)', ''));
+    devices.forEach(function (device, index) {
+      select.add(new Option(device.label || 'Camera ' + (index + 1), device.deviceId));
+    });
+    select.value = cameraRun?.deviceId || selectedCamera;
+    if (select.selectedIndex === -1) select.selectedIndex = 0;
+    select.parentElement.hidden = devices.length < 2;
   }
 
   function status(message, isError) {
@@ -116,28 +143,45 @@
       mount.innerHTML = '';
       return;
     }
-    var alreadyChecked = store.getCheckInsForEvent(activeEventId).some(function (c) { return c.registrationId === registration.id; });
+    var alreadyChecked = registration.checkedIn ?? store.getCheckInsForEvent(activeEventId).some(function (c) { return c.registrationId === registration.id; });
     mount.innerHTML = '<div class="checker-match' + (alreadyChecked ? ' is-present' : '') + '"><div><span class="section-mini-title">' + (alreadyChecked ? 'Already checked in' : 'Registration found') + '</span><strong>' + escape(registration.name) + '</strong></div>' +
       (alreadyChecked ? '<span class="badge badge--success">Present</span>' : '<button class="btn btn--primary btn--sm" type="button" id="checkerConfirmCheckIn">Confirm check-in</button>') + '</div>';
   }
 
-  function resolveToken(token) {
-    var registration = store.findRegistrationByToken(String(token || '').trim());
-    if (!registration || registration.eventId !== activeEventId) {
+  async function resolveToken(run, token) {
+    token = String(token || '').trim();
+    if (!token || run.lookingUp || (run.lastToken === token && Date.now() - run.lastAttempt < 2000)) return;
+    run.lastToken = token;
+    run.lastAttempt = Date.now();
+    if (!/^[a-f0-9]{48}$/.test(token)) {
       status('That QR code is not registered for this event. Search the event roster or scan another code.', true);
       return;
     }
-    stopCamera();
-    showCandidate(registration, 'qr');
-    status('QR code matched. Confirm the attendee before recording attendance.');
+    run.lookingUp = true;
+    try {
+      var registration = await store.lookupTicket(activeEventId, token);
+      if (cameraRun !== run) return;
+      if (!registration) {
+        status('That QR code is not registered for this event. Search the event roster or scan another code.', true);
+        return;
+      }
+      stopCamera();
+      showCandidate(registration, 'qr');
+      status(registration.checkedIn ? 'Attendance has already been recorded.' : 'QR code matched. Confirm the attendee before recording attendance.');
+    } catch (error) {
+      if (cameraRun === run) {
+        status(error instanceof TypeError ? 'Could not connect to EventsHub. Try scanning again or search by name.' : error.message, true);
+      }
+    } finally {
+      run.lookingUp = false;
+    }
   }
 
-  function startCamera() {
-    var video = document.getElementById('checkerCameraVideo');
-    var placeholder = document.getElementById('checkerCameraPlaceholder');
-    var start = document.getElementById('checkerStartCamera');
-    var stop = document.getElementById('checkerStopCamera');
-    cameraVideo = video;
+  async function startCamera() {
+    if (!global.isSecureContext) {
+      status('To scan on your phone, open EventsHub using its trusted HTTPS address. You can still search by name.', true);
+      return;
+    }
     if (!global.ZXingBrowser || !global.ZXingBrowser.BrowserQRCodeReader) {
       status('The QR scanner library could not load. Use the registered-name search below.', true);
       return;
@@ -146,31 +190,56 @@
       status('Camera access is unavailable in this browser or connection. Use the registered-name search below.', true);
       return;
     }
-    var generation = ++scanGeneration;
-    candidate = null;
+    stopCamera();
+    var deviceId = selectedCamera;
+    var run = { video: document.getElementById('checkerCameraVideo'), deviceId: deviceId };
+    cameraRun = run;
     showCandidate(null);
-    cameraReader = new global.ZXingBrowser.BrowserQRCodeReader();
-    if (placeholder) placeholder.hidden = true;
-    if (start) start.hidden = true;
-    if (stop) stop.hidden = false;
+    showCameraState(true);
     status('Requesting camera access…');
-    cameraReader.decodeFromVideoDevice(undefined, video, function (result, error, controls) {
-      if (controls) cameraControls = controls;
-      if (generation !== scanGeneration) { if (controls) controls.stop(); return; }
-      if (result) {
-        var text = typeof result.getText === 'function' ? result.getText() : result.text;
-        if (text) resolveToken(text);
+    try {
+      var video = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+      var stream = await global.navigator.mediaDevices.getUserMedia({ audio: false, video: video });
+      if (cameraRun !== run) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        return;
       }
-    }).then(function (controls) {
-      if (generation !== scanGeneration) { controls.stop(); return; }
-      cameraControls = controls;
-      status('Camera is active. Hold an attendee QR code inside the frame.');
-    }).catch(function (error) {
-      if (generation !== scanGeneration) return;
+      run.stream = stream;
+      var track = stream.getVideoTracks()[0];
+      run.deviceId = track.getSettings?.().deviceId || deviceId;
+      track.addEventListener('ended', function () {
+        if (cameraRun !== run) return;
+        selectedCamera = '';
+        stopCamera();
+        status('The camera disconnected. Reconnect it or choose another camera, then start scanning again.', true);
+        listCameras();
+      }, { once: true });
+      run.video.srcObject = stream;
+      listCameras();
+      var reader = new global.ZXingBrowser.BrowserQRCodeReader();
+      var controls = await reader.decodeFromVideoElement(run.video, function (result) {
+        if (cameraRun === run && result) resolveToken(run, result.getText());
+      });
+      if (cameraRun !== run) {
+        controls.stop();
+        return;
+      }
+      run.controls = controls;
+      if (!run.lastToken) status('Using ' + (track.label || 'your camera') + '. Hold an attendee QR code inside the frame.');
+    } catch (error) {
+      if (cameraRun !== run) return;
       stopCamera();
-      var denied = error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError');
-      status(denied ? 'Camera permission was denied. Allow camera access or use the registered-name search.' : 'Could not start the camera. Check camera access or use the registered-name search.', true);
-    });
+      var name = error?.name;
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        status('Camera permission was denied. Allow camera access or use the registered-name search.', true);
+      } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+        selectedCamera = '';
+        listCameras();
+        status('No matching camera was found. Reconnect it or choose another camera.', true);
+      } else {
+        status('Could not start the camera. Close other apps using it, try another camera, or search by name.', true);
+      }
+    }
   }
 
   function renderSearchResults(event, value) {
@@ -210,18 +279,16 @@
 
   function init(root, event) {
     if (!root) return;
-    if (boundRoot) {
-      boundRoot.removeEventListener('click', boundClick);
-      boundRoot.removeEventListener('submit', boundSubmit);
-      var previousSearch = boundRoot.querySelector('#checkerSearch');
-      if (previousSearch && boundSearch) previousSearch.removeEventListener('input', boundSearch);
-    }
+    if (boundRoot) destroy();
     activeEventId = event.id;
-    cameraVideo = root.querySelector('#checkerCameraVideo');
     var search = root.querySelector('#checkerSearch');
     if (search) renderSearchResults(event, search.value);
     hydrateQRCodes(root, event);
     boundRoot = root;
+    root.querySelector('#checkerCameraSelect')?.addEventListener('change', selectCamera);
+    global.navigator.mediaDevices?.addEventListener?.('devicechange', listCameras);
+    global.addEventListener('pagehide', stopCamera);
+    listCameras();
     boundClick = async function (e) {
       if (e.target.closest('#checkerStartCamera')) { startCamera(); return; }
       if (e.target.closest('#checkerStopCamera')) { stopCamera(); status('Camera stopped.'); return; }
@@ -237,17 +304,23 @@
       }
       var result = e.target.closest('[data-select-registration]');
       if (result) {
+        stopCamera();
         var registration = store.getRegistration(result.getAttribute('data-select-registration'));
         showCandidate(registration, 'search');
         if (registration) status('Registration found. Confirm the attendee before recording attendance.');
         return;
       }
-      if (e.target.closest('#checkerConfirmCheckIn') && candidate) {
+      var confirm = e.target.closest('#checkerConfirmCheckIn');
+      if (confirm && candidate) {
         var attendee = candidate;
+        confirm.disabled = true;
         try {
-          await store.checkInAttendee(attendee.id, candidateMethod);
+          await store.checkInAttendee(attendee.id, candidateMethod, event.id);
           ui.toast(attendee.name + ' checked in');
-        } catch (error) { ui.toast(error.message, 'warning'); }
+        } catch (error) {
+          confirm.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
         return;
       }
       var qrButton = e.target.closest('[data-show-qr]');
@@ -269,20 +342,27 @@
     if (search) search.addEventListener('input', boundSearch);
   }
 
+  function selectCamera(event) {
+    selectedCamera = event.target.value;
+    if (cameraRun) startCamera();
+  }
+
   function destroy() {
     stopCamera();
+    cameraListRequest += 1;
     if (boundRoot) {
       boundRoot.removeEventListener('click', boundClick);
       boundRoot.removeEventListener('submit', boundSubmit);
       var search = boundRoot.querySelector('#checkerSearch');
       if (search && boundSearch) search.removeEventListener('input', boundSearch);
+      boundRoot.querySelector('#checkerCameraSelect')?.removeEventListener('change', selectCamera);
+      global.navigator.mediaDevices?.removeEventListener?.('devicechange', listCameras);
+      global.removeEventListener('pagehide', stopCamera);
     }
     boundRoot = null;
     boundClick = null;
     boundSubmit = null;
     boundSearch = null;
-    cameraReader = null;
-    cameraVideo = null;
     candidate = null;
   }
 

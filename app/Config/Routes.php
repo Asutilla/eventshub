@@ -18,6 +18,7 @@ $routes->get('workspace', 'Events::state');
 $routes->get('workspace/token', 'Events::token');
 $routes->get('workspace/assignees', 'Events::assignees');
 $routes->get('workspace/(:num)/checker', 'Events::checker/$1');
+$routes->post('workspace/(:num)/checker/lookup', 'Events::checkerLookup/$1', ['filter' => 'csrf']);
 $routes->post('assistant', 'EventAssistant::ask', ['filter' => 'csrf']);
 $routes->post('workspace/create', 'Events::create', ['filter' => 'csrf']);
 $routes->post('workspace/(:num)/assistant', 'EventAssistant::ask/$1', ['filter' => 'csrf']);
