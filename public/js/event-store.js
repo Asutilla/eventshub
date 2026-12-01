@@ -26,7 +26,7 @@
     });
   }
 
-  async function request(path, fields, action) {
+  async function request(url, fields, action) {
     // Fetch the current token on each attempt (including after a lost response).
     var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
     if (!token.ok) throw new Error('Could not connect. Please try again.');
@@ -37,7 +37,7 @@
     var config = EP.accountConfig;
     config.csrf = session.csrf;
     var body = Object.assign({}, fields, { [config.csrfName]: session.csrf });
-    var response = await global.fetch(EP.workspaceUrl + '/' + path, {
+    var response = await global.fetch(url, {
       method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
     });
@@ -51,7 +51,7 @@
     if (saving) throw new Error('A save is in progress.');
     saving = true;
     try {
-      var { response, result } = await request(path, fields, 'saving');
+      var { response, result } = await request(EP.workspaceUrl + '/' + path, fields, 'saving');
       if (!response.ok || !result.state) throw new Error(result.error || 'Could not save. Please try again.');
       state = result.state;
       notify();
@@ -70,11 +70,21 @@
     getState: function () { return state; },
 
     askAboutEvent: async function (eventId, question, history) {
-      var { response, result } = await request(encodeURIComponent(eventId) + '/assistant', { question: question, history: history || [] }, 'asking a question');
+      var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/assistant', { question: question, history: history || [] }, 'asking a question');
       if (!response.ok || typeof result.answer !== 'string' || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
         throw new Error(result.error || 'Could not ask the assistant. Try again or use Quick answers.');
       }
       return result;
+    },
+
+    draftEvent: async function (brief, fields) {
+      global.dispatchEvent(new Event('ep:assistant-request'));
+      var { response, result } = await request(EP.assistantConfig.url,
+        Object.assign({ draftPlan: true, question: brief }, fields), 'planning an event');
+      if (!response.ok || !result.draft?.event || !Array.isArray(result.draft.tasks)) {
+        throw new Error(result.error || 'Could not prepare your draft. Try again or continue manually.');
+      }
+      return result.draft;
     },
 
     subscribe: function (fn) {

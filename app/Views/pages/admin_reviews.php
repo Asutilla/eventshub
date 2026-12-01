@@ -37,7 +37,7 @@ $timezone = config('App')->appTimezone;
         <div class="info-list__row"><dt>Category</dt><dd><?= esc($submission['category']) ?></dd></div>
         <div class="info-list__row"><dt>When</dt><dd><?= esc((new DateTimeImmutable($submission['date']))->format('F j, Y') . ' · ' . CampusSchedule::timeLabel($submission) . ' (' . $timezone . ')') ?></dd></div>
         <div class="info-list__row"><dt>Venue</dt><dd><?= esc($submission['venue']) ?></dd></div>
-        <div class="info-list__row"><dt>Expected attendees</dt><dd><?= esc((string) $submission['attendees']) ?></dd></div>
+        <div class="info-list__row"><dt>Expected attendees</dt><dd><?= esc((string) ($submission['attendees'] ?? 'Not specified')) ?></dd></div>
       </dl>
 
       <?= view('components/admin_conflicts', ['conflicts' => $conflictsByEvent[$submission['event_id']] ?? []], ['saveData' => false]) ?>

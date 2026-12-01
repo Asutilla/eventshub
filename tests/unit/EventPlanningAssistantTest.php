@@ -118,9 +118,12 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
             'status' => 'completed',
             'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
                 'type' => 'output_text', 'text' => json_encode([
-                    'title' => 'Photography workshop', 'date' => '2099-01-01', 'venue' => 'Room A',
-                    'attendees' => '30', 'requirements' => ['Projector', 'Projector'],
-                    'evidence' => ['date' => '', 'venue' => 'Room A', 'attendees' => '30 students'],
+                    'title' => 'Photography workshop', 'category' => 'Workshop',
+                    'evidence' => ['date' => '', 'venue' => 'Room A', 'attendees' => '30', 'budgetText' => '₱8,000'],
+                    'tasks' => [
+                        ['title' => 'Test the projector', 'requirement' => 'Projector', 'catalogId' => 'projection', 'daysBefore' => 2, 'estimateCents' => 150000],
+                        ['title' => 'Set up the projector', 'requirement' => 'Projector', 'catalogId' => 'projection', 'estimateCents' => 150000],
+                    ],
                 ]),
             ]]]],
         ]));
@@ -128,11 +131,75 @@ final class EventPlanningAssistantTest extends CIUnitTestCase
         $http->expects($this->once())->method('post')->willReturn($response);
         Services::injectMock('curlrequest', $http);
 
-        $draft = (new EventPlanningAssistant())->draftPlan('A photography workshop for 30 students.')['draft'];
+        $draft = (new EventPlanningAssistant())->draftPlan('A photography workshop for 30 students, with a ₱8,000 budget.')['draft'];
         $this->assertSame('Photography workshop', $draft['event']['title']);
         $this->assertSame('30', $draft['event']['attendees']);
         $this->assertSame('', $draft['event']['date']);
         $this->assertSame('', $draft['event']['venue']);
-        $this->assertSame(['Projector'], $draft['requirements']);
+        $this->assertSame('8000.00', $draft['event']['budgetText']);
+        $this->assertCount(1, $draft['tasks']);
+        $this->assertSame('Projector', $draft['tasks'][0]['requirement']);
+        $this->assertSame('', $draft['tasks'][0]['deadline']);
+        $this->assertSame(150000, $draft['tasks'][0]['estimateCents']);
+    }
+
+    public function testRevisionCanReplaceTheBudgetAndClearTheEventDateWithoutChangingOtherFacts(): void
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(json_encode([
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
+                'type' => 'output_text', 'text' => json_encode([
+                    'title' => 'Photography workshop', 'category' => 'Workshop',
+                    'evidence' => ['startTime' => '9 am', 'attendees' => '30'],
+                    'clearEvidence' => ['date' => 'clear the date'],
+                    'tasks' => [['title' => 'Check camera rentals', 'daysBefore' => 2]],
+                ]),
+            ]]]],
+        ]));
+        $http = $this->createMock(CURLRequest::class);
+        $http->expects($this->once())->method('post')->willReturn($response);
+        Services::injectMock('curlrequest', $http);
+
+        $draft = (new EventPlanningAssistant())->draftPlan('Photography workshop at Studio A', [], [
+            'event' => ['venue' => 'Studio A', 'date' => '2099-12-01', 'budgetText' => '8000.00', 'attendees' => '50'],
+            'tasks' => [],
+        ], 'Set the budget to PHP 5,000, start at 9 am, and clear the date. Bring 300 flyers.')['draft'];
+        $this->assertSame('5000.00', $draft['event']['budgetText']);
+        $this->assertSame('Studio A', $draft['event']['venue']);
+        $this->assertSame('50', $draft['event']['attendees']);
+        $this->assertSame('09:00', $draft['event']['startTime']);
+        $this->assertSame('', $draft['event']['date']);
+        $this->assertSame('', $draft['tasks'][0]['deadline']);
+    }
+
+    public function testClarificationKeepsTheTypedValuesAndDatesTasksFromTheProvidedDate(): void
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(json_encode([
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
+                'type' => 'output_text', 'text' => json_encode([
+                    'title' => 'Photography workshop', 'category' => 'Workshop',
+                    'evidence' => ['venue' => 'Studio B', 'startTime' => '11 am'],
+                    'tasks' => [['title' => 'Test the equipment', 'daysBefore' => 2]],
+                ]),
+            ]]]],
+        ]));
+        $http = $this->createMock(CURLRequest::class);
+        $http->expects($this->once())->method('post')->willReturn($response);
+        Services::injectMock('curlrequest', $http);
+
+        $draft = (new EventPlanningAssistant())->draftPlan(
+            'Photography workshop. Studio B at 11 am was mentioned as an alternative.',
+            ['venue' => 'Studio A', 'date' => '2099-12-03', 'startTime' => '09:00'],
+            ['event' => ['budgetText' => '8000.00'], 'tasks' => []],
+        )['draft'];
+        $this->assertSame('Studio A', $draft['event']['venue']);
+        $this->assertSame('09:00', $draft['event']['startTime']);
+        $this->assertSame('8000.00', $draft['event']['budgetText']);
+        $this->assertSame('2099-12-01', $draft['tasks'][0]['deadline']);
     }
 }

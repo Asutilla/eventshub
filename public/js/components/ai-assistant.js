@@ -86,7 +86,6 @@
             '<div id="aiResponse" class="ai-messages" role="log" aria-label="Conversation"></div>' +
             '<div class="ai-status ai-message ai-message--assistant" role="status" hidden></div>' +
             '<div id="aiQuickAnswers" class="ai-suggestions ai-quick-answers" hidden>' + topicButtons(topics) + '</div></div>' +
-            '<section class="ai-plan" aria-label="Event planner" hidden></section>' +
           '</div>' +
           '<footer class="ai-panel__foot">' +
             '<div class="ai-actions"><button type="button" class="ai-quick-toggle" data-action="ai-quick" aria-expanded="false" aria-controls="aiQuickAnswers">' +
@@ -111,11 +110,8 @@
 
   function planButton(idea) {
     if (!EP.account.getCurrentUserSync()) return '';
-    return EP.wizard
-      ? '<button type="button" class="ai-quick-toggle" data-action="ai-plan" data-idea="' + ui.escapeHtml(idea || '') +
-        '">' + ui.icon('calendar-plus') + ' Plan an event</button>'
-      : '<a class="ai-quick-toggle" href="' + ui.escapeHtml(EP.urls.events + '?plan=1') + '">' +
-        ui.icon('calendar-plus') + ' Plan an event</a>';
+    return '<a class="ai-quick-toggle" data-action="ai-plan" data-idea="' + ui.escapeHtml(idea || '') +
+      '" href="' + ui.escapeHtml(EP.urls.events + '?plan=1') + '">' + ui.icon('calendar-plus') + ' Plan an event</a>';
   }
 
   function answerHtml(answer, event, question) {
@@ -153,16 +149,15 @@
     return session.csrf;
   }
 
-  async function askAboutSite(text, userId, history, draftPlan = false) {
+  async function askAboutSite(text, userId, history) {
     var csrf = await currentToken(userId);
     var response = await global.fetch(EP.assistantConfig.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      body: JSON.stringify({ question: text, history: history, draftPlan: draftPlan, [EP.accountConfig.csrfName]: csrf })
+      body: JSON.stringify({ question: text, history: history, [EP.accountConfig.csrfName]: csrf })
     });
     var answer = await response.json().catch(function () { return {}; });
-    var valid = draftPlan ? answer.draft?.event && Array.isArray(answer.draft.requirements)
-      : typeof answer.answer === 'string' && Array.isArray(answer.facts) && Array.isArray(answer.suggestions);
+    var valid = typeof answer.answer === 'string' && Array.isArray(answer.facts) && Array.isArray(answer.suggestions);
     if (!response.ok || !valid) {
       throw new Error(answer.error || 'Could not ask the assistant. Try again or use Quick answers.');
     }
@@ -191,45 +186,14 @@
     var status = panel.querySelector('.ai-status');
     var quick = panel.querySelector('#aiQuickAnswers');
     var quickToggle = panel.querySelector('[data-action="ai-quick"]');
-    var transcript = panel.querySelector('.ai-transcript');
-    var footer = panel.querySelector('.ai-panel__foot');
-    var plannerRegion = panel.querySelector('.ai-plan');
     var mobile = global.matchMedia('(max-width: 760px)');
     var history = [];
     var siteQuestionRequested = false;
     var refreshingForms = new WeakSet();
     var refreshedForms = new WeakSet();
-    var planner = EP.wizard && EP.components.aiEventPlan && EP.components.aiEventPlan.mount(
-      plannerRegion,
-      function (idea) {
-        siteQuestionRequested = true;
-        return askAboutSite(idea, EP.account.getCurrentUserSync()?.id, [], true);
-      },
-      function (plan) {
-        if (EP.wizard.isOpen()) {
-          ui.toast('Finish or close the open event wizard first.', 'warning');
-          return;
-        }
-        panel.close();
-        EP.wizard.open(plan);
-      },
-      function () {
-        setPlanner(false);
-        panel.querySelector('.ai-panel__foot [data-action="ai-plan"]')?.focus();
-      }
-    );
-
-    function setPlanner(show, idea) {
-      plannerRegion.hidden = !show;
-      transcript.hidden = show;
-      footer.hidden = show;
-      if (show) {
-        planner.open(idea);
-        chat.scrollTop = 0;
-      }
-    }
 
     if (form && !event) {
+      global.addEventListener('ep:assistant-request', function () { siteQuestionRequested = true; });
       document.addEventListener('submit', async function (submission) {
         var otherForm = submission.target;
         if (!siteQuestionRequested || submission.defaultPrevented || refreshedForms.has(otherForm)) return;
@@ -257,8 +221,7 @@
       else panel.show();
       button.setAttribute('aria-expanded', 'true');
       updateViewport();
-      if (!plannerRegion.hidden) planner.open();
-      else if (!mobile.matches && question) question.focus();
+      if (!mobile.matches && question) question.focus();
     }
 
     function updateViewport() {
@@ -314,8 +277,6 @@
     });
     global.addEventListener('pagehide', function () {
       history = [];
-      planner?.reset();
-      setPlanner(false);
       messages.replaceChildren();
       welcome.hidden = false;
       if (form) {
@@ -374,7 +335,23 @@
       }
       if (e.target.closest('[data-action="ai-close"]')) { panel.close(); return; }
       var planTrigger = e.target.closest('[data-action="ai-plan"]');
-      if (planTrigger && planner) { setPlanner(true, planTrigger.dataset.idea); return; }
+      if (planTrigger && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        var brief = planTrigger.dataset.idea;
+        if (EP.wizard) {
+          e.preventDefault();
+          if (EP.wizard.isOpen()) {
+            ui.toast('Finish or close the open event wizard first.', 'warning');
+            return;
+          }
+          panel.close();
+          EP.wizard.open(brief, button);
+        } else {
+          try {
+            global.sessionStorage.setItem('ep.event-brief', JSON.stringify({ user: EP.account.getCurrentUserSync()?.id, brief: brief }));
+          } catch (error) { /* The link still opens the planner. */ }
+        }
+        return;
+      }
       if (e.target.closest('[data-action="ai-quick"]')) { showQuick(quick.hidden); return; }
       if (e.target.closest('.ai-message__link') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
         panel.close();
@@ -397,9 +374,18 @@
       if (quick.hidden) panel.close();
       else { showQuick(false); quickToggle.focus(); }
     });
-    if (planner && EP.account.getCurrentUserSync() && new URLSearchParams(global.location.search).get('plan') === '1') {
-      open();
-      setPlanner(true);
+    if (EP.wizard && EP.account.getCurrentUserSync() && new URLSearchParams(global.location.search).get('plan') === '1') {
+      var initial = '';
+      try {
+        var handoff = global.sessionStorage.getItem('ep.event-brief');
+        global.sessionStorage.removeItem('ep.event-brief');
+        var detail = JSON.parse(handoff);
+        if (detail?.user === EP.account.getCurrentUserSync().id && typeof detail.brief === 'string') initial = detail.brief;
+      } catch (error) { /* The planner can start with an empty brief. */ }
+      var location = new URL(global.location.href);
+      location.searchParams.delete('plan');
+      global.history.replaceState(global.history.state, '', location);
+      EP.wizard.open(initial);
     }
   }
 

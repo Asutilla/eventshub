@@ -369,7 +369,8 @@ class Events extends BaseController
             'title' => $this->text($event, 'title', 255, true), 'venue' => $this->text($event, 'venue', 255, true),
             'description' => $this->text($event, 'description'), 'category' => $this->text($event, 'category', 80, true),
             'date' => $this->date($event, 'date', true), 'start_time' => $start, 'end_time' => $end ?: null,
-            'attendees' => $this->number($event, 'attendees', 0, 4294967295),
+            'attendees' => array_key_exists('attendees', $event) && $event['attendees'] === null
+                ? null : $this->number($event, 'attendees', 0, 4294967295),
         ];
     }
 

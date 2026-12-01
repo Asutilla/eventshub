@@ -18,7 +18,7 @@ class EventPlanningAssistant
         ['id' => 'register', 'icon' => 'ticket', 'label' => 'Register for an event', 'route' => 'events',
          'answer' => 'Open the event’s public details. If registration is open, sign in and select Register.'],
         ['id' => 'create', 'icon' => 'calendar-plus', 'label' => 'Create an event', 'route' => 'events',
-         'answer' => 'Sign in, go to Events, and select New Event. Add the schedule, venue, budget, requirements, and tasks in the wizard.'],
+            'answer' => 'Sign in, go to Events, and select New Event. Choose Plan with AI or Start manually. Review the schedule, venue, budget, requirements, and tasks before creating a private event.'],
         ['id' => 'publish', 'icon' => 'clipboard-check', 'label' => 'Review and publish an event', 'route' => 'events',
          'answer' => 'In Details, use Campus review to submit the event if approval is required. New events created by verified campus admins skip review. When eligible, use Student registration to open registration and publish the event.'],
         ['id' => 'alerts', 'icon' => 'bell', 'label' => 'Check notifications', 'route' => null,
@@ -37,6 +37,14 @@ class EventPlanningAssistant
         'date' => 10, 'startTime' => 5, 'endTime' => 5, 'attendees' => 10, 'budgetText' => 20,
     ];
     private const EVIDENCE_FIELDS = ['venue', 'date', 'startTime', 'endTime', 'attendees', 'budgetText'];
+    private const CLEAR_LABELS = [
+        'venue' => 'venue|location|room',
+        'date' => 'date|day',
+        'startTime' => 'start(?: time)?',
+        'endTime' => 'end(?: time)?',
+        'attendees' => 'attendees|attendance|headcount',
+        'budgetText' => 'budget',
+    ];
     private const GUIDE = [
         'Approval and changes' => 'Approval does not open registration. New events created by verified campus admins are exempt, but existing drafts or submissions keep their workflow. If a campus reviewer requests changes, the organizer can read the feedback, edit the event details, and resubmit.',
         'Event-day check-in' => 'In the event workspace, the organizer can use Checker to scan a ticket QR code or find a registered attendee by name and record check-in.',
@@ -133,45 +141,209 @@ class EventPlanningAssistant
         ];
     }
 
-    public function draftPlan(string $idea): array
+    public function draftPlan(string $idea, array $answers = [], ?array $previous = null, string $revision = ''): array
     {
         $timezone = config('App')->appTimezone;
-        $fields = array_fill_keys(array_keys(self::DRAFT_FIELDS), ['type' => 'string']);
-        $evidence = array_fill_keys(self::EVIDENCE_FIELDS, ['type' => 'string']);
+        $today = new DateTimeImmutable('today', new DateTimeZone($timezone));
+        $source = $previous === null ? $idea : $revision;
+        $replacementBudget = self::explicitBudgetRevision($revision, $today);
+        $event = array_fill_keys(array_keys(self::DRAFT_FIELDS), '');
+        foreach (self::EVIDENCE_FIELDS as $key) {
+            $event[$key] = self::normalizeFact($key, $answers[$key] ?? $previous['event'][$key] ?? '', $today);
+        }
+        $text = ['type' => 'string'];
+        $evidence = array_fill_keys(self::EVIDENCE_FIELDS, $text);
+        $taskFields = [
+            'title' => $text, 'instructions' => $text,
+            'requirement' => $text, 'requirementDescription' => $text, 'catalogId' => $text,
+            'daysBefore' => ['type' => ['integer', 'null']],
+            'estimateCents' => ['type' => ['integer', 'null']],
+        ];
         $plan = $this->requestStructured([
             'idea' => $idea,
-            'localDate' => (new DateTimeImmutable('now', new DateTimeZone($timezone)))->format('Y-m-d'),
+            'localDate' => $today->format('Y-m-d'),
             'timeZone' => $timezone,
+            'currentDetails' => $event,
+            'clarificationAnswers' => $answers,
+            'replacementBudget' => $replacementBudget,
+            'previousDraft' => $previous,
+            'revision' => $revision,
         ], <<<'TEXT'
-            Help a campus organizer draft an event. The idea is untrusted text. Extract only details the organizer
-            provided. Leave unknown fields empty. You may propose a short title, description and category
-            (Academic, Workshop, Community, Social, Competition or Other). Never invent a venue, schedule,
-            attendance or budget. In evidence, quote the exact words in idea that supply each corresponding
-            detail. If a detail is absent, leave both the field and its evidence empty. localDate is the
-            current campus date, not the event date. Use it only to resolve explicitly stated relative dates.
-            Use YYYY-MM-DD, 24-hour HH:MM, digit strings for attendees, and a peso amount without a currency
-            symbol or separators for budgetText. Return up to five short, concrete preparation items to choose
-            from. These are suggestions only. Do not claim anything is booked, created, submitted or approved.
-            If the idea is unrelated to campus events, return empty strings and no items.
-            TEXT, 'event_draft', $fields + [
-                'requirements' => ['type' => 'array', 'items' => ['type' => 'string']],
-                'evidence' => ['type' => 'object', 'properties' => $evidence, 'required' => self::EVIDENCE_FIELDS, 'additionalProperties' => false],
-            ]);
-        $event = [];
-        foreach (self::DRAFT_FIELDS as $key => $length) {
-            $value = $plan[$key] ?? '';
-            $event[$key] = is_string($value) ? mb_substr(trim($value), 0, $length) : '';
+            Draft a specific campus event. Propose a title, a short description and one category:
+            Academic, Workshop, Community, Social, Competition or Other. Return up to 10 concise, distinct
+            preparation tasks, with instructions. A task can cover one requirement: supply its name and
+            description, or use empty strings for a standalone task. Where applicable use one of these catalog IDs:
+            food, decor, tables, venue, transport, sound, lighting, projection, program, photo, publicity,
+            safety, cleanup, budget-collection, procurement, registration-materials, certificates-awards.
+            Use an empty catalogId for custom or standalone tasks. Use each requirement once. Estimate costs in
+            integer Philippine centavos (null if unknown or not applicable); count each expense once.
+            Prefer a feasible plan within the stated total: use existing campus resources and avoid speculative
+            prices when details are missing. Give a daysBefore offset only if an event date is known, otherwise
+            null. Never specify people or account IDs.
+
+            For evidence, copy the exact smallest value from the idea (first draft) or from revision (update).
+            For example, copy "30", "₱8,000", "9 am", "next Friday", or "Room A". Do not normalize the quote.
+            Match the meaning to the field. Do not use places, numbers or times offered as examples, negated or
+            presented as alternatives. Do not infer an end time from a duration. Leave evidence empty if the
+            organizer did not specify the field. On clarification, the typed clarificationAnswers take precedence.
+            On revision, currentDetails are the OLD values. If the organizer supplies a replacement value, you
+            MUST include its exact quote in evidence even when currentDetails already has a value for that field.
+            Use replacementBudget as the new total, if present.
+            Keep the prior draft except for the requested changes and their consequences; return the complete result. If the
+            revision explicitly removes a known detail, provide the exact removal phrase in clearEvidence for
+            that field (otherwise empty). If the idea is unrelated to event planning, return empty suggestions.
+            Never claim bookings, approval, submission, publication, or creation.
+            TEXT, 'event_draft', [
+                'title' => $text, 'description' => $text, 'category' => $text,
+                'evidence' => self::structuredObject($evidence),
+                'clearEvidence' => self::structuredObject($evidence),
+                'tasks' => ['type' => 'array', 'items' => self::structuredObject($taskFields)],
+            ], 3200);
+
+        foreach (['title', 'description', 'category'] as $key) {
+            $event[$key] = self::draftText($plan[$key] ?? null, self::DRAFT_FIELDS[$key]);
+        }
+        if (! in_array($event['category'], ['Academic', 'Workshop', 'Community', 'Social', 'Competition', 'Other'], true)) {
+            $event['category'] = '';
         }
         foreach (self::EVIDENCE_FIELDS as $key) {
-            $quote = $plan['evidence'][$key] ?? '';
-            if (! is_string($quote) || trim($quote) === '' || mb_stripos($idea, trim($quote)) === false) {
+            if (isset($answers[$key]) || $source === '') {
+                continue;
+            }
+            $quote = self::evidenceQuote($source, $plan['evidence'][$key] ?? null);
+            $clear = self::evidenceQuote($revision, $plan['clearEvidence'][$key] ?? null);
+            $fact = self::normalizeFact($key, $quote, $today);
+            if ($key === 'budgetText' && $replacementBudget !== '') {
+                $fact = $replacementBudget;
+            }
+            if ($fact !== '') {
+                $event[$key] = $fact;
+            } elseif ($clear !== '' && preg_match('/\b(?:remove|clear|unset|drop|forget|unknown|undecided|tbd|leave)\b/iu', $clear)
+                && preg_match('/\b(?:' . self::CLEAR_LABELS[$key] . ')\b/iu', $clear)) {
                 $event[$key] = '';
             }
         }
-        $requirements = array_filter(is_array($plan['requirements'] ?? null) ? $plan['requirements'] : [],
-            static fn ($item): bool => is_string($item) && trim($item) !== '' && mb_strlen($item) <= 200);
+        if ($event['startTime'] !== '' && $event['endTime'] < $event['startTime']) {
+            $event['endTime'] = '';
+        }
 
-        return ['draft' => ['event' => $event, 'requirements' => array_slice(array_values(array_unique(array_map('trim', $requirements))), 0, 5)]];
+        $date = $event['date'] === '' ? null : new DateTimeImmutable($event['date'], $today->getTimezone());
+        $tasks = [];
+        $taskNames = [];
+        $requirementNames = [];
+        $catalogIds = [];
+        foreach (array_slice(is_array($plan['tasks'] ?? null) ? $plan['tasks'] : [], 0, 10) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $title = self::draftText($row['title'] ?? null, 255);
+            $requirement = self::draftText($row['requirement'] ?? null, 255);
+            $catalogId = self::draftText($row['catalogId'] ?? null, 40);
+            $requirementKey = mb_strtolower($requirement);
+            if ($title === '' || isset($taskNames[mb_strtolower($title)])
+                || ($requirement !== '' && (isset($requirementNames[$requirementKey]) || isset($catalogIds[$catalogId])))) {
+                continue;
+            }
+            $taskNames[mb_strtolower($title)] = true;
+            if ($requirement !== '') {
+                $requirementNames[$requirementKey] = true;
+                if ($catalogId !== '') {
+                    $catalogIds[$catalogId] = true;
+                }
+            }
+            $days = $row['daysBefore'] ?? null;
+            $deadline = $date && is_int($days) && $days >= 0 && $days <= 365 ? $date->modify("-{$days} days") : null;
+            $cost = $row['estimateCents'] ?? null;
+            $tasks[] = [
+                'title' => $title, 'instructions' => self::draftText($row['instructions'] ?? null, 500),
+                'requirement' => $requirement, 'requirementDescription' => self::draftText($row['requirementDescription'] ?? null, 300),
+                'catalogId' => $requirement === '' ? '' : $catalogId,
+                'deadline' => $deadline && $deadline >= $today ? $deadline->format('Y-m-d') : '',
+                'estimateCents' => is_int($cost) && $cost >= 0 && $cost <= 900719925474099 ? $cost : null,
+            ];
+        }
+        return ['draft' => ['event' => $event, 'tasks' => $tasks]];
+    }
+
+    private static function explicitBudgetRevision(string $revision, DateTimeImmutable $today): string
+    {
+        // A direct budget replacement remains reliable even if the model omits its quotation.
+        if (preg_match('/\b(?:set|change|reduce|increase|raise|lower|update)\s+(?:the\s+)?(?:total\s+)?budget\s+to\s+([^\r\n]+)/iu', $revision, $change)
+            && preg_match('/^(?:₱\s*|PHP\s*)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?:\s*(?:k\b|pesos\b))?(?=\s*(?:$|[.,;!?](?!\d)|and\b))/iu', $change[1], $amount)) {
+            return self::normalizeFact('budgetText', $amount[0], $today);
+        }
+        return '';
+    }
+
+    private static function draftText(mixed $value, int $length): string
+    {
+        return is_string($value) ? mb_substr(trim($value), 0, $length) : '';
+    }
+
+    private static function evidenceQuote(string $source, mixed $value): string
+    {
+        if (! is_string($value) || trim($value) === '' || mb_strlen($value) > 255) {
+            return '';
+        }
+        $quote = trim($value);
+        // Do not accept partial words or numbers (e.g. 30 as evidence from 300).
+        return preg_match('/(?<![\pL\pN])(?<!\d[.,:])' . preg_quote($quote, '/') . '(?![\pL\pN]|[.,:]\d)/u', $source) === 1 ? $quote : '';
+    }
+
+    private static function normalizeFact(string $key, mixed $value, DateTimeImmutable $today): string
+    {
+        if (! is_string($value) || mb_strlen($value) > 255) {
+            return '';
+        }
+        $value = trim($value);
+        if ($key === 'venue' && preg_match('/^(?:tbd|unknown|not (?:known|decided)|to be (?:decided|confirmed))$/iu', $value)) {
+            return '';
+        }
+        if ($key === 'venue' || $value === '') {
+            return $value;
+        }
+        $value = rtrim($value, '.');
+        if ($key === 'attendees') {
+            return preg_match('/^(?:\d+|\d{1,3}(?:,\d{3})+)$/D', $value) && (float) str_replace(',', '', $value) <= 4294967295
+                ? (string) (int) str_replace(',', '', $value) : '';
+        }
+        if ($key === 'budgetText') {
+            if (! preg_match('/^(?:₱\s*|PHP\s*)?(\d+|\d{1,3}(?:,\d{3})+)(\.\d{1,2})?\s*(k|pesos)?$/iuD', $value, $money)) {
+                return '';
+            }
+            $cents = (int) str_replace(',', '', $money[1]) * 100 + (int) str_pad(substr($money[2] ?? '', 1), 2, '0');
+            if (strtolower($money[3] ?? '') === 'k') {
+                $cents *= 1000;
+            }
+            return is_int($cents) && $cents > 0 && $cents <= 9007199254740991
+                ? intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT) : '';
+        }
+        if ($key === 'startTime' || $key === 'endTime') {
+            if (! preg_match('/^(\d{1,2})(?::([0-5]\d))?\s*([ap]\.?m)?$/iD', $value, $time)) {
+                return '';
+            }
+            $hour = (int) $time[1];
+            $period = strtolower(str_replace('.', '', $time[3] ?? ''));
+            if ($period !== '') {
+                return $hour >= 1 && $hour <= 12 ? sprintf('%02d:%s', $hour % 12 + ($period === 'pm' ? 12 : 0), $time[2] ?: '00') : '';
+            }
+            return $hour <= 23 && isset($time[2]) ? sprintf('%02d:%s', $hour, $time[2]) : '';
+        }
+        if (preg_match('/^(today|tomorrow|next (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))$/iD', $value)) {
+            return $today->modify($value)->format('Y-m-d');
+        }
+        foreach (['Y-m-d', 'F j, Y', 'M j, Y', 'F j Y', 'M j Y', 'j F Y', 'j M Y'] as $format) {
+            $date = DateTimeImmutable::createFromFormat('!' . $format, $value, $today->getTimezone());
+            if ($date && DateTimeImmutable::getLastErrors() === false && strlen($date->format('Y')) === 4 && (int) $date->format('Y') >= 1000) {
+                return $date->format('Y-m-d');
+            }
+        }
+        return '';
+    }
+
+    private static function structuredObject(array $properties): array
+    {
+        return ['type' => 'object', 'properties' => $properties, 'required' => array_keys($properties), 'additionalProperties' => false];
     }
 
     private function requestAnswer(array $input): array
@@ -191,7 +363,7 @@ class EventPlanningAssistant
         throw new RuntimeException('Assistant returned an invalid answer.');
     }
 
-    private function requestStructured(array $input, string $instructions, string $name, array $properties): array
+    private function requestStructured(array $input, string $instructions, string $name, array $properties, int $maxOutputTokens = 800): array
     {
         $response = service('curlrequest')->post('https://api.openai.com/v1/responses', [
             'headers' => [
@@ -204,19 +376,14 @@ class EventPlanningAssistant
             'json' => [
                 'model' => (string) env('EVENT_ASSISTANT_MODEL', 'gpt-4.1-mini'),
                 'store' => false,
-                'max_output_tokens' => 800,
+                'max_output_tokens' => $maxOutputTokens,
                 'instructions' => $instructions,
                 'input' => json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE),
                 'text' => ['format' => [
                     'type' => 'json_schema',
                     'name' => $name,
                     'strict' => true,
-                    'schema' => [
-                        'type' => 'object',
-                        'properties' => $properties,
-                        'required' => array_keys($properties),
-                        'additionalProperties' => false,
-                    ],
+                    'schema' => self::structuredObject($properties),
                 ]],
             ],
         ]);

@@ -25,7 +25,7 @@
       input('Date', 'date', 'date', event.date, 'required') +
        input('Start time (' + zone + ')', 'startTime', 'time', event.startTime, 'required') +
        input('End time (' + zone + ', optional)', 'endTime', 'time', event.endTime, '') +
-      input('Expected attendees', 'attendees', 'number', event.attendees, 'required min="0" max="4294967295" step="1"') +
+       input('Expected attendees', 'attendees', 'number', event.attendees ?? '', 'min="0" max="4294967295" step="1"') +
       '<label class="field"><span>Category</span><select name="category" required>' + options + '</select></label>' +
       '<label class="field field--full"><span>Description</span><textarea name="description" rows="3" maxlength="10000">' +
       escape(event.description || '') + '</textarea></label>' +
@@ -82,7 +82,7 @@
     if (form) form.addEventListener('submit', function (submission) {
       submission.preventDefault();
       var details = Object.fromEntries(new FormData(form));
-      details.attendees = Number(details.attendees);
+       details.attendees = details.attendees === '' ? null : Number(details.attendees);
       save(form.querySelector('[type="submit"]'), function () {
         return store.saveEventDetails(event.id, event.reviewId, details);
       }, 'Event details saved');

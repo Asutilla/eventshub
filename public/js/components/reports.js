@@ -24,7 +24,7 @@
       budget: budget,
       allocated: allocated,
       remaining: budget - allocated,
-      attendees: Number(event.attendees) || 0
+      attendees: event.attendees ?? 'Not specified'
     };
   }
 

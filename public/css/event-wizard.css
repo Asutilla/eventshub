@@ -30,6 +30,20 @@
 .wizard-error { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); font-size: 0.78rem; }
 .wizard-footer { padding: 18px 30px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .wizard-footer__actions { display: flex; gap: 10px; }
+.wizard-start-options, .wizard-ai-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.wizard-ai-form { display: grid; gap: 14px; }
+.wizard-ai-form .field { min-width: 0; }
+.wizard-ai-form textarea { resize: vertical; }
+.wizard-ai-form .review-grid { margin: 0; }
+.wizard-ai-form .review-block dd, .wizard-ai-form .review-list, .wizard-brief { overflow-wrap: anywhere; }
+.wizard-ai-form .review-block small, .wizard-ai-form .review-list small { display: block; color: var(--text-muted); }
+.wizard-ai-form .review-list + details { margin-top: 12px; }
+.wizard-ai-status { margin: 0; }
+.wizard-ai-status:empty { display: none; }
+.wizard-brief { margin-bottom: 16px; }
+.wizard-brief p { white-space: pre-wrap; }
+.wizard-ai-requirement .field { flex: 1; }
+.wizard-ai-requirement label { display: grid; gap: 4px; }
 
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
 .form-grid--one { grid-template-columns: 1fr; }

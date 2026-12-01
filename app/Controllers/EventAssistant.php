@@ -38,6 +38,20 @@ class EventAssistant extends BaseController
             }
         }
 
+        $answers = [];
+        $previous = null;
+        $revision = '';
+        if ($draftPlan) {
+            $answers = $data['answers'] ?? [];
+            $previous = $data['previous'] ?? null;
+            $revision = $data['revision'] ?? '';
+            if (! is_array($answers) || array_diff(array_keys($answers), ['venue', 'date', 'startTime', 'attendees', 'budgetText'])
+                || array_filter($answers, static fn ($value) => ! is_string($value) || mb_strlen($value) > 255)
+                || ! is_string($revision) || mb_strlen($revision) > $limit
+                || ! $this->validPreviousDraft($previous, $answers !== [] || trim($revision) !== '')) {
+                return $this->reply(['error' => 'Check the event answers or revision and try again.'], 422);
+            }
+        }
         try {
             $planning = null;
             if ($eventId !== null) {
@@ -47,7 +61,8 @@ class EventAssistant extends BaseController
                 }
             }
             if (! EventPlanningAssistant::isConfigured()) {
-                return $this->reply(['error' => 'AI questions are not set up yet. You can still use Quick answers.'], 503);
+                return $this->reply(['error' => $draftPlan ? 'AI planning is unavailable. You can continue manually.'
+                    : 'AI questions are not set up yet. You can still use Quick answers.'], 503);
             }
 
             $limit = (new EventAssistantLimit())->reserve($userId);
@@ -55,19 +70,51 @@ class EventAssistant extends BaseController
                 $message = $limit['limit'] === 'day'
                     ? 'You’ve reached today’s 30-question limit. Try again after midnight UTC.'
                     : "You can ask 3 AI questions per minute. Try again in {$limit['retryAfter']} seconds.";
-                return $this->reply(['error' => $message . ' Quick answers are still available.'] + $limit, 429)
+                return $this->reply(['error' => $message . ($draftPlan ? '' : ' Quick answers are still available.')] + $limit, 429)
                     ->setHeader('Retry-After', (string) $limit['retryAfter']);
             }
 
             // Persist the regenerated CSRF token and release the session before waiting for the provider.
             $session->close();
             $assistant = new EventPlanningAssistant();
-            return $this->reply($draftPlan ? $assistant->draftPlan($question) : $assistant->answer($question, $planning, $history));
+            return $this->reply($draftPlan ? $assistant->draftPlan($question, $answers, $previous, $revision)
+                : $assistant->answer($question, $planning, $history));
         } catch (Throwable) {
             // Provider errors can include the question, event facts, or API key.
             log_message('error', 'EventsHub could not answer an event assistant question.');
-            return $this->reply(['error' => 'The AI assistant is unavailable right now. Try again or use Quick answers.'], 503);
+            return $this->reply(['error' => $draftPlan ? 'Could not prepare your draft. Try again or continue manually.'
+                : 'The AI assistant is unavailable right now. Try again or use Quick answers.'], 503);
         }
+    }
+
+    private function validPreviousDraft(mixed $draft, bool $updating): bool
+    {
+        if (! $updating) {
+            return $draft === null;
+        }
+        if (! is_array($draft) || array_diff(array_keys($draft), ['event', 'tasks'])
+            || ! is_array($draft['event'] ?? null) || ! is_array($draft['tasks'] ?? null)
+            || ! array_is_list($draft['tasks']) || count($draft['tasks']) > 10) {
+            return false;
+        }
+        $eventFields = ['title', 'description', 'category', 'venue', 'date', 'startTime', 'endTime', 'attendees', 'budgetText'];
+        if (array_diff(array_keys($draft['event']), $eventFields)
+            || array_filter($draft['event'], static fn ($value) => ! is_string($value) || mb_strlen($value) > 5000)) {
+            return false;
+        }
+        foreach ($draft['tasks'] as $task) {
+            if (! is_array($task)) {
+                return false;
+            }
+            $cost = $task['estimateCents'] ?? null;
+            unset($task['estimateCents']);
+            if (($cost !== null && ! is_int($cost))
+                || array_diff(array_keys($task), ['title', 'instructions', 'requirement', 'requirementDescription', 'catalogId', 'deadline'])
+                || array_filter($task, static fn ($value) => ! is_string($value) || mb_strlen($value) > 500)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function reply(array $data, int $status = 200): ResponseInterface

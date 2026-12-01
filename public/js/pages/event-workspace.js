@@ -65,7 +65,7 @@
             row('Category', event.category) + row('Date', ui.formatLongDate(event.date)) +
             row('Time', ui.formatTime(event.startTime) + ' – ' + ui.formatTime(event.endTime)) +
             row('Venue', event.venue || 'Venue TBA') +
-            row('Expected attendees', Number(event.attendees || 0)) +
+            row('Expected attendees', event.attendees ?? 'Not specified') +
           '</div>' +
         '</section>' +
         '<section class="card anim-item">' +

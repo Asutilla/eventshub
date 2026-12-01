@@ -35,7 +35,7 @@
               <span class="timeline-event__foot">
                 <span><i data-lucide="map-pin" aria-hidden="true"></i><?= esc($event['venue'] ?: 'Venue TBA') ?></span>
                 <?php if ($event['workspaceAccess']): ?>
-                  <span class="tabular-nums"><i data-lucide="users" aria-hidden="true"></i><?= (int) $event['attendees'] ?></span>
+                  <span class="tabular-nums"><i data-lucide="users" aria-hidden="true"></i><?= esc((string) ($event['attendees'] ?? 'Not specified')) ?></span>
                 <?php endif; ?>
               </span>
             </a>
