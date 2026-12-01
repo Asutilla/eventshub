@@ -2,3 +2,39 @@ ERROR - 2026-12-01 15:15:56 --> EventsHub could not answer an event assistant qu
 ERROR - 2026-12-01 15:16:32 --> EventsHub could not answer an event assistant question.
 ERROR - 2026-12-01 18:06:29 --> EventsHub could not answer an event assistant question.
 ERROR - 2026-12-01 18:06:40 --> EventsHub could not answer an event assistant question.
+ERROR - 2026-12-01 16:42:29 --> Event save failed: Call to undefined method CodeIgniter\HTTP\CLIRequest::getJSON()
+CRITICAL - 2026-12-01 16:42:29 --> TypeError: Cannot assign CodeIgniter\HTTP\CLIRequest to property CodeIgniter\Security\Security::$request of type CodeIgniter\HTTP\IncomingRequest
+[Method: CLI, Route: /]
+in SYSTEMPATH\Security\Security.php on line 208.
+ 1 SYSTEMPATH\Config\Services.php(657): CodeIgniter\Security\Security->__construct(Object(Config\Security))
+ 2 SYSTEMPATH\Config\BaseService.php(325): CodeIgniter\Config\Services::security(Object(Config\Security), false)
+ 3 SYSTEMPATH\Config\BaseService.php(264): CodeIgniter\Config\BaseService::__callStatic('security', [...])
+ 4 SYSTEMPATH\Config\Services.php(652): CodeIgniter\Config\BaseService::getSharedInstance('security', null)
+ 5 SYSTEMPATH\Config\BaseService.php(334): CodeIgniter\Config\Services::security()
+ 6 SYSTEMPATH\Config\BaseService.php(203): CodeIgniter\Config\BaseService::__callStatic('security', [])
+ 7 SYSTEMPATH\Common.php(1095): CodeIgniter\Config\BaseService::get('security')
+ 8 SYSTEMPATH\Common.php(303): service('security')
+ 9 APPPATH\Controllers\Events.php(577): csrf_hash()
+10 APPPATH\Controllers\Events.php(242): App\Controllers\Events->reply([...], 500)
+11 APPPATH\Controllers\Events.php(121): App\Controllers\Events->write('create')
+12 Standard input code(12): App\Controllers\Events->create()
+13 Standard input code(17): {closure:Standard input code:12}(null, 'create', [...], 41)
+14 Standard input code(19): {closure:Standard input code:14}(41, false, true)
+ERROR - 2026-12-01 16:42:56 --> Event save failed: Call to undefined method CodeIgniter\HTTP\CLIRequest::getJSON()
+CRITICAL - 2026-12-01 16:42:56 --> TypeError: Cannot assign CodeIgniter\HTTP\CLIRequest to property CodeIgniter\Security\Security::$request of type CodeIgniter\HTTP\IncomingRequest
+[Method: CLI, Route: /]
+in SYSTEMPATH\Security\Security.php on line 208.
+ 1 SYSTEMPATH\Config\Services.php(657): CodeIgniter\Security\Security->__construct(Object(Config\Security))
+ 2 SYSTEMPATH\Config\BaseService.php(325): CodeIgniter\Config\Services::security(Object(Config\Security), false)
+ 3 SYSTEMPATH\Config\BaseService.php(264): CodeIgniter\Config\BaseService::__callStatic('security', [...])
+ 4 SYSTEMPATH\Config\Services.php(652): CodeIgniter\Config\BaseService::getSharedInstance('security', null)
+ 5 SYSTEMPATH\Config\BaseService.php(334): CodeIgniter\Config\Services::security()
+ 6 SYSTEMPATH\Config\BaseService.php(203): CodeIgniter\Config\BaseService::__callStatic('security', [])
+ 7 SYSTEMPATH\Common.php(1095): CodeIgniter\Config\BaseService::get('security')
+ 8 SYSTEMPATH\Common.php(303): service('security')
+ 9 APPPATH\Controllers\Events.php(577): csrf_hash()
+10 APPPATH\Controllers\Events.php(242): App\Controllers\Events->reply([...], 500)
+11 APPPATH\Controllers\Events.php(121): App\Controllers\Events->write('create')
+12 Standard input code(12): App\Controllers\Events->create()
+13 Standard input code(17): {closure:Standard input code:12}(null, 'create', [...], 44)
+14 Standard input code(19): {closure:Standard input code:14}(44, false, true)

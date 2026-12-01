@@ -253,6 +253,10 @@
       return write(eventId + '/archive-status', { archived: archived });
     },
 
+    deleteDraft: function (eventId) {
+      return write(encodeURIComponent(eventId) + '/delete-draft', {});
+    },
+
     getProgress: function (eventId) {
       var tasks = store.getTasksForEvent(eventId);
       var reqs = store.getRequirementsForEvent(eventId);

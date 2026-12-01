@@ -207,7 +207,10 @@ class Events extends BaseController
                 if (! $event || (int) $event['organizer_id'] !== $userId) {
                     throw new DomainException('Only the event organizer can change this event.', 403);
                 }
-                if ($action === 'archive-status') {
+                if ($action === 'delete-draft') {
+                    $this->deleteDraft($eventId, $event);
+                    $id = $eventId;
+                } elseif ($action === 'archive-status') {
                     $this->changeArchiveStatus($eventId, $event, $data);
                     $id = $eventId;
                 } elseif ($event['archived_at'] !== null || (! $event['auto_archive_exempt'] && $this->hasEnded($event))) {
@@ -239,6 +242,18 @@ class Events extends BaseController
             return $this->reply(['error' => 'Could not save the changes. Please try again.'], 500);
         }
         return $this->reply(['id' => (string) $id, 'state' => (new EventWorkspace())->forUser($userId)]);
+    }
+
+    private function deleteDraft(string $eventId, array $event): void
+    {
+        if ($event['registration_status'] !== 'private' || $event['approval_exempt']
+            || (new EventReview($this->db))->latest($eventId) !== null) {
+            throw new DomainException('Only private drafts that have never been submitted for approval can be deleted.', 409);
+        }
+        if ($this->db->table('event_registrations')->select('id')->where('event_id', $eventId)->limit(1)->get()->getRowArray()) {
+            throw new DomainException('This draft has attendee records and cannot be deleted. You can archive it instead.', 409);
+        }
+        $this->db->table('events')->where('id', $eventId)->delete();
     }
 
     private function changeArchiveStatus(string $eventId, array $event, array $data): void

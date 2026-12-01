@@ -51,6 +51,15 @@
         (event.archived ? 'Restore event' : 'Archive event') + '</button></div></section>';
   }
 
+  function draftDeletionControls(event) {
+    if (event.reviewStatus !== 'draft' || event.reviewId !== '' || store.getRegistrationsForEvent(event.id).length) return '';
+    return '<section class="card event-control-card" aria-labelledby="deleteDraftTitle">' +
+      '<div class="card__header"><div class="card__title-group">' +
+        '<h2 class="section-heading" id="deleteDraftTitle">Delete this draft</h2>' +
+        '<p class="card__subtitle">Permanently removes this event, its tasks, and its requirements.</p>' +
+      '</div><button type="button" class="btn btn--secondary btn--sm" id="deleteDraft">Delete draft</button></div></section>';
+  }
+
   function detailsPanel(event) {
     var p = store.getProgress(event.id);
     var organizer = store.isEventOrganizer(event.id, EP.account.getCurrentUserSync()?.id);
@@ -88,7 +97,7 @@
           }).join('<br>') +
         '</section>' +
        '</div>' + (organizer && !event.archived ? (EP.components.eventReview?.render(event) || '') + registrationControls(event) : '') +
-       (organizer ? archiveControls(event) : '');
+        (organizer ? archiveControls(event) + draftDeletionControls(event) : '');
   }
 
   function notFoundHtml(id) {
@@ -206,6 +215,20 @@
       });
     });
     wireArchiveControl(root, event);
+    var deleteButton = root.querySelector('#deleteDraft');
+    if (deleteButton) {
+      deleteButton.addEventListener('click', async function () {
+        if (!global.confirm('Permanently delete "' + event.title + '" and its tasks and requirements? This cannot be undone.')) return;
+        deleteButton.disabled = true;
+        try {
+          await store.deleteDraft(event.id);
+          global.location.replace(EP.urls.events + (event.archived ? '?view=archived' : ''));
+        } catch (error) {
+          deleteButton.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
+      });
+    }
     if (tab === 'reports' && EP.components.reports) EP.components.reports.init(root);
     if (EP.animations) EP.animations.reveal(root);
     if (EP.ui) EP.ui.hydrateIcons(root);
