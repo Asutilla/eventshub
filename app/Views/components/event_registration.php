@@ -20,6 +20,7 @@
         <button type="button" class="btn btn--secondary" data-cancel-registration autofocus>Cancel</button>
         <button type="submit" class="btn btn--primary">Confirm registration</button>
       </form>
+      <p class="request-progress event-registration-dialog__progress" role="status"></p>
     </dialog>
   </div>
 <?php else: ?>

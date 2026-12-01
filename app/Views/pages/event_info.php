@@ -39,7 +39,7 @@ if ($publicEvent['endTime'] !== '') {
     <?php if ($ticketSent === true): ?>
       <p>We sent a QR ticket to your verified email.</p>
     <?php elseif ($ticketSent === false): ?>
-      <p>We couldn’t email your QR ticket.</p>
+      <p>You’re registered, but we couldn’t email your QR ticket.</p>
     <?php endif; ?>
     <?php if (! $publicEvent['archived']): ?><p>If you don’t have your QR code, give the organizer your name at check-in.</p><?php endif; ?>
   <?php elseif (! $publicEvent['registrationOpen']): ?>

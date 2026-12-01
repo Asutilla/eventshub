@@ -119,11 +119,13 @@
       var close = dialog.querySelector('[data-cancel-registration]');
       var form = dialog.querySelector('form');
       var confirm = form.querySelector('[type="submit"]');
+      var progress = dialog.querySelector('.request-progress');
 
       trigger.addEventListener('click', function () { dialog.showModal(); });
       close.addEventListener('click', function () { dialog.close(); });
       dialog.addEventListener('close', function () {
         confirm.disabled = close.disabled = false;
+        progress.textContent = '';
         trigger.focus({ preventScroll: true });
       });
       dialog.addEventListener('cancel', function (event) {
@@ -142,6 +144,7 @@
         return;
       }
       confirm.disabled = form.querySelector('[data-cancel-registration]').disabled = true;
+      form.closest('dialog').querySelector('.request-progress').textContent = 'Registering you and sending your QR ticket…';
     });
   }
 

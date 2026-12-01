@@ -83,6 +83,25 @@
 .progress-fill { height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--dur-slow) var(--ease); }
 .progress-fill--warn { background: var(--warning); }
 
+.request-progress {
+  --request-bar-width: 35%;
+  margin: 0;
+  padding-top: 13px;
+  color: var(--text-muted);
+  font-size: .8rem;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / var(--request-bar-width) 5px no-repeat,
+    linear-gradient(var(--border), var(--border)) left top / 100% 5px no-repeat;
+}
+.request-progress:empty { position: absolute; padding: 0; }
+.event-registration-dialog__progress:not(:empty) { margin-top: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .request-progress:not(:empty) { animation: request-progress-slide 1.25s ease-in-out infinite alternate; }
+}
+@keyframes request-progress-slide {
+  to { background-position: right top, left top; }
+}
+
 /* ============================================================
    HOME — hero
    ============================================================ */
