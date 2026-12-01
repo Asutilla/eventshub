@@ -11,6 +11,7 @@ use App\Models\EventDiscovery;
 use App\Models\EventReview;
 use App\Models\EventListing;
 use App\Models\EventCalendar;
+use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -163,19 +164,37 @@ class Site extends BaseController
 
     public function adminReviews(): string
     {
-        return $this->adminPage('reviews', 'Event review queue', function (int $reviewerId): array {
-            $db = db_connect();
-            $submissions = (new EventReview($db))->queue($reviewerId);
-            $dates = array_column($submissions, 'date');
-            $schedule = $dates === [] ? [] : (new CampusSchedule($db))->between($dates[0], $dates[array_key_last($dates)]);
+        return $this->adminPage('reviews', 'Event review queue', fn (int $reviewerId): array => [
+            'queue' => $this->reviewQueueData($reviewerId),
+            'reviewNotice' => session()->getFlashdata('adminReviewNotice'),
+            'reviewError' => session()->getFlashdata('adminReviewError'),
+        ]);
+    }
 
-            return [
-                'submissions' => $submissions,
-                'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($schedule)),
-                'reviewNotice' => session()->getFlashdata('adminReviewNotice'),
-                'reviewError' => session()->getFlashdata('adminReviewError'),
-            ];
-        });
+    public function adminReviewQueue(): ResponseInterface
+    {
+        $this->response->noCache();
+        if (empty((new UserModel())->sessionProfile()['isAdmin'])) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Review queue unavailable.']);
+        }
+
+        $data = $this->reviewQueueData((int) session()->get('accountId'));
+        return $this->response->setJSON([
+            'html' => view('components/admin_review_queue', $data, ['saveData' => false]),
+        ]);
+    }
+
+    private function reviewQueueData(int $reviewerId): array
+    {
+        $db = db_connect();
+        $submissions = (new EventReview($db))->queue($reviewerId);
+        $dates = array_column($submissions, 'date');
+        $schedule = $dates === [] ? [] : (new CampusSchedule($db))->between($dates[0], $dates[array_key_last($dates)]);
+
+        return [
+            'submissions' => $submissions,
+            'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($schedule)),
+        ];
     }
 
     public function adminCalendar(): string

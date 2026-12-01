@@ -109,6 +109,10 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'archive-ended' => ['before' => ['/', 'home', 'events', 'events/*', 'calendar', 'workspace', 'workspace/*', 'admin', 'admin/*']],
+        'archive-ended' => ['before' => [
+            '/', 'home', 'events', 'events/*', 'calendar', 'workspace', 'workspace/*',
+            // The polling endpoint already filters out events that have started.
+            'admin', 'admin/(?!reviews/queue$)*',
+        ]],
     ];
 }

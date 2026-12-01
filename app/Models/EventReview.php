@@ -54,8 +54,10 @@ class EventReview
         return $this->db->table('event_reviews r')
             ->select('r.id AS review_id, r.submitted_at, e.id AS event_id, e.title, e.description,
                 e.date, e.start_time, e.end_time, e.venue, e.category, e.attendees, u.name AS organizer')
+            ->select('EXISTS (SELECT 1 FROM event_reviews older WHERE older.event_id=r.event_id AND older.id<r.id) AS resubmitted', false)
             ->join('events e', 'e.id = r.event_id')->join('users u', 'u.id = e.organizer_id')
             ->where(['r.status' => 'pending', 'e.archived_at' => null, 'e.organizer_id !=' => $reviewerId])
+            ->where('r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)', null, false)
             ->groupStart()->where('e.date >', $date)
                 ->orGroupStart()->where('e.date', $date)->where('e.start_time >', $now->format('H:i:s'))->groupEnd()
             ->groupEnd()
