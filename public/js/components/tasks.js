@@ -12,12 +12,18 @@
   var formOpen = false;
   var editingId = null;
   var selectedTaskId = null;
+  var suggestedTask = null;
+  var planReview = null;
+  var planSlot = null;
 
   function reset() {
     filters = { query: '', status: 'all' };
     formOpen = false;
     editingId = null;
     selectedTaskId = null;
+    suggestedTask = null;
+    planReview = null;
+    planSlot = null;
   }
 
   function memberName(id) {
@@ -148,18 +154,63 @@
       '</div>';
   }
 
+  function planReviewHtml(review) {
+    var busy = review.checking || review.saving;
+    var result = review.result;
+    var message = 'Compare listed requirements with existing tasks. You decide what to add.';
+    if (review.checking) message = 'Checking listed requirements against this event’s tasks…';
+    else if (review.error) message = review.error;
+    else if (result?.noRequirementsToReview) message = 'No listed requirements are left to review.';
+    else if (result?.suggestions.length) message = 'Review these possible gaps before adding anything.';
+    else if (result) message = review.resolved ? 'You’ve reviewed all of these suggestions. You can check the plan again.' : 'No missing tasks were suggested for the listed requirements.';
+
+    var cards = (result?.suggestions || []).map(function (item) {
+      var actionsDisabled = busy || formOpen ? ' disabled' : '';
+      return '<li class="task-plan-check__item">' +
+        '<p class="section-mini-title">Requirement: ' + ui.escapeHtml(item.requirementName) + '</p>' +
+        '<h3>' + ui.escapeHtml(item.title) + '</h3><p>' + ui.escapeHtml(item.reason) + '</p>' +
+        (item.existingTaskId ? '<p>Does <strong>' + ui.escapeHtml(item.existingTaskTitle) + '</strong> already cover this work?</p>' : '') +
+        '<div class="task-plan-check__actions">' +
+          (item.existingTaskId ? '<button type="button" class="btn btn--secondary btn--sm" data-plan-covered="' + ui.escapeHtml(item.requirementId) + '"' + actionsDisabled + '>Already covered</button>' : '') +
+          '<button type="button" class="btn btn--primary btn--sm" data-plan-add="' + ui.escapeHtml(item.requirementId) + '"' + actionsDisabled + '>Add task</button>' +
+        '</div></li>';
+    }).join('');
+    return '<section class="card task-plan-check" aria-labelledby="taskPlanCheckHeading">' +
+      '<div class="card__header"><h2 class="section-heading" id="taskPlanCheckHeading">Plan check</h2>' +
+      '<button type="button" class="btn btn--secondary btn--sm" data-action="task-plan-check"' + (busy || formOpen ? ' disabled' : '') + '>' + ui.icon('sparkles') + ' Check my plan</button></div>' +
+      '<p class="meta-text" role="status" tabindex="-1">' + ui.escapeHtml(message) + '</p>' +
+      (cards ? '<ul class="task-plan-check__list">' + cards + '</ul>' : '') +
+      '</section>';
+  }
+
+  function paintPlanReview(focus) {
+    if (!planSlot?.isConnected || planSlot.dataset.eventId !== planReview.eventId) return;
+    planSlot.innerHTML = planReviewHtml(planReview);
+    ui.hydrateIcons(planSlot);
+    if (focus) planSlot.querySelector('[role="status"]').focus();
+  }
+
+  function resolveSuggestion(requirementId) {
+    if (!planReview?.result) return;
+    planReview.result.suggestions = planReview.result.suggestions.filter(function (item) {
+      return item.requirementId !== requirementId;
+    });
+    planReview.resolved = true;
+  }
+
   function formHtml(event) {
-    if (!formOpen) return '';
+    if (!formOpen || !canManageStatus(event)) return '';
     var task = editingId ? store.getTask(editingId) : null;
+    var fields = task || suggestedTask;
     return '' +
       '<form class="card anim-item" id="taskForm" style="margin-bottom:18px;">' +
         '<div class="card__header" style="margin-bottom:16px;"><h2 class="section-heading">' + (task ? 'Edit task' : 'Add a task') + '</h2>' +
           '<button type="button" class="btn btn--ghost btn--sm" data-action="task-form-cancel">Cancel</button></div>' +
         '<div class="form-grid">' +
-          '<div class="field field--full"><label for="taskTitle">Task title</label><input id="taskTitle" name="title" required value="' + ui.escapeHtml(task ? task.title : '') + '" placeholder="e.g. Confirm venue booking"></div>' +
-          '<div class="field field--full"><label for="taskDesc">Description</label><textarea id="taskDesc" name="description" placeholder="What needs to be done?">' + ui.escapeHtml(task ? task.description : '') + '</textarea></div>' +
+          '<div class="field field--full"><label for="taskTitle">Task title</label><input id="taskTitle" name="title" required value="' + ui.escapeHtml(fields?.title || '') + '" placeholder="e.g. Confirm venue booking"></div>' +
+          '<div class="field field--full"><label for="taskDesc">Description</label><textarea id="taskDesc" name="description" placeholder="What needs to be done?">' + ui.escapeHtml(fields?.description || '') + '</textarea></div>' +
           '<div class="field field--full">' + EP.components.assigneePicker.markup('task-assignees') + '</div>' +
-          '<div class="field"><label for="taskDue">Deadline</label><input type="date" id="taskDue" name="dueDate" value="' + ui.escapeHtml(task ? task.dueDate : event.date) + '"></div>' +
+          '<div class="field"><label for="taskDue">Deadline</label><input type="date" id="taskDue" name="dueDate" value="' + ui.escapeHtml(task ? task.dueDate : suggestedTask ? '' : event.date) + '"></div>' +
           '<div class="field"><label for="taskBudget">Allocated budget (₱)</label><input type="number" min="0" step="0.01" id="taskBudget" name="budget" value="' + ui.escapeHtml(task ? ((Number(task.budgetCents) || 0) / 100).toFixed((Number(task.budgetCents) || 0) % 100 ? 2 : 0) : '0') + '" inputmode="decimal" placeholder="0"></div>' +
         '</div>' +
         '<div style="margin-top:16px; display:flex; gap:10px;"><button type="submit" class="btn btn--primary btn--sm">' + (task ? 'Save Changes' : 'Add Task') + '</button>' +
@@ -201,6 +252,9 @@
   }
 
   function render(event) {
+    if (planReview?.eventId !== event.id) {
+      planReview = { eventId: event.id, result: null, error: '', checking: false, saving: false, resolved: false };
+    }
     var visibleTasks = filtered(event);
     return '' +
       '<div class="workspace-panel" id="tasksPanel">' +
@@ -212,6 +266,7 @@
             store.getTaskStatuses().map(function (s) { return '<option value="' + ui.escapeHtml(s) + '"' + (filters.status === s ? ' selected' : '') + '>' + ui.escapeHtml(s) + '</option>'; }).join('') + '</select>' +
           (canManageStatus(event) ? '<button type="button" class="btn btn--primary btn--sm" data-action="task-form-open">' + ui.icon('plus') + '<span>Add Task</span></button>' : '') +
         '</div>' +
+        (canManageStatus(event) ? '<div id="taskPlanCheck" data-event-id="' + ui.escapeHtml(event.id) + '">' + planReviewHtml(planReview) + '</div>' : '') +
         '<div id="taskTimelineWrap">' + timelineHtml(event, visibleTasks) + '</div>' +
         '<div id="taskFormSlot">' + formHtml(event) + '</div>' +
         '<div id="taskListWrap">' + listHtml(event, visibleTasks) + '</div>' +
@@ -248,6 +303,7 @@
 
   function init(root, event, refresh) {
     if (!root) return;
+    planSlot = root.querySelector('#taskPlanCheck');
     var search = root.querySelector('#taskSearch');
     if (search) search.addEventListener('input', function () { filters.query = search.value; refreshViews(root, event); });
     var status = root.querySelector('#taskStatusFilter');
@@ -262,8 +318,52 @@
       var action = e.target.closest('[data-action]');
       if (action) {
         var name = action.getAttribute('data-action');
-        if (name === 'task-form-open' && canManageStatus(event)) { formOpen = true; editingId = null; refresh(); return; }
-        if (name === 'task-form-cancel') { formOpen = false; editingId = null; refresh(); return; }
+        if (name === 'task-form-open' && canManageStatus(event) && !planReview.saving) { formOpen = true; editingId = null; suggestedTask = null; refresh(); return; }
+        if (name === 'task-form-cancel') { formOpen = false; editingId = null; suggestedTask = null; refresh(); return; }
+        if (name === 'task-plan-check' && canManageStatus(event) && !formOpen && !planReview.checking && !planReview.saving) {
+          var review = planReview;
+          review.checking = true;
+          review.error = '';
+          review.result = null;
+          review.resolved = false;
+          paintPlanReview(true);
+          try {
+            review.result = await store.checkPlan(event.id);
+          } catch (error) {
+            review.error = error.message;
+          } finally {
+            review.checking = false;
+            if (review === planReview) paintPlanReview(planSlot?.contains(document.activeElement));
+          }
+          return;
+        }
+      }
+      var planAction = e.target.closest('[data-plan-add], [data-plan-covered]');
+      if (planAction && canManageStatus(event) && !formOpen && !planReview.saving) {
+        var requirementId = planAction.dataset.planAdd || planAction.dataset.planCovered;
+        var suggestion = planReview.result?.suggestions.find(function (item) { return item.requirementId === requirementId; });
+        if (!suggestion) return;
+        if (planAction.dataset.planAdd) {
+          suggestedTask = suggestion;
+          formOpen = true;
+          editingId = null;
+          refresh();
+          document.getElementById('taskTitle')?.focus();
+        } else {
+          planReview.saving = true;
+          paintPlanReview(true);
+          try {
+            await store.confirmPlanCoverage(event.id, requirementId, suggestion.existingTaskId);
+            resolveSuggestion(requirementId);
+            ui.toast('Requirement marked as covered');
+          } catch (error) {
+            ui.toast(error.message, 'warning');
+          } finally {
+            planReview.saving = false;
+            paintPlanReview(!document.activeElement || document.activeElement === document.body || planSlot?.contains(document.activeElement));
+          }
+        }
+        return;
       }
       var toggle = e.target.closest('[data-toggle-task]');
       if (toggle) {
@@ -277,7 +377,7 @@
         return;
       }
       var edit = e.target.closest('[data-edit-task]');
-      if (edit && canManageStatus(event)) { editingId = edit.getAttribute('data-edit-task'); formOpen = true; refresh(); return; }
+      if (edit && canManageStatus(event) && !planReview.saving) { editingId = edit.getAttribute('data-edit-task'); suggestedTask = null; formOpen = true; refresh(); return; }
       var del = e.target.closest('[data-delete-task]');
       if (del) {
         var task = store.getTask(del.getAttribute('data-delete-task'));
@@ -315,20 +415,30 @@
         budgetCents: store.parseCurrencyToCents(data.get('budget'))
       };
       if (!payload.title) { ui.toast('A task title is required', 'warning'); return; }
+      var requirementId = suggestedTask?.requirementId;
+      var submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
       try {
         if (editingId) {
           await store.updateTask(editingId, payload);
           ui.toast('Task updated');
         } else {
-          await store.addTask(payload);
+          if (requirementId) {
+            await store.addPlanTask(payload, requirementId);
+            resolveSuggestion(requirementId);
+          } else {
+            await store.addTask(payload);
+          }
           ui.toast('Task added');
         }
       } catch (error) {
+        submit.disabled = false;
         ui.toast(error.message, 'warning');
         return;
       }
       editingId = null;
       formOpen = false;
+      suggestedTask = null;
       refresh();
     });
   }

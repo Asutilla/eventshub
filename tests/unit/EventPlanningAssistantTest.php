@@ -11,6 +11,38 @@ use Config\Services;
  */
 final class EventPlanningAssistantTest extends CIUnitTestCase
 {
+    public function testPlanCheckOnlySuggestsChangesForSavedRequirementsAndTasks(): void
+    {
+        $suggestion = ['title' => 'Test the projector', 'description' => 'Connect the presenter’s laptop.',
+            'reason' => 'The setup task does not specify a connection test.'];
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(json_encode([
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
+                'type' => 'output_text',
+                'text' => json_encode(['suggestions' => [
+                    ['requirementId' => '99', 'existingTaskId' => ''] + $suggestion,
+                    ['requirementId' => '10', 'existingTaskId' => '99'] + $suggestion,
+                    ['requirementId' => '10', 'existingTaskId' => '20'] + $suggestion,
+                    ['requirementId' => '10', 'existingTaskId' => ''] + $suggestion,
+                ]]),
+            ]]]],
+        ]));
+        $http = $this->createMock(CURLRequest::class);
+        $http->expects($this->once())->method('post')->willReturn($response);
+        Services::injectMock('curlrequest', $http);
+
+        $this->assertSame([[
+            'requirementId' => '10', 'requirementName' => 'Projector',
+            'existingTaskId' => '20', 'existingTaskTitle' => 'Set up AV',
+        ] + $suggestion], (new EventPlanningAssistant())->checkPlan([
+            'event' => ['title' => 'Campus workshop'],
+            'requirements' => [['id' => '10', 'name' => 'Projector']],
+            'tasks' => [['id' => '20', 'title' => 'Set up AV']],
+        ]));
+    }
+
     public function testOnlyRecordedFactsAreReturnedAndPrivateFieldsStayOutOfTheRequest(): void
     {
         $response = $this->createStub(ResponseInterface::class);

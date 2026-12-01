@@ -65,13 +65,8 @@ class EventAssistant extends BaseController
                     : 'AI questions are not set up yet. You can still use Quick answers.'], 503);
             }
 
-            $limit = (new EventAssistantLimit())->reserve($userId);
-            if ($limit !== null) {
-                $message = $limit['limit'] === 'day'
-                    ? 'You’ve reached today’s 30-question limit. Try again after midnight UTC.'
-                    : "You can ask 3 AI questions per minute. Try again in {$limit['retryAfter']} seconds.";
-                return $this->reply(['error' => $message . ($draftPlan ? '' : ' Quick answers are still available.')] + $limit, 429)
-                    ->setHeader('Retry-After', (string) $limit['retryAfter']);
+            if ($limited = $this->checkLimit($userId, $draftPlan ? '' : ' Quick answers are still available.')) {
+                return $limited;
             }
 
             // Persist the regenerated CSRF token and release the session before waiting for the provider.
@@ -85,6 +80,52 @@ class EventAssistant extends BaseController
             return $this->reply(['error' => $draftPlan ? 'Could not prepare your draft. Try again or continue manually.'
                 : 'The AI assistant is unavailable right now. Try again or use Quick answers.'], 503);
         }
+    }
+
+    public function checkPlan(string $eventId): ResponseInterface
+    {
+        $session = session();
+        $userId = (int) $session->get('accountId');
+        if (! $userId) {
+            return $this->reply(['error' => 'Sign in to check your plan.'], 401);
+        }
+
+        try {
+            $planning = (new EventWorkspace())->planCheckRecords($eventId, $userId);
+            if ($planning === null) {
+                return $this->reply(['error' => 'Only the event organizer can check this plan.'], 404);
+            }
+            if ($planning['requirements'] === []) {
+                return $this->reply(['suggestions' => [], 'noRequirementsToReview' => true]);
+            }
+            if (! EventPlanningAssistant::isConfigured()) {
+                return $this->reply(['error' => 'AI plan checks are not configured. You can still add tasks manually.'], 503);
+            }
+            if ($limited = $this->checkLimit($userId)) {
+                return $limited;
+            }
+
+            $session->close();
+            return $this->reply(['suggestions' => (new EventPlanningAssistant())->checkPlan($planning)]);
+        } catch (\DomainException $error) {
+            return $this->reply(['error' => $error->getMessage()], $error->getCode());
+        } catch (Throwable) {
+            log_message('error', 'EventsHub could not check an event plan.');
+            return $this->reply(['error' => 'Could not check the plan. Try again or review tasks manually.'], 503);
+        }
+    }
+
+    private function checkLimit(int $userId, string $hint = ''): ?ResponseInterface
+    {
+        $limit = (new EventAssistantLimit())->reserve($userId);
+        if ($limit === null) {
+            return null;
+        }
+        $message = $limit['limit'] === 'day'
+            ? 'You’ve reached today’s 30-request AI limit. Try again after midnight UTC.'
+            : "You can make 3 AI requests per minute. Try again in {$limit['retryAfter']} seconds.";
+        return $this->reply(['error' => $message . $hint] + $limit, 429)
+            ->setHeader('Retry-After', (string) $limit['retryAfter']);
     }
 
     private function validPreviousDraft(mixed $draft, bool $updating): bool

@@ -423,6 +423,9 @@ class Events extends BaseController
 
     private function changeEvent(string $eventId, string $action, array $data): string
     {
+        if (in_array($action, ['add-plan-task', 'confirm-plan-coverage'], true)) {
+            return $this->resolvePlanGap($eventId, $action, $data);
+        }
         if ($action === 'add-task') {
             return $this->saveTask($eventId, $data);
         }
@@ -478,7 +481,42 @@ class Events extends BaseController
         return $id;
     }
 
-    private function saveTask(string $eventId, array $data, ?string $id = null, ?int $requirement = null): string
+    private function resolvePlanGap(string $eventId, string $action, array $data): string
+    {
+        $requirementId = $this->text($data, 'requirementId', 20, true);
+        if (! ctype_digit($requirementId) || ! $this->db->table('event_requirements')
+            ->where(['id' => $requirementId, 'event_id' => $eventId])->countAllResults()) {
+            throw new DomainException('The requirement was not found in this event.', 404);
+        }
+        $coverage = $this->db->table('event_plan_coverage');
+        $existing = $coverage->where('requirement_id', $requirementId)->get()->getRowArray();
+        $tasks = $this->db->table('event_tasks');
+
+        if ($action === 'confirm-plan-coverage') {
+            $taskId = $this->text($data, 'taskId', 20, true);
+            if (! ctype_digit($taskId) || ! $tasks->where(['id' => $taskId, 'event_id' => $eventId])->countAllResults()) {
+                throw new DomainException('That task is no longer available. Check the plan again.', 404);
+            }
+            if ($existing && (string) $existing['task_id'] === $taskId) {
+                return $taskId;
+            }
+        }
+        if ($existing) {
+            throw new DomainException('This requirement is already covered. Check the plan again.', 409);
+        }
+        if ($action === 'add-plan-task') {
+            $title = $this->text($data, 'title', 255, true);
+            if ($tasks->where(['event_id' => $eventId, 'title' => $title])->countAllResults()) {
+                throw new DomainException('A task with this title already exists. Confirm coverage or use a different title.', 409);
+            }
+            $taskId = $this->saveTask($eventId, $data, null, $requirementId);
+        }
+
+        $coverage->insert(['requirement_id' => $requirementId, 'task_id' => $taskId]);
+        return $taskId;
+    }
+
+    private function saveTask(string $eventId, array $data, ?string $id = null, int|string|null $requirement = null): string
     {
         $task = ['title' => $this->text($data, 'title', 255, true), 'description' => $this->text($data, 'description'),
             'due_date' => $this->date($data, 'dueDate'), 'budget_cents' => $this->number($data, 'budgetCents')];

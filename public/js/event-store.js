@@ -77,6 +77,14 @@
       return result;
     },
 
+    checkPlan: async function (eventId) {
+      var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/plan-check', {}, 'checking your plan');
+      if (!response.ok || !Array.isArray(result.suggestions)) {
+        throw new Error(result.error || 'Could not check the plan. Please try again.');
+      }
+      return result;
+    },
+
     draftEvent: async function (brief, fields) {
       global.dispatchEvent(new Event('ep:assistant-request'));
       var { response, result } = await request(EP.assistantConfig.url,
@@ -219,6 +227,12 @@
 
     addTask: async function (task) {
       return store.getTask(await write(task.eventId + '/add-task', task));
+    },
+    addPlanTask: async function (task, requirementId) {
+      return store.getTask(await write(task.eventId + '/add-plan-task', Object.assign({ requirementId: requirementId }, task)));
+    },
+    confirmPlanCoverage: function (eventId, requirementId, taskId) {
+      return write(eventId + '/confirm-plan-coverage', { requirementId: requirementId, taskId: taskId });
     },
     updateTask: async function (id, patch) {
       return store.getTask(await write(patch.eventId + '/edit-task', Object.assign({ id: id }, patch)));

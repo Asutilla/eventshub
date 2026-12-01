@@ -22,6 +22,7 @@ $routes->post('workspace/(:num)/checker/lookup', 'Events::checkerLookup/$1', ['f
 $routes->post('assistant', 'EventAssistant::ask', ['filter' => 'csrf']);
 $routes->post('workspace/create', 'Events::create', ['filter' => 'csrf']);
 $routes->post('workspace/(:num)/assistant', 'EventAssistant::ask/$1', ['filter' => 'csrf']);
+$routes->post('workspace/(:num)/plan-check', 'EventAssistant::checkPlan/$1', ['filter' => 'csrf']);
 $routes->post('workspace/(:num)/(:segment)', 'Events::change/$1/$2', ['filter' => 'csrf']);
 $routes->get('admin', 'Site::adminDashboard');
 $routes->get('admin/reviews', 'Site::adminReviews');

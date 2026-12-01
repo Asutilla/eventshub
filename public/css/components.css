@@ -416,6 +416,12 @@
 .task-timeline-details--empty { display: block; }
 .task-timeline-details--empty p { margin: 4px 0 0; color: var(--text-muted); font-size: .78rem; }
 .task-list { display: grid; gap: 12px; }
+.task-plan-check { margin-bottom: 18px; }
+.task-plan-check__list { display: grid; gap: 12px; list-style: none; padding: 0; margin: 12px 0 0; }
+.task-plan-check__item { border-top: 1px solid var(--border); padding-top: 12px; }
+.task-plan-check__item h3 { font-size: 1rem; margin: 4px 0; }
+.task-plan-check__item p { margin: 4px 0; }
+.task-plan-check__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .task-card { padding: 18px 20px; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; }
 .task-card__check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: transparent; cursor: pointer; display: grid; place-items: center; color: #fff; margin-top: 2px; }
 .task-card__check.is-done { background: var(--accent); border-color: var(--accent); }

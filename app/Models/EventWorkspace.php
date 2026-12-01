@@ -8,6 +8,7 @@ class EventWorkspace
     private const ACCESS = '(e.organizer_id=? OR EXISTS (SELECT 1 FROM event_tasks t
         JOIN task_assignees a ON a.task_id=t.id WHERE t.event_id=e.id AND a.user_id=?))';
     public const PLANNING_RECORD_LIMIT = 20;
+    public const PLAN_CHECK_LIMIT = 150;
 
     public static function listedEvents(array $workspace, bool $archived = false): array
     {
@@ -61,6 +62,40 @@ class EventWorkspace
             ->orderBy('deadline')->orderBy('id')->limit($limit)->get()->getResultArray();
 
         return ['event' => $event, 'tasks' => $tasks, 'requirements' => $requirements];
+    }
+
+    /** Only the organizer can review gaps. Include existing task links as context, not as confirmations. */
+    public function planCheckRecords(string $eventId, int $userId): ?array
+    {
+        $db = db_connect();
+        $event = $db->table('events')
+            ->select('title, category, date, end_time, archived_at, auto_archive_exempt')
+            ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
+        if ($event === null) {
+            return null;
+        }
+        if ($event['archived_at'] !== null || (! $event['auto_archive_exempt']
+            && EventDiscovery::scheduledEnd($event['date'], $event['end_time'])->getTimestamp() <= time())) {
+            throw new \DomainException('Restore this event before checking its plan.', 409);
+        }
+
+        $requirements = $db->table('event_requirements r')
+            ->select('r.id, r.name, r.done')->select('LEFT(r.description, 500) AS description', false)
+            ->join('event_plan_coverage c', 'c.requirement_id=r.id', 'left')
+            ->where('r.event_id', $eventId)->where('c.requirement_id', null)
+            ->orderBy('r.done')->orderBy('r.id')->limit(self::PLAN_CHECK_LIMIT + 1)->get()->getResultArray();
+        $tasks = $requirements === [] ? [] : $db->table('event_tasks')
+            ->select('id, requirement_id, title, status')
+            ->select('LEFT(description, 500) AS description, LEFT(instructions, 500) AS instructions', false)
+            ->where('event_id', $eventId)->orderBy('id')->limit(self::PLAN_CHECK_LIMIT + 1)->get()->getResultArray();
+        if (count($tasks) > self::PLAN_CHECK_LIMIT || count($requirements) > self::PLAN_CHECK_LIMIT) {
+            throw new \DomainException('This plan is too large for an AI check. Review its requirements and tasks manually.', 422);
+        }
+        return [
+            'event' => ['title' => $event['title'], 'category' => $event['category'], 'date' => $event['date']],
+            'requirements' => $requirements,
+            'tasks' => $tasks,
+        ];
     }
 
     public function forUser(?int $userId): array
