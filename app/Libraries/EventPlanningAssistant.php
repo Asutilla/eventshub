@@ -76,7 +76,9 @@ class EventPlanningAssistant
           explain what is missing. Do not infer anything about omitted records. If no relevant record exists, cite none.
         - unrelated: for requests outside these topics, return empty text and arrays. Merely mentioning an event
           does not make an unrelated request relevant. For mixed questions, answer only the relevant part.
-        Never claim to perform an action. Answer in one or two short sentences unless the user asks for detail.
+        Never claim to perform an action. Lead with the answer or next action, without a greeting or filler.
+        Put key dates, deadlines, amounts and qualifiers such as estimates or uncertainty in the first two
+        short sentences, which may be read aloud on their own. Add detail when the user asks for it.
         Use suggestions only when a separate step or checklist adds value (up to four, without repeating the answer).
         factIds may contain up to six supporting IDs from the current records; the app displays them verbatim.
         TEXT;

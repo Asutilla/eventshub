@@ -169,7 +169,28 @@
     var url = EP.urls[topic.route];
     return '<p>' + ui.escapeHtml(topic.answer) + '</p>' +
       (topic.id === 'browse' ? chatLink(EP.urls.home + '#upcoming-events', 'View upcoming events')
-        : (url ? chatLink(url, 'Open Events') : ''));
+         : (url ? chatLink(url, 'Open Events') : ''));
+  }
+
+  function keyPoints(text) {
+    var sentences = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text), function (part) { return part.segment; })
+      : text.split(/([.!?。！？])(?:\s+|$)/).reduce(function (parts, piece, index) {
+        if (index % 2) parts[parts.length - 1] += piece;
+        else parts.push(piece);
+        return parts;
+      }, []);
+    return sentences.map(function (sentence) { return sentence.trim(); }).filter(function (sentence) {
+      return sentence && !/^(?:sure|of course|happy to help)[.!]$/i.test(sentence);
+    }).slice(0, 2).join(' ');
+  }
+
+  function quickKeyPoints(message) {
+    var items = Array.from(message.querySelectorAll('li')).slice(0, 2);
+    if (items.length) {
+      return items.map(function (item) { return item.textContent + '.'; }).join(' ');
+    }
+    return keyPoints(message.querySelector('p')?.textContent || message.lastChild.textContent);
   }
 
   function mount(root, event) {
@@ -191,6 +212,10 @@
     var siteQuestionRequested = false;
     var refreshingForms = new WeakSet();
     var refreshedForms = new WeakSet();
+    var speech = global.speechSynthesis;
+    var canSpeak = typeof speech?.speak === 'function' && typeof global.SpeechSynthesisUtterance === 'function';
+    var spokenReplies = new WeakMap();
+    var playback = null;
 
     if (form && !event) {
       global.addEventListener('ep:assistant-request', function () { siteQuestionRequested = true; });
@@ -224,6 +249,45 @@
       if (!mobile.matches && question) question.focus();
     }
 
+    function finishPlayback() {
+      playback.button.querySelector('span').textContent = 'Listen to key points';
+      playback = null;
+    }
+
+    function stopPlayback() {
+      if (!playback) return;
+      finishPlayback();
+      speech.cancel();
+    }
+
+    function listen(control) {
+      var wasPlaying = playback?.button === control;
+      stopPlayback();
+      if (wasPlaying) return;
+
+      var text = spokenReplies.get(control).replace(/₱\s*(\d+(?:,\d{3})*(?:\.\d+)?)/g, '$1 Philippine pesos');
+      var utterance = new global.SpeechSynthesisUtterance(text);
+      playback = { button: control, utterance: utterance };
+      control.querySelector('span').textContent = 'Stop';
+      function complete(error) {
+        if (playback?.utterance !== utterance) return;
+        finishPlayback();
+        if (error) ui.toast('Audio playback is unavailable. You can still read the reply.', 'warning');
+      }
+      utterance.onend = function () { complete(false); };
+      utterance.onerror = function () { complete(true); };
+      try {
+        speech.speak(utterance);
+      } catch (error) {
+        complete(true);
+      }
+    }
+
+    function close() {
+      stopPlayback();
+      panel.close();
+    }
+
     function updateViewport() {
       var viewport = global.visualViewport;
       if (!panel.open || !mobile.matches || !viewport) return;
@@ -237,11 +301,23 @@
       if (show) quick.querySelector('button')?.focus();
     }
 
-    function appendMessage(speaker, html) {
+    function appendMessage(speaker, html, spokenText) {
       var message = document.createElement('div');
       message.className = 'ai-message ai-message--' + speaker;
       message.innerHTML = '<span class="sr-only">' + (speaker === 'user' ? 'You: ' : 'Assistant: ') + '</span>' + html;
+      if (canSpeak && spokenText) {
+        var summary = typeof spokenText === 'function' ? spokenText(message) : keyPoints(spokenText);
+        if (summary) {
+          var control = document.createElement('button');
+          control.type = 'button';
+          control.className = 'ai-quick-toggle ai-listen';
+          control.innerHTML = ui.icon('volume-2') + '<span>Listen to key points</span>';
+          spokenReplies.set(control, summary);
+          message.appendChild(control);
+        }
+      }
       messages.appendChild(message);
+      if (speaker === 'assistant') ui.hydrateIcons(message);
       chat.scrollTop = chat.scrollHeight;
     }
 
@@ -264,18 +340,20 @@
 
     mobile.addEventListener('change', function () {
       if (!panel.open) return;
-      panel.close();
+      close();
       open();
     });
     global.visualViewport?.addEventListener('resize', updateViewport);
     global.visualViewport?.addEventListener('scroll', updateViewport);
     panel.addEventListener('close', function () {
       if (panel.open) return;
+      stopPlayback();
       button.setAttribute('aria-expanded', 'false');
       showQuick(false);
       if (!EP.wizard?.isOpen()) button.focus({ preventScroll: true });
     });
     global.addEventListener('pagehide', function () {
+      stopPlayback();
       history = [];
       messages.replaceChildren();
       welcome.hidden = false;
@@ -283,7 +361,7 @@
         question.value = '';
         setPending(false);
       }
-      if (panel.open) panel.close();
+      if (panel.open) close();
     });
 
     if (form) {
@@ -311,8 +389,7 @@
           var result = event ? await store.askAboutEvent(event.id, text, history) : await askAboutSite(text, userId, history);
           if (history !== currentChat || EP.account.getCurrentUserSync()?.id !== userId) return;
           status.hidden = true;
-          appendMessage('assistant', answerHtml(result, event, text));
-          ui.hydrateIcons(messages);
+          appendMessage('assistant', answerHtml(result, event, text), result.answer);
           var reply = [result.answer].concat(result.suggestions, result.facts.map(function (fact) { return fact.text; })).join('\n');
           remember(text, reply);
         } catch (error) {
@@ -329,11 +406,13 @@
     }
 
     root.addEventListener('click', function (e) {
+      var control = e.target.closest('.ai-listen');
+      if (control && panel.open && spokenReplies.has(control)) { listen(control); return; }
       if (e.target.closest('[data-action="ai-toggle"]')) {
-        if (panel.open) panel.close(); else open();
+        if (panel.open) close(); else open();
         return;
       }
-      if (e.target.closest('[data-action="ai-close"]')) { panel.close(); return; }
+      if (e.target.closest('[data-action="ai-close"]')) { close(); return; }
       var planTrigger = e.target.closest('[data-action="ai-plan"]');
       if (planTrigger && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
         var brief = planTrigger.dataset.idea;
@@ -343,7 +422,7 @@
             ui.toast('Finish or close the open event wizard first.', 'warning');
             return;
           }
-          panel.close();
+          close();
           EP.wizard.open(brief, button);
         } else {
           try {
@@ -354,7 +433,7 @@
       }
       if (e.target.closest('[data-action="ai-quick"]')) { showQuick(quick.hidden); return; }
       if (e.target.closest('.ai-message__link') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-        panel.close();
+        close();
         return;
       }
       var suggestion = e.target.closest('[data-ai-suggest]');
@@ -362,7 +441,7 @@
         var topic = topics.find(function (item) { return item.id === suggestion.dataset.aiSuggest; });
         var text = topic.question || topic.label;
         startMessage(text);
-        appendMessage('assistant', quickAnswer(topic, event));
+        appendMessage('assistant', quickAnswer(topic, event), quickKeyPoints);
         // Event quick answers can include assignee names; keep those local.
         if (!event && form) remember(text, topic.answer);
         quickToggle.focus({ preventScroll: true });
@@ -371,7 +450,7 @@
     panel.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || e.isComposing) return;
       e.preventDefault();
-      if (quick.hidden) panel.close();
+      if (quick.hidden) close();
       else { showQuick(false); quickToggle.focus(); }
     });
     if (EP.wizard && EP.account.getCurrentUserSync() && new URLSearchParams(global.location.search).get('plan') === '1') {
