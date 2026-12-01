@@ -20,7 +20,7 @@ class EventWorkspace
             if (($event['archived'] ?? false) !== $archived) {
                 continue;
             }
-            $events[$event['id']] = $event + ['workspaceAccess' => true];
+            $events[$event['id']] = $event + ['workspaceAccess' => true] + ($events[$event['id']] ?? []);
         }
         usort($events, static fn (array $a, array $b): int =>
             [$a['date'], $a['startTime'], $a['id']] <=> [$b['date'], $b['startTime'], $b['id']]);
@@ -139,11 +139,17 @@ class EventWorkspace
 
     public function forUser(?int $userId, ?string $checkerEventId = null): array
     {
+        $discovery = new EventDiscovery();
         $state = ['events' => [], 'tasks' => [], 'requirements' => [], 'members' => [], 'registrations' => [], 'checkIns' => [],
-            'publicEvents' => (new EventDiscovery())->upcoming()];
+            'publicEvents' => $discovery->active()];
         if (! $userId) {
             return $state;
         }
+        $registered = array_flip($discovery->registeredEventIds($userId, array_column($state['publicEvents'], 'id')));
+        foreach ($state['publicEvents'] as &$publicEvent) {
+            $publicEvent['registered'] = isset($registered[$publicEvent['id']]);
+        }
+        unset($publicEvent);
         $db = db_connect();
         $events = $db->query("SELECT e.id, e.title, e.description, e.category, e.date, e.venue, e.attendees,
                 e.budget_cents AS budgetCents, e.status, e.created_at AS createdAt, e.registration_status AS registrationStatus,

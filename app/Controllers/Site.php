@@ -39,9 +39,11 @@ class Site extends BaseController
         $userId = (int) session()->get('accountId');
         $workspace = (new EventWorkspace())->forUser($userId);
         $studentEvents = $workspace['publicEvents'];
-        // Keep chronological order within each group, with open registration first.
-        usort($studentEvents, static fn (array $a, array $b): int => $b['registrationOpen'] <=> $a['registrationOpen']);
-        $studentEvents = array_slice($studentEvents, 0, 4);
+        // Surface ongoing events first, then prioritize upcoming events accepting registration.
+        usort($studentEvents, static fn (array $a, array $b): int =>
+            [$b['inProgress'], $b['registrationOpen']] <=> [$a['inProgress'], $a['registrationOpen']]);
+        $ongoingCount = count(array_filter($studentEvents, static fn (array $event): bool => $event['inProgress']));
+        $studentEvents = array_slice($studentEvents, 0, max(4, $ongoingCount));
 
         $today = $this->today()->format('Y-m-d');
         $upcoming = array_values(array_filter(
@@ -60,7 +62,6 @@ class Site extends BaseController
         return $this->render('pages/home', 'EventsHub — Find campus events or organize your own', 'home', [
             'workspace'          => $workspace,
             'studentEvents'      => $studentEvents,
-            'registeredEventIds' => (new EventDiscovery())->registeredEventIds($userId, array_column($studentEvents, 'id')),
             'teamEventIds'       => array_column($workspace['events'], 'id'),
             'upcoming'           => $upcoming,
             'selected'           => $selected,

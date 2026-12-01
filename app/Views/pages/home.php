@@ -47,7 +47,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <div class="section-head-block">
     <div>
       <span class="eyebrow">For students</span>
-      <h2 class="section-heading" id="upcomingEventsTitle">Upcoming campus events</h2>
+      <h2 class="section-heading" id="upcomingEventsTitle">Campus events</h2>
       <p class="section-lead">See what’s happening on campus and register for events you’d like to attend.</p>
     </div>
     <a class="btn btn--secondary" href="<?= esc($urls['events'], 'attr') ?>">Browse all events <i data-lucide="arrow-right" aria-hidden="true"></i></a>
@@ -55,7 +55,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <?php if ($studentEvents === []): ?>
     <div class="empty-state">
       <i data-lucide="calendar" aria-hidden="true"></i>
-      <strong>No upcoming public events yet</strong>
+      <strong>No upcoming or ongoing public events</strong>
       <p>Check back for new workshops, competitions, and campus activities.</p>
     </div>
   <?php else: ?>
@@ -65,7 +65,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         $id = $event['id'];
         $detailsUrl = parse_url(site_url("events/{$id}/info"), PHP_URL_PATH);
         $starts = new DateTimeImmutable($event['date'] . ' ' . $event['startTime']);
-        $registered = in_array($id, $registeredEventIds, true);
+        $registered = ! empty($event['registered']);
         ?>
         <article class="card event-card">
           <div class="event-card__top">
@@ -73,7 +73,9 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
               <span class="badge"><?= esc($event['category'] ?: 'Other') ?></span>
               <h3 class="event-card__title"><?= esc($event['title']) ?></h3>
             </div>
-            <?php if ($registered): ?>
+            <?php if ($event['inProgress']): ?>
+              <span class="badge badge--warning">In progress</span>
+            <?php elseif ($registered): ?>
               <span class="badge badge--success">You’re registered</span>
             <?php elseif ($event['registrationOpen']): ?>
               <span class="badge badge--success">Registration open</span>
@@ -89,6 +91,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
             <span class="event-card__meta-item"><i data-lucide="map-pin" aria-hidden="true"></i><?= esc($event['venue'] ?: 'Venue TBA') ?></span>
           </div>
           <div class="event-card__foot">
+            <?php if ($registered && $event['inProgress']): ?><span class="badge badge--success">You’re registered</span><?php endif; ?>
             <a class="btn btn--secondary" href="<?= esc($detailsUrl, 'attr') ?>">Event details</a>
             <?php if ($event['registrationOpen'] && ! $registered && ! in_array($id, $teamEventIds, true)): ?>
               <?= view('components/event_registration', ['event' => $event, 'currentUser' => $currentUser], ['saveData' => false]) ?>
@@ -99,6 +102,8 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     </div>
   <?php endif; ?>
 </section>
+
+<?= view('components/event_schedule', ['upcoming' => $upcoming, 'selected' => $selected]) ?>
 
 <section class="section-block" id="for-organizers" aria-labelledby="whatWeDoTitle">
   <div class="section-head-block anim-item">
@@ -119,8 +124,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <?php endforeach; ?>
   </div>
 </section>
-
-<?= view('components/event_schedule', ['upcoming' => $upcoming, 'selected' => $selected]) ?>
 
 <section class="closing-cta anim-item" aria-labelledby="ctaTitle">
   <span class="eyebrow">Get started</span>

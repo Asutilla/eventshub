@@ -9,25 +9,27 @@ use DateTimeZone;
 /** The event information available outside the organizer's workspace. */
 class EventDiscovery
 {
-    public function upcoming(): array
+    public function active(): array
     {
         $now = self::now();
         $events = $this->published()
             ->where('archived_at', null)
             ->groupStart()
                 ->where('date >', $now->format('Y-m-d'))
-                ->orGroupStart()->where('date', $now->format('Y-m-d'))->where('start_time >', $now->format('H:i:s'))->groupEnd()
+                ->orGroupStart()->where('date', $now->format('Y-m-d'))
+                    ->groupStart()->where('end_time', null)->orWhere('end_time >', $now->format('H:i:s'))->groupEnd()
+                ->groupEnd()
             ->groupEnd()
             ->orderBy('date')->orderBy('start_time')->get()->getResultArray();
 
-        return array_map([$this, 'format'], $events);
+        return array_map(fn (array $event): array => $this->format($event, $now), $events);
     }
 
     public function find(string $eventId): ?array
     {
         $event = $this->published()->where('id', $eventId)->get()->getRowArray();
 
-        return $event ? $this->format($event) : null;
+        return $event ? $this->format($event, self::now()) : null;
     }
 
     public function isRegistered(string $eventId, int $userId): bool
@@ -76,9 +78,11 @@ class EventDiscovery
             ->whereIn('registration_status', ['open', 'closed']);
     }
 
-    private function format(array $event): array
+    private function format(array $event, DateTimeImmutable $now): array
     {
         $startTimestamp = self::scheduledStart($event['date'], $event['start_time'])->getTimestamp();
+        $started = $startTimestamp <= $now->getTimestamp();
+        $archived = $event['archived_at'] !== null;
 
         return [
             'id' => (string) $event['id'],
@@ -90,8 +94,9 @@ class EventDiscovery
             'startTimestamp' => $startTimestamp,
             'endTime' => substr($event['end_time'] ?? '', 0, 5),
             'venue' => $event['venue'],
-            'archived' => $event['archived_at'] !== null,
-            'registrationOpen' => $event['archived_at'] === null && $event['registration_status'] === 'open' && $startTimestamp > time(),
+            'archived' => $archived,
+            'inProgress' => ! $archived && $started && self::scheduledEnd($event['date'], $event['end_time']) > $now,
+            'registrationOpen' => ! $archived && ! $started && $event['registration_status'] === 'open',
         ];
     }
 }

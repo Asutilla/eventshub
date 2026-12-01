@@ -199,4 +199,17 @@ class App extends BaseConfig
      * @see http://www.w3.org/TR/CSP/
      */
     public bool $CSPEnabled = false;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        // Laragon can serve the same checkout under localhost/<project>/public/.
+        // Keep explicitly configured deployments and the standalone dev server unchanged.
+        if ($this->baseURL === 'http://localhost:8080/' && ($_SERVER['SERVER_NAME'] ?? '') === 'localhost'
+            && (int) ($_SERVER['SERVER_PORT'] ?? 0) === 80
+            && preg_match('~^((?:/[a-zA-Z0-9_-]+)+/public/)index\.php$~D', $_SERVER['SCRIPT_NAME'] ?? '', $mount)) {
+            $this->baseURL = 'http://localhost' . $mount[1];
+        }
+    }
 }

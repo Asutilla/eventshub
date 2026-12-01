@@ -14,7 +14,7 @@ $selectedEvents = $calendar['days'][$selected->format('Y-m-d')]['events'];
   <div>
     <span class="eyebrow">Calendar</span>
     <h1 class="page-title">Calendar</h1>
-    <p class="page-subtitle">Browse events by date and open an event workspace directly from the calendar.</p>
+    <p class="page-subtitle">Browse campus events by date and open their details.</p>
   </div>
   <div class="page-header__actions">
     <button type="button" class="btn btn--primary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>New Event</span></button>
@@ -60,7 +60,7 @@ $selectedEvents = $calendar['days'][$selected->format('Y-m-d')]['events'];
       <div class="<?= $classes ?>">
         <a class="calendar-day__num" href="<?= esc($dateUrl($day), 'attr') ?>"<?= $isSelected ? ' aria-current="date"' : '' ?>><?= esc($day->format('M d')) ?></a>
         <?php foreach ($events as $event): ?>
-          <a class="calendar-day__tag" href="<?= esc($eventUrl($event), 'attr') ?>"><?= esc($event['title']) ?></a>
+          <a class="calendar-day__tag" href="<?= esc($eventUrl($event), 'attr') ?>"><?= ! empty($event['inProgress']) ? 'In progress · ' : '' ?><?= esc($event['title']) ?></a>
         <?php endforeach; ?>
         <?php if (! $events): ?><span class="calendar-day__more">No events</span><?php endif; ?>
       </div>
@@ -68,7 +68,7 @@ $selectedEvents = $calendar['days'][$selected->format('Y-m-d')]['events'];
       <a class="<?= $classes ?>" href="<?= esc($dateUrl($day), 'attr') ?>" aria-label="<?= esc($day->format('F j, Y') . ', ' . count($events) . ' events', 'attr') ?>"<?= $isSelected ? ' aria-current="date"' : '' ?>>
         <span class="calendar-day__num"><?= esc($day->format('j')) ?></span>
         <?php foreach (array_slice($events, 0, 2) as $event): ?>
-          <span class="calendar-day__tag"><?= esc($event['title']) ?></span>
+          <span class="calendar-day__tag"><?= ! empty($event['inProgress']) ? 'In progress · ' : '' ?><?= esc($event['title']) ?></span>
         <?php endforeach; ?>
         <?php if (count($events) > 2): ?><span class="calendar-day__more">+<?= count($events) - 2 ?> more</span><?php endif; ?>
       </a>
@@ -86,8 +86,13 @@ $selectedEvents = $calendar['days'][$selected->format('Y-m-d')]['events'];
       <?php foreach ($selectedEvents as $event): ?>
         <?php $starts = new DateTimeImmutable($event['date'] . ' ' . $event['startTime']); ?>
         <div class="selected-event-row">
-          <div><strong><?= esc($event['title']) ?></strong><div class="meta-text"><?= esc($starts->format('h:i A')) ?> · <?= esc($event['venue'] ?: 'Venue TBA') ?></div></div>
-          <a class="btn btn--secondary btn--sm" href="<?= esc($eventUrl($event), 'attr') ?>"><?= $event['workspaceAccess'] ? 'Open Event' : 'Details &amp; Register' ?></a>
+          <div>
+            <strong><?= esc($event['title']) ?></strong>
+            <div class="meta-text"><?= esc($starts->format('h:i A')) ?> · <?= esc($event['venue'] ?: 'Venue TBA') ?></div>
+            <?php if (! empty($event['inProgress'])): ?><span class="badge badge--warning">In progress</span><?php endif; ?>
+            <?php if (! empty($event['registered'])): ?><span class="badge badge--success">You’re registered</span><?php endif; ?>
+          </div>
+          <a class="btn btn--secondary btn--sm" href="<?= esc($eventUrl($event), 'attr') ?>"><?= $event['workspaceAccess'] ? 'Open Event' : (! empty($event['registrationOpen']) && empty($event['registered']) ? 'Details &amp; Register' : 'Event details') ?></a>
         </div>
       <?php endforeach; ?>
     </div>

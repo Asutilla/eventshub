@@ -11,6 +11,7 @@ if ($publicEvent['endTime'] !== '') {
   <div style="margin-top: 16px;">
     <span class="eyebrow"><?= esc($publicEvent['category']) ?></span>
     <?php if ($publicEvent['archived']): ?><span class="badge badge--quiet">Archived</span><?php endif; ?>
+    <?php if ($publicEvent['inProgress']): ?><span class="badge badge--warning">In progress</span><?php endif; ?>
     <h1 id="eventInfoTitle"><?= esc($publicEvent['title']) ?></h1>
     <p><?= nl2br(esc($publicEvent['description'] ?: 'No description provided.')) ?></p>
   </div>

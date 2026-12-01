@@ -8,15 +8,20 @@ class EventListing
     public function page(array $workspace, array $query): array
     {
         $cards = [];
+        $sortOptions = ['date', 'title'];
         $archived = ($query['view'] ?? null) === 'archived';
         foreach (EventWorkspace::listedEvents($workspace, $archived) as $event) {
             if ($event['workspaceAccess']) {
                 $event['taskCount'] = $event['tasksDone'] = 0;
                 $event['requirementCount'] = $event['requirementsDone'] = 0;
             } else {
-                $event['status'] = $event['registrationOpen'] ? 'Registration open' : 'Registration closed';
+                $event['status'] = ! empty($event['inProgress']) ? 'In progress'
+                    : ($event['registrationOpen'] ? 'Registration open' : 'Registration closed');
             }
             $cards[$event['id']] = $event;
+        }
+        if (array_filter($cards, static fn (array $event): bool => $event['workspaceAccess'])) {
+            $sortOptions = [...$sortOptions, 'progress', 'budget'];
         }
         foreach ($workspace['tasks'] as $task) {
             if (! isset($cards[$task['eventId']])) {
@@ -38,7 +43,7 @@ class EventListing
         $filters = [
             'q'        => is_string($query['q'] ?? null) ? trim($query['q']) : '',
             'category' => in_array($query['category'] ?? null, $categories, true) ? $query['category'] : '',
-            'sort'     => in_array($query['sort'] ?? null, ['title', 'progress', 'budget'], true) ? $query['sort'] : 'date',
+            'sort'     => in_array($query['sort'] ?? null, $sortOptions, true) ? $query['sort'] : 'date',
         ];
 
         $events = [];
@@ -66,6 +71,6 @@ class EventListing
             };
         });
 
-        return compact('events', 'categories', 'filters', 'archived');
+        return compact('events', 'categories', 'filters', 'archived', 'sortOptions');
     }
 }

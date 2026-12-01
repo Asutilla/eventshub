@@ -8,7 +8,7 @@ $archiveChoices = array_filter($workspace['events'], static fn (array $event): b
   <div>
     <span class="eyebrow">Events</span>
     <h1 class="page-title">Events</h1>
-    <p class="page-subtitle"><?= $archived ? 'Review archived events and their reports.' : 'Browse your events and open a workspace for planning, tasks and reports.' ?></p>
+    <p class="page-subtitle"><?= $archived ? 'Review archived events and their reports.' : 'Find upcoming campus events and see what’s happening now.' ?></p>
   </div>
   <div class="page-header__actions">
     <?php if ($currentUser): ?>
@@ -71,7 +71,7 @@ $archiveChoices = array_filter($workspace['events'], static fn (array $event): b
     <?php endforeach; ?>
   </select>
   <select class="select-field" name="sort" aria-label="Sort events">
-    <?php foreach (['date', 'title', 'progress', 'budget'] as $sort): ?>
+    <?php foreach ($listing['sortOptions'] as $sort): ?>
       <option value="<?= $sort ?>" <?= $listing['filters']['sort'] === $sort ? 'selected' : '' ?>>Sort: <?= ucfirst($sort) ?></option>
     <?php endforeach; ?>
   </select>

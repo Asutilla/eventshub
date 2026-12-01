@@ -5,7 +5,7 @@ $url = parse_url(site_url("events/{$event['id']}/{$destination}"), PHP_URL_PATH)
 $starts = new DateTimeImmutable($event['date'] . ' ' . $event['startTime']);
 $statusClass = match ($event['status']) {
     'Confirmed', 'Completed' => 'badge--success',
-    'In Progress' => 'badge--warning',
+    'In Progress', 'In progress' => 'badge--warning',
     default => '',
 };
 ?>
@@ -46,7 +46,8 @@ $statusClass = match ($event['status']) {
     </div>
   <?php endif; ?>
   <div class="event-card__foot">
+    <?php if (! empty($event['registered'])): ?><span class="badge badge--success">You’re registered</span><?php endif; ?>
     <?php if ($workspaceAccess): ?><span class="meta-text"><?= ! empty($event['archived']) ? 'View saved requirements, tasks and reports.' : 'Manage requirements, tasks and reports inside the event.' ?></span><?php endif; ?>
-    <a class="btn btn--secondary btn--sm" href="<?= esc($url, 'attr') ?>"><?= $workspaceAccess ? 'View Event' : 'Details &amp; Register' ?> <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    <a class="btn btn--secondary btn--sm" href="<?= esc($url, 'attr') ?>"><?= $workspaceAccess ? 'View Event' : (! empty($event['registrationOpen']) && empty($event['registered']) ? 'Details &amp; Register' : 'Event details') ?> <i data-lucide="arrow-right" aria-hidden="true"></i></a>
   </div>
 </article>
