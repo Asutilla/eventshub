@@ -291,6 +291,10 @@
       return write(eventId + '/archive-status', { archived: archived });
     },
 
+    removeArchived: function (eventId, confirmedTitle) {
+      return write(encodeURIComponent(eventId) + '/remove-archived', { confirmedTitle: confirmedTitle });
+    },
+
     deleteDraft: function (eventId) {
       return write(encodeURIComponent(eventId) + '/delete-draft', {});
     },

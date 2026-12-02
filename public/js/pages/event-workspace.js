@@ -47,8 +47,10 @@
       '<div class="card__header"><div class="card__title-group">' +
         '<h2 class="section-heading" id="archiveTitle">Event archive</h2>' +
         '<p class="card__subtitle" id="archiveHint"></p>' +
-      '</div><button type="button" class="btn btn--secondary btn--sm" id="archiveEvent">' +
-        (event.archived ? 'Restore event' : 'Archive event') + '</button></div></section>';
+      '</div><div class="event-control-actions">' +
+        (event.archived ? '<button type="button" class="btn btn--secondary btn--sm btn--destructive" id="removeArchivedEvent">Delete event</button>' : '') +
+        '<button type="button" class="btn btn--secondary btn--sm" id="archiveEvent">' +
+        (event.archived ? 'Restore event' : 'Archive event') + '</button></div></div></section>';
   }
 
   function draftDeletionControls(event) {
@@ -216,6 +218,20 @@
       });
     });
     wireArchiveControl(root, event);
+    var removeButton = root.querySelector('#removeArchivedEvent');
+    if (removeButton) {
+      removeButton.addEventListener('click', async function () {
+        if (!global.confirm('Remove "' + event.title + '" from your archive? Campus Admin will still have its records for reporting. This cannot be undone by the organizer.')) return;
+        removeButton.disabled = true;
+        try {
+          await store.removeArchived(event.id, event.title);
+          global.location.replace(EP.urls.events + '?view=archived');
+        } catch (error) {
+          removeButton.disabled = false;
+          ui.toast(error.message, 'warning');
+        }
+      });
+    }
     var deleteButton = root.querySelector('#deleteDraft');
     if (deleteButton) {
       deleteButton.addEventListener('click', async function () {

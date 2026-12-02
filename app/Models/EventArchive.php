@@ -13,7 +13,7 @@ class EventArchive
         $db = db_connect();
         $now = new DateTimeImmutable('now', new DateTimeZone(config('App')->appTimezone));
         $today = $now->format('Y-m-d');
-        $events = $db->table('events')->where(['archived_at' => null, 'auto_archive_exempt' => 0])
+        $events = $db->table('events')->where(['archived_at' => null, 'removed_at' => null, 'auto_archive_exempt' => 0])
             ->groupStart()
                 ->where('date <', $today)
                 ->orGroupStart()->where('date', $today)->where('end_time <=', $now->format('H:i:s'))->groupEnd()

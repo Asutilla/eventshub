@@ -31,7 +31,7 @@ class EventWorkspace
     public function canAccess(string $eventId, int $userId): bool
     {
         return $userId > 0 && db_connect()->query(
-            'SELECT 1 FROM events e WHERE e.id=? AND ' . self::ACCESS,
+            'SELECT 1 FROM events e WHERE e.id=? AND e.removed_at IS NULL AND ' . self::ACCESS,
             [$eventId, $userId, $userId]
         )->getNumRows() > 0;
     }
@@ -41,7 +41,7 @@ class EventWorkspace
     {
         $db = db_connect();
         $event = $db->query(
-            'SELECT e.title, e.date, e.start_time, e.category FROM events e WHERE e.id=? AND ' . self::ACCESS,
+            'SELECT e.title, e.date, e.start_time, e.category FROM events e WHERE e.id=? AND e.removed_at IS NULL AND ' . self::ACCESS,
             [$eventId, $userId, $userId]
         )->getRowArray();
         if ($event === null) {
@@ -70,7 +70,7 @@ class EventWorkspace
         $db = db_connect();
         $event = $db->table('events')
             ->select('title, category, date, end_time, archived_at, auto_archive_exempt')
-            ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
+            ->where(['id' => $eventId, 'organizer_id' => $userId, 'removed_at' => null])->get()->getRowArray();
         if ($event === null) {
             return null;
         }
@@ -159,7 +159,7 @@ class EventWorkspace
             FROM events e JOIN users u ON u.id=e.organizer_id
             LEFT JOIN event_reviews r ON r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)
             LEFT JOIN users reviewer ON reviewer.id=r.reviewer_id
-            WHERE " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
+            WHERE e.removed_at IS NULL AND " . self::ACCESS . " ORDER BY e.date, e.start_time, e.id", [$userId, $userId])->getResultArray();
         $ids = array_column($events, 'id');
         $attendance = $this->attendanceTotals($ids);
         $me = $db->table('users')->select('id, name')->where('id', $userId)->get()->getRowArray();

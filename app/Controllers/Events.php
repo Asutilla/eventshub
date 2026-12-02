@@ -37,7 +37,7 @@ class Events extends BaseController
 
         $this->db = db_connect();
         $event = $this->db->table('events')->select('date, start_time, registration_status, approval_exempt')
-            ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
+            ->where(['id' => $eventId, 'organizer_id' => $userId, 'removed_at' => null])->get()->getRowArray();
         if ($event === null) {
             return $this->reply(['error' => 'Only the event organizer can open Checker.'], 404);
         }
@@ -59,7 +59,7 @@ class Events extends BaseController
 
         $this->db = db_connect();
         $event = $this->db->table('events')->select('date, start_time, end_time, archived_at, auto_archive_exempt, registration_status, approval_exempt')
-            ->where(['id' => $eventId, 'organizer_id' => $userId])->get()->getRowArray();
+            ->where(['id' => $eventId, 'organizer_id' => $userId, 'removed_at' => null])->get()->getRowArray();
         if ($event === null) {
             return $this->reply(['error' => 'Only the event organizer can scan tickets.'], 404);
         }
@@ -140,8 +140,8 @@ class Events extends BaseController
         $db->transException(true)->transBegin();
         try {
             // Use the same event lock as Open/Close and organizer roster edits.
-            $event = $db->query('SELECT title, date, start_time, end_time, venue, registration_status, archived_at FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
-            if (! $event || $event['registration_status'] === 'private') {
+            $event = $db->query('SELECT title, date, start_time, end_time, venue, registration_status, archived_at, removed_at FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
+            if (! $event || $event['removed_at'] !== null || $event['registration_status'] === 'private') {
                 throw new DomainException('This event is not available.');
             }
             if (! (new EventDiscovery())->isRegistered($eventId, $userId)) {
@@ -202,12 +202,18 @@ class Events extends BaseController
             if ($eventId === null) {
                 $id = $this->createEvent($userId, $data);
             } else {
-                $event = $this->db->query('SELECT organizer_id, date, start_time, end_time, registration_status, archived_at,
+                $event = $this->db->query('SELECT organizer_id, title, date, start_time, end_time, registration_status, archived_at, removed_at,
                     auto_archive_exempt, approval_exempt FROM events WHERE id=? FOR UPDATE', [$eventId])->getRowArray();
                 if (! $event || (int) $event['organizer_id'] !== $userId) {
                     throw new DomainException('Only the event organizer can change this event.', 403);
                 }
-                if ($action === 'delete-draft') {
+                if ($event['removed_at'] !== null) {
+                    throw new DomainException('This event has been removed from your archive.', 409);
+                }
+                if ($action === 'remove-archived') {
+                    $this->removeArchived($eventId, $event, $data);
+                    $id = $eventId;
+                } elseif ($action === 'delete-draft') {
                     $this->deleteDraft($eventId, $event);
                     $id = $eventId;
                 } elseif ($action === 'archive-status') {
@@ -268,6 +274,18 @@ class Events extends BaseController
             throw new DomainException('This draft has attendee records and cannot be deleted. You can archive it instead.', 409);
         }
         $this->db->table('events')->where('id', $eventId)->delete();
+    }
+
+    private function removeArchived(string $eventId, array $event, array $data): void
+    {
+        if ($event['archived_at'] === null) {
+            throw new DomainException('Archive this event before removing it from your archive.', 409);
+        }
+        if (($data['confirmedTitle'] ?? null) !== $event['title']) {
+            throw new DomainException('The event title has changed. Refresh the page and confirm again.', 409);
+        }
+        $this->db->table('events')->where(['id' => $eventId, 'removed_at' => null])
+            ->update(['removed_at' => gmdate('Y-m-d H:i:s')]);
     }
 
     private function changeArchiveStatus(string $eventId, array $event, array $data): void

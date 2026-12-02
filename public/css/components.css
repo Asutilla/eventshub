@@ -44,6 +44,8 @@
 .card-interactive { transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur); }
 .card-interactive:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
 .card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.event-control-card .btn--destructive { color: var(--danger); border-color: var(--danger); }
+.event-control-card .btn--destructive:hover { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
 .card__title-group { min-width: 0; }
 .card__subtitle { font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0; }
 .card--inverted .card__subtitle { color: color-mix(in srgb, var(--inverted-text) 70%, transparent); }

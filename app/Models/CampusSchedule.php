@@ -18,7 +18,7 @@ class CampusSchedule
                 e.registration_status, e.approval_exempt, u.name AS organizer, r.id AS review_id, r.status AS review_status')
             ->join('users u', 'u.id=e.organizer_id')
             ->join('event_reviews r', 'r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)', 'left', false)
-            ->where('e.archived_at', null)->where('e.date >=', $from)
+            ->where('e.archived_at', null)->where('e.removed_at', null)->where('e.date >=', $from)
             ->groupStart()->whereIn('r.status', ['pending', 'approved'])
                 ->orWhere('e.approval_exempt', 1)
                 ->orWhereIn('e.registration_status', ['open', 'closed'])->groupEnd();

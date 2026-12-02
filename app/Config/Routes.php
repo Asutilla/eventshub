@@ -30,6 +30,8 @@ $routes->get('admin/reviews/queue', 'Site::adminReviewQueue');
 $routes->post('admin/reviews/(:num)/summary', 'EventAssistant::reviewSummary/$1', ['filter' => 'csrf']);
 $routes->get('admin/calendar', 'Site::adminCalendar');
 $routes->get('admin/analytics', 'Site::adminAnalytics');
+$routes->get('admin/history', 'Site::adminHistory');
+$routes->post('admin/history/(:num)/purge', 'EventHistory::purge/$1', ['filter' => 'csrf']);
 $routes->post('admin/reviews/(:num)', 'EventReviews::decide/$1', ['filter' => 'csrf']);
 $routes->get('about-us', 'Site::about');
 $routes->get('account', 'Site::account');

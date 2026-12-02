@@ -27,7 +27,7 @@ class EventDiscovery
 
     public function find(string $eventId): ?array
     {
-        $event = $this->published()->where('id', $eventId)->get()->getRowArray();
+        $event = $this->published()->where('id', $eventId)->where('removed_at', null)->get()->getRowArray();
 
         return $event ? $this->format($event, self::now()) : null;
     }
@@ -75,6 +75,7 @@ class EventDiscovery
     {
         return db_connect()->table('events')
             ->select('id, title, description, category, date, start_time, end_time, venue, registration_status, archived_at')
+            ->where('removed_at', null)
             ->whereIn('registration_status', ['open', 'closed']);
     }
 

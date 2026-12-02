@@ -68,6 +68,20 @@ test('a rejected save leaves the confirmed workspace untouched', async () => {
   assert.equal(store.getEvents().length, 0);
 });
 
+test('removing an archived event waits for server confirmation before hiding it', async () => {
+  const event = { id: '7', title: 'Past event', archived: true, createdByUserId: 'db-user-1' };
+  const state = { ...empty, events: [event], publicEvents: [] };
+  const store = open(state, (url, data) => {
+    assert.equal(url, '/workspace/7/remove-archived');
+    assert.equal(data.token, 'session-token');
+    assert.equal(data.confirmedTitle, 'Past event');
+    assert.equal(store.getEvent('7'), event);
+    return { id: '7', state: { ...empty, publicEvents: [] } };
+  });
+  assert.equal(await store.removeArchived('7', 'Past event'), '7');
+  assert.equal(store.getEvent('7'), null);
+});
+
 test('Checker applies a confirmed record and catches up concurrent changes for the selected event', async () => {
   const first = { id: '11', eventId: '1', name: 'Jo' };
   const next = { id: '12', eventId: '1', name: 'Sam' };

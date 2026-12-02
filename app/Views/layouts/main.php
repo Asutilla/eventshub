@@ -136,6 +136,9 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <?php if (($adminSection ?? null) === 'reviews'): ?>
     <script defer src="<?= base_url('js/pages/admin-reviews.js') ?>"></script>
     <?php endif; ?>
+    <?php if (($adminSection ?? null) === 'history'): ?>
+    <script defer src="<?= base_url('js/pages/admin-history.js') ?>"></script>
+    <?php endif; ?>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>
 </html>

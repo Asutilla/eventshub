@@ -56,7 +56,7 @@ class EventReview
                 e.date, e.start_time, e.end_time, e.venue, e.category, e.attendees, u.name AS organizer')
             ->select('EXISTS (SELECT 1 FROM event_reviews older WHERE older.event_id=r.event_id AND older.id<r.id) AS resubmitted', false)
             ->join('events e', 'e.id = r.event_id')->join('users u', 'u.id = e.organizer_id')
-            ->where(['r.status' => 'pending', 'e.archived_at' => null, 'e.organizer_id !=' => $reviewerId])
+            ->where(['r.status' => 'pending', 'e.archived_at' => null, 'e.removed_at' => null, 'e.organizer_id !=' => $reviewerId])
             ->where('r.id=(SELECT id FROM event_reviews WHERE event_id=e.id ORDER BY id DESC LIMIT 1)', null, false)
             ->groupStart()->where('e.date >', $date)
                 ->orGroupStart()->where('e.date', $date)->where('e.start_time >', $now->format('H:i:s'))->groupEnd()
@@ -80,7 +80,7 @@ class EventReview
         try {
             // Serialize decisions with the organizer's submission, edits, and publishing.
             $event = $this->db->query(
-                'SELECT organizer_id, title, date, start_time, registration_status, archived_at FROM events WHERE id=? FOR UPDATE',
+                'SELECT organizer_id, title, date, start_time, registration_status, archived_at, removed_at FROM events WHERE id=? FOR UPDATE',
                 [$eventId]
             )->getRowArray();
             $reviewer = $this->db->query(
@@ -90,7 +90,7 @@ class EventReview
             if (empty($reviewer['is_admin']) || empty($reviewer['email_verified_at'])) {
                 throw new DomainException('Only campus reviewers can decide on a submission.');
             }
-            if (! $event || $event['archived_at'] !== null || EventDiscovery::hasStarted($event)) {
+            if (! $event || $event['archived_at'] !== null || $event['removed_at'] !== null || EventDiscovery::hasStarted($event)) {
                 throw new DomainException('This event is no longer available for review.');
             }
             if ((int) $event['organizer_id'] === $reviewerId) {

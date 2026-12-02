@@ -11,6 +11,7 @@ use App\Models\EventDiscovery;
 use App\Models\EventReview;
 use App\Models\EventListing;
 use App\Models\EventCalendar;
+use App\Models\RemovedEventHistory;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -245,6 +246,19 @@ class Site extends BaseController
                 'through' => $through,
                 'rangeError' => $error,
                 'attendance' => $error === null ? (new CampusAttendance(db_connect()))->between($from, $through, $now) : null,
+            ];
+        });
+    }
+
+    public function adminHistory(): string
+    {
+        return $this->adminPage('history', 'Removed event history', function (): array {
+            $page = $this->request->getGet('page');
+            $page = is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page) ? (int) $page : 1;
+            return [
+                'history' => (new RemovedEventHistory(db_connect()))->page($page),
+                'historyNotice' => session()->getFlashdata('historyNotice'),
+                'historyError' => session()->getFlashdata('historyError'),
             ];
         });
     }
