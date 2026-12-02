@@ -328,6 +328,16 @@ class Events extends BaseController
             if (! EventReview::canPublish($state)) {
                 throw new DomainException('A campus admin must approve this event before registration can open.', 409);
             }
+            if ($event['registration_status'] === 'open') {
+                return;
+            }
+            // The event row is already locked, including for task edits and status changes.
+            $blocker = $this->db->table('event_tasks')->select('id')
+                ->where(['event_id' => $eventId, 'required_for_registration' => 1, 'status !=' => 'Completed'])
+                ->get(1)->getRowArray();
+            if ($blocker !== null) {
+                throw new DomainException('Complete the tasks marked Required before registration. Refresh to see the current blockers.', 409);
+            }
         }
         if (! $open && $event['registration_status'] === 'private') {
             return;
@@ -552,6 +562,12 @@ class Events extends BaseController
     {
         $task = ['title' => $this->text($data, 'title', 255, true), 'description' => $this->text($data, 'description'),
             'due_date' => $this->date($data, 'dueDate'), 'budget_cents' => $this->number($data, 'budgetCents')];
+        if (array_key_exists('requiredForRegistration', $data)) {
+            if (! is_bool($data['requiredForRegistration'])) {
+                throw new DomainException('Choose whether the task is required before registration.');
+            }
+            $task['required_for_registration'] = (int) $data['requiredForRegistration'];
+        }
         $previousAssignees = [];
         $dueDateChanged = false;
         if ($id === null) {

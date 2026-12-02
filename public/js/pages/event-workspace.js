@@ -27,6 +27,10 @@
   function registrationControls(event) {
     var open = event.registrationStatus === 'open' && event.registrationCanOpen;
     var status = event.registrationStatus === 'private' ? 'Private' : (open ? 'Open' : 'Closed');
+    var blockers = event.hasStarted ? [] : store.getTasksForEvent(event.id).filter(function (task) {
+      return task.requiredForRegistration && task.status !== 'Completed';
+    });
+    var taskUrl = ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/tasks');
     var description = status === 'Private' ? 'Opening registration publishes the event details to students and guests.' :
       'New sign-ups stop when registration closes or the event starts.';
     if (status === 'Private' && !event.hasApproval) {
@@ -35,8 +39,15 @@
     return '<section class="card event-control-card" aria-labelledby="registrationTitle">' +
       '<h2 class="section-heading" id="registrationTitle">Student registration</h2>' +
       '<p class="muted">' + description + '</p>' +
+      (blockers.length ? '<div class="registration-blockers" id="registrationBlockers"><strong>' +
+        (open ? 'Finish these tasks before reopening registration.' : 'Required tasks to finish before opening registration:') +
+        '</strong><ul>' + blockers.map(function (task) {
+          return '<li><a href="' + taskUrl + '#task-' + ui.escapeHtml(encodeURIComponent(task.id)) + '">' +
+            ui.escapeHtml(task.title) + '</a></li>';
+        }).join('') + '</ul></div>' : '') +
       '<div class="event-control-actions"><span class="badge">' + status + '</span>' +
-      (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '">' +
+      (event.registrationCanOpen ? '<button type="button" class="btn btn--secondary btn--sm" data-registration-open="' + !open + '"' +
+        (!open && blockers.length ? ' disabled aria-describedby="registrationBlockers"' : '') + '>' +
         (open ? 'Close registration' : 'Open registration') + '</button>' : '') +
       (status !== 'Private' ? '<a class="btn btn--ghost btn--sm" href="' + ui.escapeHtml(EP.urls.events + '/' + encodeURIComponent(event.id) + '/info') + '">Public details</a>' : '') +
       '</div></section>';

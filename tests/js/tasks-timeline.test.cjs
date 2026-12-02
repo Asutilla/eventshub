@@ -139,6 +139,7 @@ test('plan check opens an editable task without saving and can confirm an existi
   await click('[data-plan-add], [data-plan-covered]', { dataset: { planAdd: '8' } });
   assert.match(html, /name="title" required value="Test projector"/);
   assert.match(html, /name="dueDate" value=""/);
+  assert.match(html, /name="requiredForRegistration" aria-describedby=/);
   assert.equal(confirmed, undefined);
   await click('[data-action]', { getAttribute: () => 'task-form-cancel' });
 

@@ -199,7 +199,8 @@ class EventWorkspace
         }
         if ($events) {
             $tasks = $db->table('event_tasks')->select('id, event_id AS eventId, requirement_id AS requirementId, title, description,
-                due_date AS dueDate, budget_cents AS budgetCents, instructions, status')->whereIn('event_id', $ids)->orderBy('id')->get()->getResultArray();
+                due_date AS dueDate, budget_cents AS budgetCents, instructions, status, required_for_registration AS requiredForRegistration')
+                ->whereIn('event_id', $ids)->orderBy('id')->get()->getResultArray();
             $assigned = [];
             if ($tasks) {
                 $rows = UserModel::selectAssigneeProfiles($db->table('task_assignees a'))
@@ -214,6 +215,7 @@ class EventWorkspace
             foreach ($tasks as $task) {
                 $task['id'] = (string) $task['id'];
                 $task['eventId'] = (string) $task['eventId'];
+                $task['requiredForRegistration'] = (bool) $task['requiredForRegistration'];
                 $task['assigneeIds'] = $assigned[$task['id']] ?? [];
                 $state['tasks'][] = $task;
             }

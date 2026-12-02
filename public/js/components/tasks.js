@@ -212,6 +212,9 @@
           '<div class="field field--full">' + EP.components.assigneePicker.markup('task-assignees') + '</div>' +
           '<div class="field"><label for="taskDue">Deadline</label><input type="date" id="taskDue" name="dueDate" value="' + ui.escapeHtml(task ? task.dueDate : suggestedTask ? '' : event.date) + '"></div>' +
           '<div class="field"><label for="taskBudget">Allocated budget (₱)</label><input type="number" min="0" step="0.01" id="taskBudget" name="budget" value="' + ui.escapeHtml(task ? ((Number(task.budgetCents) || 0) / 100).toFixed((Number(task.budgetCents) || 0) % 100 ? 2 : 0) : '0') + '" inputmode="decimal" placeholder="0"></div>' +
+          '<div class="field field--full task-registration-option"><label><input type="checkbox" name="requiredForRegistration"' +
+            (task?.requiredForRegistration ? ' checked' : '') + ' aria-describedby="taskRegistrationHint"> Required before registration</label>' +
+            '<small id="taskRegistrationHint" class="muted">Complete this task before opening or reopening registration.</small></div>' +
         '</div>' +
         '<div style="margin-top:16px; display:flex; gap:10px;"><button type="submit" class="btn btn--primary btn--sm">' + (task ? 'Save Changes' : 'Add Task') + '</button>' +
           '<button type="button" class="btn btn--secondary btn--sm" data-action="task-form-cancel">Cancel</button></div>' +
@@ -234,6 +237,7 @@
             '<span>' + ui.icon('calendar-days') + ui.escapeHtml(ui.formatShortDate(task.dueDate)) + '</span>' +
             '<span>' + ui.icon('wallet') + ui.escapeHtml(budget) + '</span>' +
             '<span class="badge' + (done ? ' badge--success' : '') + '">' + ui.escapeHtml(task.status || 'Todo') + '</span>' +
+            (task.requiredForRegistration ? '<span class="badge">Required before registration</span>' : '') +
           '</div>' +
         '</div>' +
         (statusEditable ? '<div class="task-card__actions">' +
@@ -412,6 +416,7 @@
         description: String(data.get('description') || '').trim(),
         assigneeIds: assigneeIds,
         dueDate: String(data.get('dueDate') || ''),
+        requiredForRegistration: data.has('requiredForRegistration'),
         budgetCents: store.parseCurrencyToCents(data.get('budget'))
       };
       if (!payload.title) { ui.toast('A task title is required', 'warning'); return; }

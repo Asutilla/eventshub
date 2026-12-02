@@ -64,6 +64,32 @@ final class EventAttendanceTest extends CIUnitTestCase
         $this->assertSame('private', $event['registration_status']);
     }
 
+    public function testOnlyUnfinishedRequiredTasksBlockOpeningOrReopeningRegistration(): void
+    {
+        $db = db_connect();
+        $db->table('event_reviews')->insert(['event_id' => $this->event, 'status' => 'approved',
+            'submitted_at' => gmdate('Y-m-d H:i:s')]);
+        $path = "workspace/{$this->event}";
+        $taskFields = ['title' => 'Test the projector', 'description' => '', 'dueDate' => '', 'budgetCents' => 0];
+        $this->postAs($this->organizer, "{$path}/add-task", $taskFields)->assertStatus(200);
+        $required = $this->postAs($this->organizer, "{$path}/add-task",
+            array_replace($taskFields, ['title' => 'Confirm venue', 'requiredForRegistration' => true]));
+        $required->assertStatus(200);
+        $id = json_decode($required->getJSON(), true, flags: JSON_THROW_ON_ERROR)['id'];
+        $this->postAs($this->organizer, "{$path}/registration-status", ['open' => true])->assertStatus(409);
+
+        $this->postAs($this->organizer, "{$path}/task-status", ['id' => $id, 'status' => 'Completed'])->assertStatus(200);
+        $this->postAs($this->organizer, "{$path}/registration-status", ['open' => true])->assertStatus(200);
+        $this->postAs($this->organizer, "{$path}/task-status", ['id' => $id, 'status' => 'Todo'])->assertStatus(200);
+        $this->assertSame('open', $db->table('events')->where('id', $this->event)->get()->getRowArray()['registration_status']);
+
+        $this->postAs($this->organizer, "{$path}/registration-status", ['open' => false])->assertStatus(200);
+        $this->postAs($this->organizer, "{$path}/registration-status", ['open' => true])->assertStatus(409);
+        $this->postAs($this->organizer, "{$path}/edit-task",
+            array_replace($taskFields, ['id' => $id, 'title' => 'Confirm venue', 'requiredForRegistration' => false]))->assertStatus(200);
+        $this->postAs($this->organizer, "{$path}/registration-status", ['open' => true])->assertStatus(200);
+    }
+
     public function testRepeatedRegistrationCreatesOneRecord(): void
     {
         $db = db_connect();

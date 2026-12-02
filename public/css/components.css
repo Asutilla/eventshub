@@ -282,6 +282,12 @@
 .workspace-panel .panel-grid + .event-control-card,
 .event-control-card + .event-control-card { margin-top: var(--space-4); }
 .event-control-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.registration-blockers { margin-block: var(--space-3); }
+.registration-blockers ul { margin: var(--space-2) 0 0; padding-inline-start: 1.4em; }
+.registration-blockers a { text-decoration: underline; }
+.task-registration-option { margin-top: var(--space-2); }
+.task-registration-option label { display: flex; align-items: center; gap: var(--space-2); }
+.task-registration-option input { width: auto; margin: 0; accent-color: var(--accent); }
 #eventReview > .badge { margin-bottom: var(--space-2); }
 .info-list { display: grid; gap: 0; }
 .info-list__row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--border); font-size: 0.84rem; }
