@@ -28,6 +28,17 @@
     4: ['Review & Create', 'Check the summary before creating your event.']
   };
 
+  var CAMPUS_VENUES = [
+    'Room 505', 'Inday Pining Teatro', 'Inday Terising Auditorium',
+    'UV Gymnasium', 'Multimedia Center', 'UV Quadrangle'
+  ];
+
+  function campusVenue(value) {
+    var normalized = String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (normalized === 'uv gym') normalized = 'uv gymnasium';
+    return CAMPUS_VENUES.find(function (venue) { return venue.toLowerCase() === normalized; }) || '';
+  }
+
   var REQUIREMENT_CATALOG = [
     { id: 'food', group: 'Food and Logistics', name: 'Food and beverages', description: 'Meals, snacks, hydration stations, and catering coordination.', icon: 'utensils', task: 'Coordinate food and beverages' },
     { id: 'decor', group: 'Food and Logistics', name: 'Decorations', description: 'Stage styling, banners, entrance signage, and thematic props.', icon: 'sparkles', task: 'Prepare event decorations' },
@@ -217,9 +228,17 @@
     return imported;
   }
 
+  function initializeVenue() {
+    var suggestedVenue = String(draft.event.venue || '').trim();
+    draft.venueChoice = campusVenue(suggestedVenue) || (suggestedVenue ? 'other' : '');
+    draft.otherVenue = draft.venueChoice === 'other' ? suggestedVenue : '';
+    if (draft.venueChoice !== 'other') draft.event.venue = draft.venueChoice;
+  }
+
   function startWizard(nextDraft) {
     setMode('wizard');
     draft = nextDraft;
+    initializeVenue();
     step = 1;
     renderStep();
     stage.querySelector('input')?.focus();
@@ -263,6 +282,23 @@
   function handleFieldChange(e) {
     var el = e.target;
     if (mode !== 'wizard' || !el || !el.name) return;
+    if (el.name === 'venueChoice') {
+      draft.venueChoice = el.value;
+      draft.event.venue = el.value === 'other' ? draft.otherVenue : el.value;
+      var otherField = stage.querySelector('#otherVenueField');
+      var otherInput = stage.querySelector('#evOtherVenue');
+      otherField.hidden = el.value !== 'other';
+      otherInput.disabled = el.value !== 'other';
+      otherInput.required = el.value === 'other';
+      markModified();
+      return;
+    }
+    if (el.name === 'otherVenue') {
+      draft.otherVenue = el.value;
+      if (draft.venueChoice === 'other') draft.event.venue = el.value;
+      markModified();
+      return;
+    }
     if (el.dataset.wizardCollection === 'requirement') {
       var ri = Number(el.dataset.index);
       if (draft.requirements[ri]) { draft.requirements[ri][el.name] = el.value; markModified(); }
@@ -381,7 +417,13 @@
         '<div class="field field--full"><label for="evTitle">Event name *</label><input id="evTitle" name="title" maxlength="255" value="' + ui.escapeHtml(e.title) + '" placeholder="e.g. Design Systems Roundtable" required></div>' +
         '<div class="field field--full"><label for="evDesc">Description</label><textarea id="evDesc" name="description" maxlength="10000" placeholder="What is this event about?">' + ui.escapeHtml(e.description) + '</textarea></div>' +
         '<div class="field"><label for="evCategory">Category *</label><select id="evCategory" name="category" required>' + (draft.ai ? '<option value="">Choose a category</option>' : '') + optionList(store.getCategories(), e.category) + '</select></div>' +
-        '<div class="field"><label for="evVenue">Venue *</label><input id="evVenue" name="venue" maxlength="255" value="' + ui.escapeHtml(e.venue) + '" placeholder="e.g. University Auditorium" required></div>' +
+        '<div class="field"><label for="evVenue">Venue *</label><select id="evVenue" name="venueChoice" required>' +
+          '<option value="">Choose a venue</option>' + optionList(CAMPUS_VENUES, draft.venueChoice) +
+          '<option value="other"' + (draft.venueChoice === 'other' ? ' selected' : '') + '>Other (specify a campus venue)</option></select></div>' +
+        '<div class="field field--full" id="otherVenueField"' + (draft.venueChoice === 'other' ? '' : ' hidden') + '>' +
+          '<label for="evOtherVenue">Campus venue name *</label><input id="evOtherVenue" name="otherVenue" maxlength="255" value="' +
+          ui.escapeHtml(draft.otherVenue) + '" placeholder="Enter a venue within the campus"' +
+          (draft.venueChoice === 'other' ? ' required' : ' disabled') + '></div>' +
         '<div class="field"><label for="evDate">Event date *</label><input type="date" id="evDate" name="date" value="' + ui.escapeHtml(e.date) + '" required></div>' +
         '<div class="field"><label for="evAttendees">Expected attendees</label><input type="number" min="0" max="4294967295" step="1" id="evAttendees" name="attendees" value="' + ui.escapeHtml(e.attendees) + '"></div>' +
         '<div class="field"><label for="evStart">Start time (' + zone + ') *</label><input type="time" id="evStart" name="startTime" value="' + ui.escapeHtml(e.startTime) + '" required></div>' +
@@ -524,6 +566,9 @@
     data.forEach(function (value, key) {
       if (Object.prototype.hasOwnProperty.call(draft.event, key)) draft.event[key] = String(value);
     });
+    draft.venueChoice = form.elements.namedItem('venueChoice').value;
+    if (draft.venueChoice === 'other') draft.otherVenue = form.elements.namedItem('otherVenue').value;
+    draft.event.venue = draft.venueChoice === 'other' ? draft.otherVenue : draft.venueChoice;
   }
 
   function gotoStep(next) {
@@ -593,7 +638,9 @@
       var invalid = [
         [!e.title.trim(), '#evTitle', 'Please enter an event name.'],
         [!store.getCategories().includes(e.category), '#evCategory', 'Please choose a category.'],
-        [!e.venue.trim(), '#evVenue', 'Please enter a venue.'],
+        [!CAMPUS_VENUES.includes(draft.venueChoice) && draft.venueChoice !== 'other', '#evVenue', 'Please choose a venue.'],
+        [draft.venueChoice === 'other' && !draft.otherVenue.trim(), '#evOtherVenue', 'Please enter a campus venue.'],
+        [draft.venueChoice === 'other' && draft.otherVenue.trim().length > 255, '#evOtherVenue', 'Campus venue names must be 255 characters or fewer.'],
         [!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(e.date), '#evDate', 'Please choose a valid event date.'],
         [!e.startTime, '#evStart', 'Please enter a start time.'],
         [e.endTime && e.endTime < e.startTime, '#evEnd', 'End time cannot be before the start time.'],
