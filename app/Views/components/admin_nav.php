@@ -6,6 +6,7 @@
         'reviews' => ['admin/reviews', 'Review Queue', 'clipboard-check'],
         'calendar' => ['admin/calendar', 'Campus Calendar', 'calendar-days'],
         'analytics' => ['admin/analytics', 'Analytics', 'chart-no-axes-column'],
+        'history' => ['admin/history', 'Removed events', 'archive-x'],
     ] as $section => [$route, $label, $icon]): ?>
       <a href="<?= esc(site_url($route), 'attr') ?>"<?= $adminSection === $section ? ' aria-current="page"' : '' ?>>
         <i data-lucide="<?= esc($icon, 'attr') ?>" aria-hidden="true"></i><span><?= esc($label) ?></span>

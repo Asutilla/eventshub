@@ -28,44 +28,9 @@
         <i data-lucide="sun" aria-hidden="true"></i>
       </button>
 
-      <div class="appearance-wrap">
-        <button type="button" class="icon-btn" id="appearanceTriggerBtn" aria-label="Appearance settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="appearancePopover" title="Appearance settings">
-          <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
-        </button>
-        <div class="appearance-popover" id="appearancePopover" role="dialog" aria-label="Appearance settings" hidden>
-          <div class="appearance-popover__head">
-            <span class="appearance-popover__title">Appearance</span>
-            <span class="badge badge--quiet" id="appearanceStatusBadge">Glass · medium</span>
-          </div>
-
-          <div class="appearance-popover__group">
-            <span class="appearance-popover__label">Theme</span>
-            <div class="segmented" role="group" aria-label="Theme">
-              <button type="button" data-theme-value="light">Light</button>
-              <button type="button" data-theme-value="dark">Dark</button>
-            </div>
-          </div>
-
-          <div class="appearance-popover__group">
-            <span class="appearance-popover__label">Surface style</span>
-            <div class="segmented" role="group" aria-label="Surface style">
-              <button type="button" data-surface-value="classic">Classic</button>
-              <button type="button" data-surface-value="hybrid">Hybrid Glass</button>
-            </div>
-          </div>
-
-          <div class="appearance-popover__group" id="glassIntensityGroup">
-            <span class="appearance-popover__label">Glass intensity</span>
-            <div class="segmented" role="group" aria-label="Glass intensity">
-              <button type="button" data-glass-value="subtle">Subtle</button>
-              <button type="button" data-glass-value="medium">Medium</button>
-              <button type="button" data-glass-value="strong">Strong</button>
-            </div>
-          </div>
-          <p class="appearance-popover__hint">Preferences are saved on this device.</p>
-        </div>
-      </div>
-
+      <?php if ($currentUser): ?>
+        <?= view('components/notifications') ?>
+      <?php endif; ?>
       <div class="account-menu-wrap" id="accountMenuWrap">
         <button type="button" class="avatar-btn" id="avatarBtn" aria-label="Open account" title="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">EH</button>
         <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>

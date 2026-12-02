@@ -35,7 +35,7 @@ class EventReport
         $event = $db->table('events e')
             ->select('e.title, e.date, e.attendees, e.budget_cents, u.name AS organizer')
             ->join('users u', 'u.id = e.organizer_id')
-            ->where(['e.id' => $eventId, 'e.organizer_id' => $organizerId])
+            ->where(['e.id' => $eventId, 'e.organizer_id' => $organizerId, 'e.removed_at' => null])
             ->get()->getRowArray();
         if ($event === null) {
             return null;

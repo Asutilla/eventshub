@@ -2,7 +2,7 @@
   <div class="card__header">
     <div class="card__title-group">
       <span class="eyebrow">Schedule</span>
-      <h2 class="section-heading" id="scheduleHeading">Upcoming event schedule</h2>
+      <h2 class="section-heading" id="scheduleHeading">Campus event schedule</h2>
       <p class="card__subtitle">Select a milestone to inspect its details.</p>
     </div>
     <a class="btn btn--ghost btn--sm" href="<?= esc(parse_url(site_url('calendar'), PHP_URL_PATH), 'attr') ?>"><i data-lucide="calendar" aria-hidden="true"></i><span>Calendar</span></a>
@@ -15,7 +15,7 @@
       <button type="button" class="btn btn--primary btn--sm" data-open-wizard>Create an Event</button>
     </div>
   <?php else: ?>
-    <div class="timeline-viewport" tabindex="0" aria-label="Upcoming events, scroll horizontally for more">
+    <div class="timeline-viewport" tabindex="0" aria-label="Campus event schedule, scroll horizontally for more">
       <div class="timeline-track">
         <?php foreach ($upcoming as $index => $event): ?>
           <?php
@@ -32,10 +32,11 @@
             <a class="timeline-event" href="<?= esc($url, 'attr') ?>">
               <span class="timeline-event__time"><?= esc($starts->format('h:i A')) ?></span>
               <span class="timeline-event__title"><?= esc($event['title']) ?></span>
+              <?php if (! empty($event['inProgress'])): ?><span class="badge badge--warning">In progress</span><?php endif; ?>
               <span class="timeline-event__foot">
                 <span><i data-lucide="map-pin" aria-hidden="true"></i><?= esc($event['venue'] ?: 'Venue TBA') ?></span>
                 <?php if ($event['workspaceAccess']): ?>
-                  <span class="tabular-nums"><i data-lucide="users" aria-hidden="true"></i><?= (int) $event['attendees'] ?></span>
+                  <span class="tabular-nums"><i data-lucide="users" aria-hidden="true"></i><?= esc((string) ($event['attendees'] ?? 'Not specified')) ?></span>
                 <?php endif; ?>
               </span>
             </a>
@@ -48,7 +49,7 @@
       <?php if ($selected['workspaceAccess']): ?>
         <span class="tabular-nums">Budget ₱<?= number_format($selected['budgetCents'] / 100, $selected['budgetCents'] % 100 ? 2 : 0) ?></span>
       <?php else: ?>
-        <a href="<?= esc(parse_url(site_url("events/{$selected['id']}/info"), PHP_URL_PATH), 'attr') ?>"><?= $selected['registrationOpen'] ? 'Details &amp; Register' : 'Event details' ?></a>
+        <a href="<?= esc(parse_url(site_url("events/{$selected['id']}/info"), PHP_URL_PATH), 'attr') ?>"><?= $selected['registrationOpen'] && empty($selected['registered']) ? 'Details &amp; Register' : 'Event details' ?></a>
       <?php endif; ?>
     </div>
   <?php endif; ?>

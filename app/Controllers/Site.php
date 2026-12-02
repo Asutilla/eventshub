@@ -11,6 +11,8 @@ use App\Models\EventDiscovery;
 use App\Models\EventReview;
 use App\Models\EventListing;
 use App\Models\EventCalendar;
+use App\Models\RemovedEventHistory;
+use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -38,9 +40,11 @@ class Site extends BaseController
         $userId = (int) session()->get('accountId');
         $workspace = (new EventWorkspace())->forUser($userId);
         $studentEvents = $workspace['publicEvents'];
-        // Keep chronological order within each group, with open registration first.
-        usort($studentEvents, static fn (array $a, array $b): int => $b['registrationOpen'] <=> $a['registrationOpen']);
-        $studentEvents = array_slice($studentEvents, 0, 4);
+        // Surface ongoing events first, then prioritize upcoming events accepting registration.
+        usort($studentEvents, static fn (array $a, array $b): int =>
+            [$b['inProgress'], $b['registrationOpen']] <=> [$a['inProgress'], $a['registrationOpen']]);
+        $ongoingCount = count(array_filter($studentEvents, static fn (array $event): bool => $event['inProgress']));
+        $studentEvents = array_slice($studentEvents, 0, max(4, $ongoingCount));
 
         $today = $this->today()->format('Y-m-d');
         $upcoming = array_values(array_filter(
@@ -59,7 +63,6 @@ class Site extends BaseController
         return $this->render('pages/home', 'EventsHub — Find campus events or organize your own', 'home', [
             'workspace'          => $workspace,
             'studentEvents'      => $studentEvents,
-            'registeredEventIds' => (new EventDiscovery())->registeredEventIds($userId, array_column($studentEvents, 'id')),
             'teamEventIds'       => array_column($workspace['events'], 'id'),
             'upcoming'           => $upcoming,
             'selected'           => $selected,
@@ -82,7 +85,7 @@ class Site extends BaseController
             return $this->notFound();
         }
         return $this->render('pages/event', 'Event Workspace — EventsHub', 'events', [
-            'workspace' => (new EventWorkspace())->forUser((int) session()->get('accountId')),
+            'workspace' => (new EventWorkspace())->forUser((int) session()->get('accountId'), $tab === 'planner' ? $eventId : null),
             'eventId' => $eventId,
             'tab'     => is_string($tab) && in_array($tab, ['details', 'planner', 'tasks', 'reports'], true) ? $tab : 'details',
         ]);
@@ -95,6 +98,11 @@ class Site extends BaseController
         if ($event === null) {
             return $this->notFound();
         }
+        // Public event details are available only for already-published events.
+        $review = (new EventReview(db_connect()))->latest($eventId);
+        $reviewState = EventReview::state($review['status'] ?? null, 'closed');
+        $event['hasApproval'] = EventReview::canPublish($reviewState);
+        $event['approvedAt'] = EventReview::approvalTimestamp($reviewState, $review['reviewed_at'] ?? null);
         $userId = (int) session()->get('accountId');
         $ticket = session()->getFlashdata('registrationTicket');
 
@@ -158,19 +166,37 @@ class Site extends BaseController
 
     public function adminReviews(): string
     {
-        return $this->adminPage('reviews', 'Event review queue', function (int $reviewerId): array {
-            $db = db_connect();
-            $submissions = (new EventReview($db))->queue($reviewerId);
-            $dates = array_column($submissions, 'date');
-            $schedule = $dates === [] ? [] : (new CampusSchedule($db))->between($dates[0], $dates[array_key_last($dates)]);
+        return $this->adminPage('reviews', 'Event review queue', fn (int $reviewerId): array => [
+            'queue' => $this->reviewQueueData($reviewerId),
+            'reviewNotice' => session()->getFlashdata('adminReviewNotice'),
+            'reviewError' => session()->getFlashdata('adminReviewError'),
+        ]);
+    }
 
-            return [
-                'submissions' => $submissions,
-                'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($schedule)),
-                'reviewNotice' => session()->getFlashdata('adminReviewNotice'),
-                'reviewError' => session()->getFlashdata('adminReviewError'),
-            ];
-        });
+    public function adminReviewQueue(): ResponseInterface
+    {
+        $this->response->noCache();
+        if (empty((new UserModel())->sessionProfile()['isAdmin'])) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Review queue unavailable.']);
+        }
+
+        $data = $this->reviewQueueData((int) session()->get('accountId'));
+        return $this->response->setJSON([
+            'html' => view('components/admin_review_queue', $data, ['saveData' => false]),
+        ]);
+    }
+
+    private function reviewQueueData(int $reviewerId): array
+    {
+        $db = db_connect();
+        $submissions = (new EventReview($db))->queue($reviewerId);
+        $dates = array_column($submissions, 'date');
+        $schedule = $dates === [] ? [] : (new CampusSchedule($db))->between($dates[0], $dates[array_key_last($dates)]);
+
+        return [
+            'submissions' => $submissions,
+            'conflictsByEvent' => CampusSchedule::conflictsByEvent(CampusSchedule::conflicts($schedule)),
+        ];
     }
 
     public function adminCalendar(): string
@@ -220,6 +246,19 @@ class Site extends BaseController
                 'through' => $through,
                 'rangeError' => $error,
                 'attendance' => $error === null ? (new CampusAttendance(db_connect()))->between($from, $through, $now) : null,
+            ];
+        });
+    }
+
+    public function adminHistory(): string
+    {
+        return $this->adminPage('history', 'Removed event history', function (): array {
+            $page = $this->request->getGet('page');
+            $page = is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page) ? (int) $page : 1;
+            return [
+                'history' => (new RemovedEventHistory(db_connect()))->page($page),
+                'historyNotice' => session()->getFlashdata('historyNotice'),
+                'historyError' => session()->getFlashdata('historyError'),
             ];
         });
     }

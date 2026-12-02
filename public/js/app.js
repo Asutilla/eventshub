@@ -72,6 +72,82 @@
     EP.ui.renderAccountAvatar(EP.account.getCurrentUserSync());
   }
 
+  function bindArchivePicker(root) {
+    var picker = root.querySelector('#archiveEventPicker');
+    var dialog = root.querySelector('#eventArchiveDialog');
+    if (!picker || !dialog) return;
+    var form = dialog.querySelector('form');
+    var close = dialog.querySelector('[data-close-archive]');
+
+    picker.addEventListener('click', function () { dialog.showModal(); });
+    close.addEventListener('click', function () { dialog.close(); });
+    if (!form) return;
+
+    var submit = form.querySelector('[type="submit"]');
+    var error = form.querySelector('[role="alert"]');
+    dialog.addEventListener('close', function () {
+      form.reset();
+      error.hidden = true;
+    });
+    dialog.addEventListener('cancel', function (event) {
+      if (submit.disabled) event.preventDefault();
+    });
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      close.disabled = true;
+      error.hidden = true;
+      try {
+        await EP.store.setArchived(form.elements.event.value, true);
+        global.location.assign(EP.urls.events + '?view=archived');
+      } catch (problem) {
+        error.textContent = problem.message;
+        error.hidden = false;
+        submit.disabled = false;
+        close.disabled = false;
+      }
+    });
+  }
+
+  function bindRegistrationDialogs(root) {
+    var registrations = root.querySelectorAll('[data-event-registration]');
+    if (!registrations.length) return;
+    registrations.forEach(function (registration) {
+      var trigger = registration.querySelector('[aria-haspopup="dialog"]');
+      var dialog = registration.querySelector('dialog');
+      var close = dialog.querySelector('[data-cancel-registration]');
+      var form = dialog.querySelector('form');
+      var confirm = form.querySelector('[type="submit"]');
+      var progress = dialog.querySelector('.request-progress');
+
+      trigger.addEventListener('click', function () { dialog.showModal(); });
+      close.addEventListener('click', function () { dialog.close(); });
+      dialog.addEventListener('close', function () {
+        confirm.disabled = close.disabled = false;
+        progress.textContent = '';
+        trigger.focus({ preventScroll: true });
+      });
+      dialog.addEventListener('cancel', function (event) {
+        if (confirm.disabled) event.preventDefault();
+      });
+      global.addEventListener('pagehide', function () {
+        if (dialog.open) dialog.close();
+      });
+    });
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form.matches('.event-registration-dialog__actions') || event.defaultPrevented) return;
+      var confirm = form.querySelector('[type="submit"]');
+      if (confirm.disabled || !form.closest('dialog').open) {
+        event.preventDefault();
+        return;
+      }
+      confirm.disabled = form.querySelector('[data-cancel-registration]').disabled = true;
+      form.closest('dialog').querySelector('.request-progress').textContent = 'Registering you and sending your QR ticket…';
+    });
+  }
+
   function boot() {
     var root = document.getElementById('pageContainer');
     if (followLegacyBookmark(root)) return;
@@ -90,8 +166,15 @@
     }
     if (EP.animations.reduced()) document.documentElement.classList.add('reduced-motion');
     if (root.dataset.view === 'pages/event') EP.pages.eventWorkspace.init(root, root.dataset);
+    if (root.dataset.view === 'pages/events') bindArchivePicker(root);
     if (root.dataset.view === 'pages/event_info') EP.eventCountdown.update();
     if (root.dataset.view === 'pages/account') EP.pages.account.init(root);
+    var assistant = document.getElementById('aiMount');
+    if (assistant) {
+      EP.components.ai.mount(assistant, EP.store?.getEvent(root.dataset.eventId));
+    }
+    // Bind after the assistant's document-level CSRF refresh listener.
+    bindRegistrationDialogs(root);
     EP.ui.hydrateIcons();
     EP.animations.reveal(root);
     EP.animations.refreshNavPill(true);

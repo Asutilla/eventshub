@@ -1,9 +1,23 @@
-/* Count down to the server's scheduled start in either event view. */
+/* Count down to the approved start using elapsed time since the server response. */
 (function (global) {
   'use strict';
 
   var minute = 60 * 1000;
   var timeout;
+  var clock = global.EP.campusClock;
+  var dateTime = new Intl.DateTimeFormat('en-PH', {
+    timeZone: clock.timeZone, month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', hour12: true
+  });
+  var zoneLabel = clock.timeZone === 'Asia/Manila' ? 'PHT' : clock.timeZone;
+
+  function now() {
+    return clock.now + (global.performance.now() - clock.loadedAt);
+  }
+
+  function formatCampusTime(timestamp) {
+    return dateTime.format(timestamp * 1000) + ' ' + zoneLabel;
+  }
 
   function format(remaining) {
     var minutes = Math.floor(remaining / minute);
@@ -24,13 +38,27 @@
 
   function update() {
     global.clearTimeout(timeout);
+    var approved = document.querySelector('[data-event-approved]');
+    if (approved && approved.hidden) {
+      approved.textContent = 'Approved ' + formatCampusTime(Number(approved.dataset.eventApproved));
+      approved.hidden = false;
+    }
     var badge = document.querySelector('[data-event-start]');
     if (!badge) return;
 
-    var remaining = Number(badge.dataset.eventStart) * 1000 - Date.now();
-    badge.hidden = !Number.isFinite(remaining) || remaining <= 0;
+    var remaining = Number(badge.dataset.eventStart) * 1000 - now();
+    badge.hidden = !Number.isFinite(remaining);
     if (badge.hidden) return;
 
+    if (remaining <= 0) {
+      var reachedStart = badge.dataset.started === 'false';
+      badge.dataset.started = 'true';
+      badge.textContent = 'Event started';
+      if (reachedStart) document.dispatchEvent(new Event('event-countdown-ended'));
+      return;
+    }
+
+    badge.dataset.started = 'false';
     badge.textContent = format(remaining);
     // Refresh when the number of full minutes changes, or exactly at the start.
     timeout = global.setTimeout(update, Math.min(remaining, remaining % minute + 1));
@@ -38,5 +66,5 @@
 
   document.addEventListener('visibilitychange', update);
   global.addEventListener('pageshow', update);
-  global.EP.eventCountdown = { update: update };
+  global.EP.eventCountdown = { update: update, now: now, formatCampusTime: formatCampusTime, zoneLabel: zoneLabel };
 })(window);

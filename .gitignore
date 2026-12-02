@@ -1,4 +1,8 @@
 /.agents/ 
 .env
 /vendor/
-/writable/session/ci_session*
+/writable/session/*
+!/writable/session/index.html
+/writable/cache/*
+!/writable/cache/index.html
+videos

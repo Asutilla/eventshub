@@ -16,7 +16,7 @@ class App extends BaseConfig
      *
      * E.g., http://example.com/
      */
-    public string $baseURL = 'http://192.168.254.120:8080/';
+    public string $baseURL = 'http://localhost:8080/';
 
     /**
      * Allowed Hostnames in the Site URL other than the hostname in the baseURL.
@@ -133,7 +133,7 @@ class App extends BaseConfig
      * @see https://www.php.net/manual/en/timezones.php for list of timezones
      *      supported by PHP.
      */
-    public string $appTimezone = 'UTC';
+    public string $appTimezone = 'Asia/Manila';
 
     /**
      * --------------------------------------------------------------------------
@@ -199,4 +199,17 @@ class App extends BaseConfig
      * @see http://www.w3.org/TR/CSP/
      */
     public bool $CSPEnabled = false;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        // Laragon can serve the same checkout under localhost/<project>/public/.
+        // Keep explicitly configured deployments and the standalone dev server unchanged.
+        if ($this->baseURL === 'http://localhost:8080/' && ($_SERVER['SERVER_NAME'] ?? '') === 'localhost'
+            && (int) ($_SERVER['SERVER_PORT'] ?? 0) === 80
+            && preg_match('~^((?:/[a-zA-Z0-9_-]+)+/public/)index\.php$~D', $_SERVER['SCRIPT_NAME'] ?? '', $mount)) {
+            $this->baseURL = 'http://localhost' . $mount[1];
+        }
+    }
 }

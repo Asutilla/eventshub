@@ -2,13 +2,14 @@
 $hasWizard = in_array($contentView, ['pages/home', 'pages/events', 'pages/calendar'], true);
 $isWorkspace = $contentView === 'pages/event';
 $isAdminPanel = isset($adminSection);
+$hasAssistant = $contentView !== 'pages/account';
 $urls = [];
 foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     $urls[$route] = parse_url(site_url($route), PHP_URL_PATH);
 }
 ?>
 <!doctype html>
-<html lang="en" data-theme="light" data-surface="hybrid" data-glass="medium">
+<html lang="en" data-theme="light" data-surface="hybrid" data-glass="strong">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,22 +23,29 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
       (function () {
         try {
           var p = JSON.parse(localStorage.getItem('ep.appearance.v1') || '{}');
-          var r = document.documentElement;
-          r.setAttribute('data-theme', p.theme === 'dark' ? 'dark' : 'light');
-          r.setAttribute('data-surface', p.surface === 'classic' ? 'classic' : 'hybrid');
-          r.setAttribute('data-glass', ['subtle', 'medium', 'strong'].indexOf(p.glass) >= 0 ? p.glass : 'medium');
+          if (p && p.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         } catch (e) { /* defaults stay in the markup */ }
         window.EP = window.EP || {};
+        window.EP.campusClock = {
+          timeZone: <?= json_encode(config('App')->appTimezone, JSON_HEX_TAG) ?>,
+          now: <?= (int) floor(microtime(true) * 1000) ?>,
+          loadedAt: performance.now()
+        };
         window.EP.urls = <?= json_encode($urls, JSON_HEX_TAG) ?>;
         <?php if ($workspace !== null): ?>
         window.EP.workspaceUrl = <?= json_encode(parse_url(site_url('workspace'), PHP_URL_PATH)) ?>;
         window.EP.workspace = <?= json_encode($workspace, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         <?php endif; ?>
-        <?php if ($isWorkspace): ?>
+        <?php if ($hasAssistant): ?>
         window.EP.assistantConfig = <?= json_encode([
-            'enabled' => \App\Libraries\EventPlanningAssistant::isConfigured(),
+            'enabled' => $currentUser !== null && \App\Libraries\EventPlanningAssistant::isConfigured(),
             'maxQuestionLength' => \App\Libraries\EventPlanningAssistant::MAX_QUESTION_LENGTH,
-        ]) ?>;
+            'historyTurns' => \App\Libraries\EventPlanningAssistant::HISTORY_TURNS,
+            'historyReplyLength' => \App\Libraries\EventPlanningAssistant::HISTORY_REPLY_LENGTH,
+            'url' => parse_url(site_url('assistant'), PHP_URL_PATH),
+            'tokenUrl' => parse_url(site_url('workspace/token'), PHP_URL_PATH),
+            'siteTopics' => \App\Libraries\EventPlanningAssistant::SITE_TOPICS,
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         <?php endif; ?>
         window.EP.accountConfig = <?= json_encode([
             'base' => rtrim(parse_url(site_url('account'), PHP_URL_PATH), '/') . '/',
@@ -77,6 +85,7 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     </main>
 
     <?= view('components/footer') ?>
+    <?php if ($hasAssistant): ?><div id="aiMount"></div><?php endif; ?>
     <?php if ($hasWizard): ?><?= view('components/event_wizard') ?><?php endif; ?>
 
     <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -95,9 +104,14 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <script defer src="<?= base_url('js/event-store.js') ?>"></script>
     <?php endif; ?>
     <script defer src="<?= base_url('js/theme.js') ?>"></script>
-    <script defer src="<?= base_url('js/appearance.js') ?>"></script>
     <script defer src="<?= base_url('js/animations.js') ?>"></script>
     <script defer src="<?= base_url('js/ui.js') ?>"></script>
+    <?php if ($currentUser): ?>
+    <script defer src="<?= base_url('js/notifications.js') ?>"></script>
+    <?php endif; ?>
+    <?php if ($hasAssistant): ?>
+    <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
+    <?php endif; ?>
     <?php if ($hasWizard || ($isWorkspace && $tab === 'tasks')): ?>
     <script defer src="<?= base_url('js/components/assignee-picker.js') ?>"></script>
     <?php endif; ?>
@@ -108,7 +122,6 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <?php if ($tab !== 'details'): ?>
     <script defer src="<?= base_url("js/components/{$tab}.js") ?>"></script>
     <?php endif; ?>
-    <script defer src="<?= base_url('js/components/ai-assistant.js') ?>"></script>
     <?php if ($tab === 'details'): ?>
     <script defer src="<?= base_url('js/components/event-review.js') ?>"></script>
     <?php endif; ?>
@@ -118,6 +131,13 @@ foreach (['home', 'events', 'calendar', 'about-us', 'account'] as $route) {
     <?php endif; ?>
     <?php if ($hasWizard): ?>
     <script defer src="<?= base_url('js/event-wizard.js') ?>"></script>
+    <script defer src="<?= base_url('js/components/ai-event-plan.js') ?>"></script>
+    <?php endif; ?>
+    <?php if (($adminSection ?? null) === 'reviews'): ?>
+    <script defer src="<?= base_url('js/pages/admin-reviews.js') ?>"></script>
+    <?php endif; ?>
+    <?php if (($adminSection ?? null) === 'history'): ?>
+    <script defer src="<?= base_url('js/pages/admin-history.js') ?>"></script>
     <?php endif; ?>
     <script defer src="<?= base_url('js/app.js') ?>"></script>
 </body>

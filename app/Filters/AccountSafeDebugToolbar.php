@@ -14,7 +14,7 @@ class AccountSafeDebugToolbar extends DebugToolbar
     {
         if (isset($_SESSION[EmailVerification::SESSION_KEY])
             || ($request instanceof IncomingRequest && preg_match(
-                '~^(?:account(?:/|$)|workspace/\d+/assistant$)~',
+                '~^(?:account(?:/|$)|workspace/\d+/(?:assistant|plan-check)$|admin/reviews/\d+/summary$)~',
                 trim($request->getUri()->getRoutePath(), '/')
             ))) {
             return null;

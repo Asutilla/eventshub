@@ -80,7 +80,7 @@ class EventReportDocument
             'organizer' => $event['organizer'],
             'team' => $team ? implode('; ', $team) : 'No assigned team members',
             'attendance' => [
-                'Expected' => (string) $event['attendees'],
+                'Expected' => (string) ($event['attendees'] ?? 'Not specified'),
                 'Registered' => (string) $report['attendance']['registered'],
                 'Attended on event day' => (string) $report['attendance']['attended'],
             ],

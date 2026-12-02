@@ -1,6 +1,6 @@
 /* ==========================================================================
    Four-step event creation wizard — integer-cent arithmetic.
-   Always opens on Step 1; discard confirmation only for modified drafts.
+   Both creation paths use the same four editable steps.
    ========================================================================== */
 
 (function (global) {
@@ -18,6 +18,8 @@
   var saving = false;
   var lastFocus = null;
   var discardOpen = false;
+  var mode = 'choose';
+  var stopPlanner = null;
 
   var STEP_TITLES = {
     1: ['Event Details', 'Set up the core schedule, venue and budget for your event.'],
@@ -25,6 +27,17 @@
     3: ['Task Delegation', 'Create and assign the work for this event.'],
     4: ['Review & Create', 'Check the summary before creating your event.']
   };
+
+  var CAMPUS_VENUES = [
+    'Room 505', 'Inday Pining Teatro', 'Inday Terising Auditorium',
+    'UV Gymnasium', 'Multimedia Center', 'UV Quadrangle'
+  ];
+
+  function campusVenue(value) {
+    var normalized = String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (normalized === 'uv gym') normalized = 'uv gymnasium';
+    return CAMPUS_VENUES.find(function (venue) { return venue.toLowerCase() === normalized; }) || '';
+  }
 
   var REQUIREMENT_CATALOG = [
     { id: 'food', group: 'Food and Logistics', name: 'Food and beverages', description: 'Meals, snacks, hydration stations, and catering coordination.', icon: 'utensils', task: 'Coordinate food and beverages' },
@@ -46,13 +59,13 @@
     { id: 'certificates-awards', group: 'Financial and Administrative', name: 'Certificates and awards', description: 'Speaker tokens, participant certificates, medals, and plaques.', icon: 'award', task: 'Prepare certificates and awards' }
   ];
 
-  function blankDraft() {
-    var today = ui.todayISO();
+  function blankDraft(ai = false) {
     return {
+      ai: ai,
       requestKey: Array.from(global.crypto.getRandomValues(new Uint32Array(4)), function (n) { return n.toString(16).padStart(8, '0'); }).join(''),
       event: {
-        title: '', description: '', category: 'Workshop', date: today,
-        startTime: '', endTime: '', venue: '', attendees: '25', budgetText: ''
+        title: '', description: '', category: ai ? '' : 'Workshop', date: ai ? '' : ui.todayISO(),
+        startTime: '', endTime: '', venue: '', attendees: ai ? '' : '25', budgetText: ''
       },
       requirements: [],
       tasks: []
@@ -84,12 +97,11 @@
 
     document.getElementById('wizardCloseBtn').addEventListener('click', requestClose);
     backBtn.addEventListener('click', function () { if (step > 1) gotoStep(step - 1); });
-    continueBtn.addEventListener('click', function () { if (validateStep()) gotoStep(step + 1); });
+    continueBtn.addEventListener('click', function () { gotoStep(step + 1); });
     createBtn.addEventListener('click', createEvent);
 
     document.getElementById('wizardKeepEditingBtn').addEventListener('click', function () { setDiscard(false); });
     document.getElementById('wizardConfirmDiscardBtn').addEventListener('click', function () {
-      draft = blankDraft();
       modified = false;
       setDiscard(false);
       close();
@@ -115,6 +127,12 @@
     overlay.addEventListener('input', handleFieldChange);
     overlay.addEventListener('change', handleFieldChange);
     overlay.addEventListener('click', handleRowActions);
+    stage.addEventListener('click', function (e) {
+      if (mode !== 'choose') return;
+      var choice = e.target.closest('[data-wizard-start]')?.dataset.wizardStart;
+      if (choice === 'ai') startPlanner('');
+      if (choice === 'manual') startWizard(blankDraft());
+    });
 
     document.addEventListener('keydown', function (e) {
       if (overlay.hidden) return;
@@ -130,26 +148,107 @@
     });
   }
 
-  function open() {
+  function open(brief, returnFocus) {
+    if (!overlay || !overlay.hidden) return false;
     if (!EP.account.getCurrentUserSync()) {
       ui.toast('Sign in to create an event.');
       global.location.assign(EP.urls.account);
       return;
     }
-    lastFocus = document.activeElement;
-    draft = blankDraft();
-    modified = false;
-    step = 1;
+    lastFocus = returnFocus || document.activeElement;
+    modified = typeof brief === 'string' && Boolean(brief.trim());
     discardOpen = false;
     discard.hidden = true;
     errorEl.hidden = true;
     ui.setOverlay(overlay, true);
+    if (typeof brief === 'string') startPlanner(brief);
+    else showChoices();
+    return true;
+  }
+
+  function setMode(next) {
+    stopPlanner?.();
+    stopPlanner = null;
+    mode = next;
+    stepper.hidden = next !== 'wizard';
+    metaEl.closest('.wizard-footer').hidden = next !== 'wizard';
+    showError('');
+  }
+
+  function setHeading(title, subtitle) {
+    document.getElementById('wizardTitle').textContent = title;
+    document.getElementById('wizardSubtitle').textContent = subtitle;
+    document.getElementById('wizardBody').scrollTop = 0;
+  }
+
+  function showChoices() {
+    setMode('choose');
+    setHeading('New Event', 'Choose how to start. Both options use the same event wizard.');
+    stage.innerHTML = '<div class="wizard-start-options">' +
+      '<button type="button" class="btn btn--secondary" data-wizard-start="ai">Plan with AI</button>' +
+      '<button type="button" class="btn btn--secondary" data-wizard-start="manual">Start manually</button></div>';
+    stage.querySelector('button').focus();
+  }
+
+  function startPlanner(brief) {
+    setMode('planner');
+    stage.innerHTML = '<div></div>';
+    stopPlanner = EP.components.aiEventPlan.mount(stage.firstElementChild, brief, {
+      title: function (title) { setHeading(title, 'Review your suggestions before adding them to the wizard.'); },
+      modified: markModified,
+      apply: function (idea, plan) { startWizard(importPlan(idea, plan)); },
+      manual: function (idea, known) {
+        var manual = blankDraft(true);
+        manual.brief = idea;
+        Object.assign(manual.event, known);
+        startWizard(manual);
+      }
+    });
+  }
+
+  function importPlan(brief, plan) {
+    var imported = blankDraft(true);
+    imported.brief = brief;
+    Object.assign(imported.event, plan.event);
+    var usedCatalog = new Set();
+    plan.tasks.forEach(function (task, index) {
+      var requirementId = '';
+      if (task.requirement) {
+        requirementId = 'ai-req-' + index;
+        var catalog = REQUIREMENT_CATALOG.find(function (entry) { return entry.id === task.catalogId; });
+        if (catalog && usedCatalog.has(catalog.id)) catalog = null;
+        if (catalog) usedCatalog.add(catalog.id);
+        imported.requirements.push({ id: requirementId, catalogId: catalog?.id || '', name: task.requirement,
+          description: task.requirementDescription, deadline: '', costText: '' });
+      }
+      var cents = task.estimateCents;
+      imported.tasks.push({ requirementId: requirementId, title: task.title, description: '', instructions: task.instructions,
+        assignees: [], deadline: task.deadline, budgetText: cents === null ? '' : (cents / 100).toFixed(2), estimated: cents !== null });
+    });
+    return imported;
+  }
+
+  function initializeVenue() {
+    var suggestedVenue = String(draft.event.venue || '').trim();
+    draft.venueChoice = campusVenue(suggestedVenue) || (suggestedVenue ? 'other' : '');
+    draft.otherVenue = draft.venueChoice === 'other' ? suggestedVenue : '';
+    if (draft.venueChoice !== 'other') draft.event.venue = draft.venueChoice;
+  }
+
+  function startWizard(nextDraft) {
+    setMode('wizard');
+    draft = nextDraft;
+    initializeVenue();
+    step = 1;
     renderStep();
-    var first = stage.querySelector('input, select, textarea, button');
-    if (first) global.setTimeout(function () { first.focus(); }, 40);
+    stage.querySelector('input')?.focus();
   }
 
   function close() {
+    stopPlanner?.();
+    stopPlanner = null;
+    draft = null;
+    stage.replaceChildren();
     ui.setOverlay(overlay, false);
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
     lastFocus = null;
@@ -182,7 +281,24 @@
 
   function handleFieldChange(e) {
     var el = e.target;
-    if (!el || !el.name) return;
+    if (mode !== 'wizard' || !el || !el.name) return;
+    if (el.name === 'venueChoice') {
+      draft.venueChoice = el.value;
+      draft.event.venue = el.value === 'other' ? draft.otherVenue : el.value;
+      var otherField = stage.querySelector('#otherVenueField');
+      var otherInput = stage.querySelector('#evOtherVenue');
+      otherField.hidden = el.value !== 'other';
+      otherInput.disabled = el.value !== 'other';
+      otherInput.required = el.value === 'other';
+      markModified();
+      return;
+    }
+    if (el.name === 'otherVenue') {
+      draft.otherVenue = el.value;
+      if (draft.venueChoice === 'other') draft.event.venue = el.value;
+      markModified();
+      return;
+    }
     if (el.dataset.wizardCollection === 'requirement') {
       var ri = Number(el.dataset.index);
       if (draft.requirements[ri]) { draft.requirements[ri][el.name] = el.value; markModified(); }
@@ -206,6 +322,7 @@
   }
 
   function handleRowActions(e) {
+    if (mode !== 'wizard') return;
     var requirementCard = e.target.closest('[data-requirement-id]');
     if (requirementCard) {
       toggleRequirement(requirementCard.getAttribute('data-requirement-id'));
@@ -219,7 +336,7 @@
     }
     var addTask = e.target.closest('[data-action="add-task"]');
     if (addTask) {
-      draft.tasks.push({ title: '', description: '', assignees: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
+      draft.tasks.push({ title: '', description: '', assignees: [], deadline: defaultDeadline(), budgetText: '', instructions: '' });
       markModified(); renderStep(); return;
     }
     var remove = e.target.closest('[data-remove-row]');
@@ -252,8 +369,8 @@
 
   function addCatalogRequirement(item) {
     var requirementId = 'req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    draft.requirements.push({ id: requirementId, catalogId: item.id, name: item.name, description: item.description, costText: '', deadline: draft.event.date || '' });
-    draft.tasks.push({ requirementId: requirementId, title: item.task || item.name, description: item.description, assignees: [], deadline: draft.event.date || '', budgetText: '', instructions: '' });
+    draft.requirements.push({ id: requirementId, catalogId: item.id, name: item.name, description: item.description, costText: '', deadline: defaultDeadline() });
+    draft.tasks.push({ requirementId: requirementId, title: item.task || item.name, description: item.description, assignees: [], deadline: defaultDeadline(), budgetText: '', instructions: '' });
     markModified(); renderStep();
   }
 
@@ -293,16 +410,24 @@
 
   function stepOne() {
     var e = draft.event;
+    var zone = ui.escapeHtml(EP.campusClock.timeZone === 'Asia/Manila' ? 'PHT' : EP.campusClock.timeZone);
     return '' +
+      (draft.brief ? '<details class="wizard-brief"><summary>Your original brief</summary><p>' + ui.escapeHtml(draft.brief) + '</p></details>' : '') +
       '<form class="form-grid" id="wizardForm" autocomplete="off">' +
-        '<div class="field field--full"><label for="evTitle">Event name *</label><input id="evTitle" name="title" value="' + ui.escapeHtml(e.title) + '" placeholder="e.g. Design Systems Roundtable" required></div>' +
-        '<div class="field field--full"><label for="evDesc">Description</label><textarea id="evDesc" name="description" placeholder="What is this event about?">' + ui.escapeHtml(e.description) + '</textarea></div>' +
-        '<div class="field"><label for="evCategory">Category</label><select id="evCategory" name="category">' + optionList(store.getCategories(), e.category) + '</select></div>' +
-        '<div class="field"><label for="evVenue">Venue *</label><input id="evVenue" name="venue" value="' + ui.escapeHtml(e.venue) + '" placeholder="e.g. University Auditorium" required></div>' +
+        '<div class="field field--full"><label for="evTitle">Event name *</label><input id="evTitle" name="title" maxlength="255" value="' + ui.escapeHtml(e.title) + '" placeholder="e.g. Design Systems Roundtable" required></div>' +
+        '<div class="field field--full"><label for="evDesc">Description</label><textarea id="evDesc" name="description" maxlength="10000" placeholder="What is this event about?">' + ui.escapeHtml(e.description) + '</textarea></div>' +
+        '<div class="field"><label for="evCategory">Category *</label><select id="evCategory" name="category" required>' + (draft.ai ? '<option value="">Choose a category</option>' : '') + optionList(store.getCategories(), e.category) + '</select></div>' +
+        '<div class="field"><label for="evVenue">Venue *</label><select id="evVenue" name="venueChoice" required>' +
+          '<option value="">Choose a venue</option>' + optionList(CAMPUS_VENUES, draft.venueChoice) +
+          '<option value="other"' + (draft.venueChoice === 'other' ? ' selected' : '') + '>Other (specify a campus venue)</option></select></div>' +
+        '<div class="field field--full" id="otherVenueField"' + (draft.venueChoice === 'other' ? '' : ' hidden') + '>' +
+          '<label for="evOtherVenue">Campus venue name *</label><input id="evOtherVenue" name="otherVenue" maxlength="255" value="' +
+          ui.escapeHtml(draft.otherVenue) + '" placeholder="Enter a venue within the campus"' +
+          (draft.venueChoice === 'other' ? ' required' : ' disabled') + '></div>' +
         '<div class="field"><label for="evDate">Event date *</label><input type="date" id="evDate" name="date" value="' + ui.escapeHtml(e.date) + '" required></div>' +
-        '<div class="field"><label for="evAttendees">Expected attendees</label><input type="number" min="0" id="evAttendees" name="attendees" value="' + ui.escapeHtml(e.attendees) + '"></div>' +
-        '<div class="field"><label for="evStart">Start time *</label><input type="time" id="evStart" name="startTime" value="' + ui.escapeHtml(e.startTime) + '" required></div>' +
-        '<div class="field"><label for="evEnd">End time</label><input type="time" id="evEnd" name="endTime" value="' + ui.escapeHtml(e.endTime) + '"></div>' +
+        '<div class="field"><label for="evAttendees">Expected attendees</label><input type="number" min="0" max="4294967295" step="1" id="evAttendees" name="attendees" value="' + ui.escapeHtml(e.attendees) + '"></div>' +
+        '<div class="field"><label for="evStart">Start time (' + zone + ') *</label><input type="time" id="evStart" name="startTime" value="' + ui.escapeHtml(e.startTime) + '" required></div>' +
+        '<div class="field"><label for="evEnd">End time (' + zone + ')</label><input type="time" id="evEnd" name="endTime" value="' + ui.escapeHtml(e.endTime) + '"></div>' +
         '<div class="field field--full"><label for="evBudget">Total budget * (₱)</label>' +
           '<input id="evBudget" name="budgetText" inputmode="decimal" value="' + ui.escapeHtml(e.budgetText) + '" placeholder="12500" required>' +
           '<span class="field__hint">Whole pesos or decimals — calculations use integer cents.</span></div>' +
@@ -323,7 +448,20 @@
     }).join('');
     var total = store.parseCurrencyToCents(draft.event.budgetText);
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
-    return cards + '<section class="requirement-custom"><div><strong>Others</strong><p>Add a custom requirement for this event.</p></div><button type="button" class="btn btn--secondary btn--sm" data-action="add-custom-requirement">Add Custom</button></section>' +
+    var custom = draft.requirements.map(function (item, index) {
+      if (draft.ai) {
+        var field = ' data-wizard-collection="requirement" data-index="' + index + '"';
+        return '<article class="requirement-custom wizard-ai-requirement"><div class="field">' +
+          '<label>Requirement name<input name="name" required maxlength="255"' + field + ' value="' + ui.escapeHtml(item.name) + '"></label>' +
+          '<label>Description<textarea name="description" maxlength="10000"' + field + '>' + ui.escapeHtml(item.description) + '</textarea></label></div>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-remove-row="requirement" data-index="' + index + '">Remove</button></article>';
+      }
+      if (REQUIREMENT_CATALOG.some(function (entry) { return entry.id === item.catalogId; })) return '';
+      return '<div class="requirement-custom"><strong>' + ui.escapeHtml(item.name) + '</strong>' +
+        '<button type="button" class="btn btn--ghost btn--sm" data-remove-row="requirement" data-index="' + index +
+        '" aria-label="Remove ' + ui.escapeHtml(item.name) + '">Remove</button></div>';
+    }).join('');
+    return cards + custom + '<section class="requirement-custom"><div><strong>Others</strong><p>Add a custom requirement for this event.</p></div><button type="button" class="btn btn--secondary btn--sm" data-action="add-custom-requirement">Add Custom</button></section>' +
       '<p class="meta-text">' + draft.requirements.length + ' requirements selected. Each selected item creates a task in the next step.</p>' +
       '<section class="wizard-budget-live" id="wizardBudgetSummary" aria-label="Live budget allocation">' + budgetSummaryMarkup(total, allocated) + '</section>';
   }
@@ -339,17 +477,21 @@
       '</strong><span>Unique members</span><strong>' + unique.size + '</strong></div>';
   }
 
+  function defaultDeadline() {
+    return draft.ai ? '' : draft.event.date;
+  }
+
   function stepThree() {
     var total = store.parseCurrencyToCents(draft.event.budgetText);
     var allocated = draft.tasks.reduce(function (sum, task) { return sum + store.parseCurrencyToCents(task.budgetText); }, 0);
     var list = draft.tasks.length ? draft.tasks.map(function (t, i) {
       return '<article class="delegation-card"><header><div>' +
-        (t.requirementId ? '<h3>' + ui.escapeHtml(t.title) + '</h3>' : '<label>Task title<input name="title" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.title) + '" required></label>') +
+        (t.requirementId && !draft.ai ? '<h3>' + ui.escapeHtml(t.title) + '</h3>' : '<label>Task title<input name="title" maxlength="255" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.title) + '" required></label>') +
         '<p data-assignee-count>' + t.assignees.length + ' member(s) selected</p></div></header>' +
         assigneePicker.markup('wizard-assignees-' + i) +
         '<div class="delegation-fields">' +
-        '<label>Deadline<input type="date" name="deadline" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.deadline) + '"></label>' +
-        '<label>Allocated budget (₱)<input inputmode="decimal" name="budgetText" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.budgetText) + '" placeholder="0"></label>' +
+         '<label>Deadline<input type="date" max="9999-12-31" name="deadline" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.deadline) + '"></label>' +
+         '<label>' + (t.estimated ? 'Estimated cost (₱)' : 'Allocated budget (₱)') + '<input inputmode="decimal" name="budgetText" data-wizard-collection="task" data-index="' + i + '" value="' + ui.escapeHtml(t.budgetText) + '" placeholder="0"></label>' +
         '<label class="delegation-fields__wide">Additional instructions<textarea name="instructions" data-wizard-collection="task" data-index="' + i + '" placeholder="Optional details for assigned members">' + ui.escapeHtml(t.instructions) + '</textarea></label></div>' +
         '<button type="button" class="btn btn--ghost btn--sm" data-remove-row="task" data-index="' + i + '">Remove responsibility</button></article>';
     }).join('') : '<div class="builder-empty">No requirements selected. You can continue without tasks or add a task here.</div>';
@@ -393,7 +535,7 @@
           '<div><dt>Time</dt><dd>' + ui.escapeHtml(ui.formatTime(e.startTime)) + (e.endTime ? ' – ' + ui.escapeHtml(ui.formatTime(e.endTime)) : '') + '</dd></div>' +
           '<div><dt>Venue</dt><dd>' + ui.escapeHtml(e.venue) + '</dd></div>' +
           '<div><dt>Category</dt><dd>' + ui.escapeHtml(e.category) + '</dd></div>' +
-          '<div><dt>Attendees</dt><dd>' + ui.escapeHtml(e.attendees || '0') + '</dd></div>' +
+          '<div><dt>Attendees</dt><dd>' + ui.escapeHtml(e.attendees || (draft.ai ? 'Not specified' : '0')) + '</dd></div>' +
           '<div><dt>Budget</dt><dd>' + ui.escapeHtml(store.formatCurrency(total)) + '</dd></div>' +
         '</dl></section>' +
         '<section class="review-block"><h3>Budget allocations</h3><dl>' +
@@ -407,10 +549,11 @@
             return '<li><span>' + ui.escapeHtml(r.name || 'Untitled requirement') + '</span><span>' + ui.escapeHtml(r.description || '') + '</span></li>';
           }).join('') + '</ul>' : '<p class="muted">No requirements added.</p>') +
         '</section>' +
-        '<section class="review-block review-block--full"><h3>Assigned tasks</h3>' +
+        '<section class="review-block review-block--full"><h3>Tasks</h3>' +
           (draft.tasks.length ? '<ul class="review-list">' + draft.tasks.map(function (t) {
             var assignees = t.assignees.map(function (member) { return member.name; });
-            return '<li><span>' + ui.escapeHtml(t.title || 'Untitled task') + '<small>' + ui.escapeHtml(t.instructions || '') + '</small></span><span>' + ui.escapeHtml(assignees.length ? assignees.join(', ') : 'Unassigned') + '<br>' + ui.escapeHtml(t.deadline || '') + ' · ' + ui.escapeHtml(store.formatCurrency(store.parseCurrencyToCents(t.budgetText))) + '</span></li>';
+            var cost = t.budgetText ? store.formatCurrency(store.parseCurrencyToCents(t.budgetText)) + (t.estimated ? ' estimate' : '') : 'No cost entered';
+            return '<li><span>' + ui.escapeHtml(t.title || 'Untitled task') + '<small>' + ui.escapeHtml(t.instructions || '') + '</small></span><span>' + ui.escapeHtml(assignees.length ? assignees.join(', ') : 'Unassigned') + '<br>' + ui.escapeHtml((t.deadline || 'No deadline') + ' · ' + cost) + '</span></li>';
           }).join('') + '</ul>' : '<p class="muted">No tasks added.</p>') +
         '</section>' +
       '</div>';
@@ -423,12 +566,15 @@
     data.forEach(function (value, key) {
       if (Object.prototype.hasOwnProperty.call(draft.event, key)) draft.event[key] = String(value);
     });
+    draft.venueChoice = form.elements.namedItem('venueChoice').value;
+    if (draft.venueChoice === 'other') draft.otherVenue = form.elements.namedItem('otherVenue').value;
+    draft.event.venue = draft.venueChoice === 'other' ? draft.otherVenue : draft.venueChoice;
   }
 
   function gotoStep(next) {
     if (saving) return;
     if (next < 1 || next > 4) return;
-    if (step < next && !validateStep()) return;
+    if (step < next && !validateStep(step)) return;
     if (next > 1) collectStep();
     step = next;
     renderStep();
@@ -437,8 +583,14 @@
   function renderStep() {
     showError('');
     var titles = STEP_TITLES[step];
-    document.getElementById('wizardTitle').textContent = titles[0];
-    document.getElementById('wizardSubtitle').textContent = titles[1];
+    var isAdmin = EP.account.getCurrentUserSync()?.isAdmin;
+    var subtitle = titles[1];
+    if (step === 4 && isAdmin) {
+      subtitle = 'No approval is required. The event stays private until you open registration.';
+    } else if (step === 4) {
+      subtitle = 'Your event will stay private. You can submit it for campus review from Event Details when ready.';
+    }
+    setHeading(titles[0], subtitle);
     metaEl.textContent = 'Step ' + step + ' of 4';
     stage.innerHTML = step === 1 ? stepOne() : step === 2 ? stepTwo() : step === 3 ? stepThree() : stepFour();
     if (step === 3) mountAssigneePickers();
@@ -454,6 +606,7 @@
     backBtn.hidden = step === 1;
     continueBtn.hidden = step === 4;
     createBtn.hidden = step !== 4;
+    createBtn.textContent = 'Create private event';
     if (EP.animations && !EP.animations.reduced()) {
       stage.style.animation = 'none';
       void stage.offsetWidth;
@@ -462,27 +615,59 @@
     if (EP.ui) EP.ui.hydrateIcons(stage);
   }
 
-  function validateStep() {
-    if (step === 3 && draft.tasks.some(function (task) { return !task.title.trim(); })) {
-      showError('Enter a title for each responsibility.');
-      return false;
+  function validCurrency(text, min) {
+    var cents = store.parseCurrencyToCents(text);
+    return /^(?:₱\s*)?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text.trim())
+      && Number.isSafeInteger(cents) && cents >= min;
+  }
+
+  function validationError(target, selector, message) {
+    if (step !== target) {
+      step = target;
+      renderStep();
     }
-    if (step === 1) {
-      collectStep();
+    showError(message);
+    stage.querySelector(selector)?.focus();
+    return false;
+  }
+
+  function validateStep(target) {
+    if (target === 1) {
+      if (step === 1) collectStep();
       var e = draft.event;
-      if (!String(e.title).trim()) { showError('Please enter an event name.'); return false; }
-      if (!String(e.venue).trim()) { showError('Please enter a venue.'); return false; }
-      if (!e.date) { showError('Please choose an event date.'); return false; }
-      if (!e.startTime) { showError('Please enter a start time.'); return false; }
-      if (e.endTime && e.endTime < e.startTime) { showError('End time must be after start time.'); return false; }
-      if (store.parseCurrencyToCents(e.budgetText) <= 0) { showError('Enter a total budget greater than zero.'); return false; }
+      var invalid = [
+        [!e.title.trim(), '#evTitle', 'Please enter an event name.'],
+        [!store.getCategories().includes(e.category), '#evCategory', 'Please choose a category.'],
+        [!CAMPUS_VENUES.includes(draft.venueChoice) && draft.venueChoice !== 'other', '#evVenue', 'Please choose a venue.'],
+        [draft.venueChoice === 'other' && !draft.otherVenue.trim(), '#evOtherVenue', 'Please enter a campus venue.'],
+        [draft.venueChoice === 'other' && draft.otherVenue.trim().length > 255, '#evOtherVenue', 'Campus venue names must be 255 characters or fewer.'],
+        [!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(e.date), '#evDate', 'Please choose a valid event date.'],
+        [!e.startTime, '#evStart', 'Please enter a start time.'],
+        [e.endTime && e.endTime < e.startTime, '#evEnd', 'End time cannot be before the start time.'],
+        [e.attendees !== '' && (!/^\d+$/.test(e.attendees) || Number(e.attendees) > 4294967295), '#evAttendees', 'Enter a valid whole number of expected attendees.'],
+        [!validCurrency(e.budgetText, 1), '#evBudget', 'Enter a total budget greater than zero, with up to two decimal places.']
+      ].find(function (check) { return check[0]; });
+      if (invalid) return validationError(target, invalid[1], invalid[2]);
+    } else if (target === 2) {
+      var requirement = draft.requirements.findIndex(function (row) { return !row.name.trim(); });
+      if (requirement !== -1) return validationError(target, '[name="name"][data-index="' + requirement + '"]', 'Enter a name for each requirement.');
+    } else if (target === 3) {
+      for (var [index, task] of draft.tasks.entries()) {
+        if (!task.title.trim()) return validationError(target, '[name="title"][data-index="' + index + '"]', 'Enter a title for each responsibility.');
+        if (task.deadline && !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(task.deadline)) {
+          return validationError(target, '[name="deadline"][data-index="' + index + '"]', 'Enter a valid task deadline or leave it blank.');
+        }
+        if (task.budgetText.trim() && !validCurrency(task.budgetText, 0)) {
+          return validationError(target, '[name="budgetText"][data-index="' + index + '"]', 'Enter a valid peso amount for the task.');
+        }
+      }
     }
     showError('');
     return true;
   }
 
   async function createEvent() {
-    if (saving || !validateStep() || step !== 4) return;
+    if (saving || step !== 4 || ![1, 2, 3].every(validateStep)) return;
     var currentUser = EP.account && EP.account.getCurrentUserSync ? EP.account.getCurrentUserSync() : null;
     if (!currentUser) {
       showError('Sign in before creating an event so you can manage its tasks.');
@@ -492,12 +677,12 @@
     var event = {
       title: String(e.title).trim(),
       description: String(e.description || '').trim(),
-      category: e.category || 'Other',
+      category: e.category,
       date: e.date,
       startTime: e.startTime,
       endTime: e.endTime || '',
       venue: String(e.venue).trim(),
-      attendees: Math.max(0, parseInt(e.attendees, 10) || 0),
+      attendees: draft.ai && e.attendees === '' ? null : Number(e.attendees),
       budgetCents: store.parseCurrencyToCents(e.budgetText),
       status: 'Planning'
     };
@@ -506,14 +691,14 @@
         title: String(t.title).trim(), description: String(t.description || '').trim(),
         requirementId: t.requirementId || '',
         assigneeIds: t.assignees.map(function (member) { return member.id; }),
-        dueDate: t.deadline || e.date,
+        dueDate: t.deadline || defaultDeadline(),
         budgetCents: store.parseCurrencyToCents(t.budgetText), instructions: String(t.instructions || '').trim()
       };
     });
     var requirements = draft.requirements.filter(function (r) { return String(r.name).trim(); }).map(function (r) {
       return {
         id: r.id, name: String(r.name).trim(), description: String(r.description || '').trim(), catalogId: r.catalogId || '',
-        costCents: store.parseCurrencyToCents(r.costText), deadline: r.deadline || e.date, done: false
+        costCents: store.parseCurrencyToCents(r.costText), deadline: r.deadline || defaultDeadline(), done: false
       };
     });
 
@@ -527,10 +712,9 @@
     } finally {
       saving = createBtn.disabled = false;
     }
-    draft = blankDraft();
     modified = false;
     close();
-    ui.toast('Event created — ' + created.title);
+    ui.toast('Private event created — ' + created.title);
     global.location.assign(EP.urls.events + '/' + encodeURIComponent(created.id) + '/details');
   }
 

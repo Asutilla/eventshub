@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function loadTasks() {
+function loadTasks(planActions = {}) {
   const event = { id: 'event-1', date: '2026-12-10', budgetCents: 100000 };
   const tasks = [
     { id: 'task-later', eventId: event.id, title: 'Book catering', description: 'Confirm headcount.', dueDate: '2026-12-05', status: 'Todo', assigneeIds: ['user-2'], budgetCents: 25000 },
@@ -23,7 +23,8 @@ function loadTasks() {
     formatCurrency: cents => '₱' + (Number(cents) / 100).toFixed(2),
     formatShortDate: value => value || 'No deadline',
     parseCurrencyToCents: () => 0,
-    isEventOrganizer: (eventId, userId) => eventId === event.id && userId === 'user-1'
+    isEventOrganizer: (eventId, userId) => eventId === event.id && userId === 'user-1',
+    ...planActions
   };
   const ui = {
     escapeHtml: value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
@@ -33,7 +34,9 @@ function loadTasks() {
     toast() {}
   };
   const context = {
-    EP: { ui, store, account: { getCurrentUserSync: () => ({ id: 'user-1', name: 'Alex Reyes' }) } },
+    EP: { ui, store, components: { assigneePicker: { markup: () => '' } },
+      account: { getCurrentUserSync: () => ({ id: 'user-1', name: 'Alex Reyes' }) } },
+    document: { activeElement: null, getElementById: () => null },
     console, String, Number, Object, Array, Math, JSON, FormData: class {}, confirm: () => true
   };
   context.window = context;
@@ -54,7 +57,7 @@ function makeRoot() {
     querySelector(selector) { return elements[selector] || null; },
     addEventListener(name, handler) { listeners[name] = handler; },
     contains() { return true; },
-    dispatch(name, event) { listeners[name](event); }
+    dispatch(name, event) { return listeners[name](event); }
   };
 }
 
@@ -109,4 +112,39 @@ test('status filters the timeline and task list together', () => {
   assert.doesNotMatch(root.elements['#taskTimelineWrap'].innerHTML, /Book catering/);
   assert.match(root.elements['#taskListWrap'].innerHTML, /Confirm venue/);
   assert.doesNotMatch(root.elements['#taskListWrap'].innerHTML, /Book catering/);
+});
+
+test('plan check opens an editable task without saving and can confirm an existing task instead', async () => {
+  let confirmed;
+  const { component, event } = loadTasks({
+    checkPlan: async () => ({ suggestions: [{
+      requirementId: '8', requirementName: 'Projector', existingTaskId: 'task-earlier',
+      existingTaskTitle: 'Confirm venue', title: 'Test projector', description: 'Connect the laptop.',
+      reason: 'The existing task might include setup.'
+    }] }),
+    confirmPlanCoverage: async (...args) => { confirmed = args; }
+  });
+  const root = makeRoot();
+  const slot = root.elements['#taskPlanCheck'] = {
+    dataset: { eventId: event.id }, isConnected: true, contains: () => false,
+    querySelector: () => ({ focus() {} })
+  };
+  let html = component.render(event);
+  component.init(root, event, () => { html = component.render(event); });
+  const click = (selector, button) => root.dispatch('click', { target: { closest: value => value === selector ? button : null } });
+
+  await click('[data-action]', { getAttribute: () => 'task-plan-check' });
+  assert.match(slot.innerHTML, /Requirement: Projector/);
+  assert.match(slot.innerHTML, /Confirm venue/);
+  await click('[data-plan-add], [data-plan-covered]', { dataset: { planAdd: '8' } });
+  assert.match(html, /name="title" required value="Test projector"/);
+  assert.match(html, /name="dueDate" value=""/);
+  assert.match(html, /name="requiredForRegistration" aria-describedby=/);
+  assert.equal(confirmed, undefined);
+  await click('[data-action]', { getAttribute: () => 'task-form-cancel' });
+
+  await click('[data-plan-add], [data-plan-covered]', { dataset: { planCovered: '8' } });
+  assert.deepEqual(confirmed, [event.id, '8', 'task-earlier']);
+  assert.doesNotMatch(slot.innerHTML, /Test projector/);
+  assert.doesNotMatch(component.render({ ...event, archived: true }), /Check my plan/);
 });

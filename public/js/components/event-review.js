@@ -13,6 +13,7 @@
   }
 
   function editForm(event) {
+    var zone = escape(EP.eventCountdown.zoneLabel);
     var categories = Array.from(new Set(store.getCategories().concat(event.category)));
     var options = categories.map(function (category) {
       return '<option' + (category === event.category ? ' selected' : '') + '>' + escape(category) + '</option>';
@@ -22,9 +23,9 @@
       input('Event name', 'title', 'text', event.title, 'required maxlength="255"') +
       input('Venue', 'venue', 'text', event.venue, 'required maxlength="255"') +
       input('Date', 'date', 'date', event.date, 'required') +
-      input('Start time', 'startTime', 'time', event.startTime, 'required') +
-      input('End time (optional)', 'endTime', 'time', event.endTime, '') +
-      input('Expected attendees', 'attendees', 'number', event.attendees, 'required min="0" max="4294967295" step="1"') +
+       input('Start time (' + zone + ')', 'startTime', 'time', event.startTime, 'required') +
+       input('End time (' + zone + ', optional)', 'endTime', 'time', event.endTime, '') +
+       input('Expected attendees', 'attendees', 'number', event.attendees ?? '', 'min="0" max="4294967295" step="1"') +
       '<label class="field"><span>Category</span><select name="category" required>' + options + '</select></label>' +
       '<label class="field field--full"><span>Description</span><textarea name="description" rows="3" maxlength="10000">' +
       escape(event.description || '') + '</textarea></label>' +
@@ -36,17 +37,19 @@
     if (event.reviewStatus === 'previously_published') return '';
 
     var state = event.reviewStatus;
-    var editable = state === 'draft' || state === 'changes_requested';
-    var future = event.startTimestamp > Date.now() / 1000;
+    var needsSubmission = state === 'draft' || state === 'changes_requested';
+    var editable = needsSubmission || (state === 'approval_exempt' && event.registrationStatus === 'private');
+    var future = event.startTimestamp * 1000 > EP.eventCountdown.now();
     var copy = {
       draft: ['Draft', 'Save your event details, then submit them for campus review.'],
       pending: ['Pending review', 'The event is private while a campus admin reviews it. Withdraw the submission if you need to edit the details.'],
       changes_requested: ['Changes requested', 'Update the event using the feedback below, then resubmit for review.'],
-      approved: ['Approved', 'You can open registration when you’re ready to publish.']
+      approved: ['Approved', 'You can open registration when you’re ready to publish.'],
+      approval_exempt: ['No approval required', 'This event was created by a verified campus admin.']
     }[state];
     var reviewed = event.reviewedAt
       ? '<p class="muted">Reviewed by ' + escape(event.reviewerName) + ' · ' +
-        escape(new Date(event.reviewedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })) + '</p>'
+        escape(EP.eventCountdown.formatCampusTime(Date.parse(event.reviewedAt) / 1000)) + '</p>'
       : '';
 
     return '<section class="card event-control-card" id="eventReview" aria-labelledby="eventReviewTitle">' +
@@ -55,9 +58,9 @@
       '<p class="muted">' + copy[1] + '</p>' + reviewed +
       (event.reviewNote ? '<p class="event-review-feedback">' + escape(event.reviewNote) + '</p>' : '') +
       (editable ? editForm(event) : '') +
-      (editable && future ? '<button type="button" class="btn btn--secondary" data-review-submit="true">' +
+       (needsSubmission && future ? '<button type="button" class="btn btn--secondary" data-review-submit="true">' +
         (state === 'changes_requested' ? 'Resubmit for review' : 'Submit for review') + '</button>' : '') +
-      (editable && !future ? '<p class="muted">Set a future start time before submitting for review.</p>' : '') +
+       (needsSubmission && !future ? '<p class="muted">Set a future start time before submitting for review.</p>' : '') +
       (state === 'pending' ? '<button type="button" class="btn btn--secondary" data-review-submit="false">Withdraw submission</button>' : '') +
       '</section>';
   }
@@ -79,7 +82,7 @@
     if (form) form.addEventListener('submit', function (submission) {
       submission.preventDefault();
       var details = Object.fromEntries(new FormData(form));
-      details.attendees = Number(details.attendees);
+       details.attendees = details.attendees === '' ? null : Number(details.attendees);
       save(form.querySelector('[type="submit"]'), function () {
         return store.saveEventDetails(event.id, event.reviewId, details);
       }, 'Event details saved');

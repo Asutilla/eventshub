@@ -5,7 +5,7 @@ $url = parse_url(site_url("events/{$event['id']}/{$destination}"), PHP_URL_PATH)
 $starts = new DateTimeImmutable($event['date'] . ' ' . $event['startTime']);
 $statusClass = match ($event['status']) {
     'Confirmed', 'Completed' => 'badge--success',
-    'In Progress' => 'badge--warning',
+    'In Progress', 'In progress' => 'badge--warning',
     default => '',
 };
 ?>
@@ -29,7 +29,7 @@ $statusClass = match ($event['status']) {
     <span class="event-card__meta-item"><i data-lucide="calendar" aria-hidden="true"></i><?= esc($starts->format('M d · h:i A')) ?></span>
     <span class="event-card__meta-item"><i data-lucide="map-pin" aria-hidden="true"></i><?= esc($event['venue'] ?: 'Venue TBA') ?></span>
     <?php if ($workspaceAccess): ?>
-      <span class="event-card__meta-item"><i data-lucide="users" aria-hidden="true"></i><?= (int) $event['attendees'] ?> expected attendees</span>
+      <span class="event-card__meta-item"><i data-lucide="users" aria-hidden="true"></i><?= $event['attendees'] === null ? 'Expected attendees not specified' : (int) $event['attendees'] . ' expected attendees' ?></span>
       <span class="event-card__meta-item"><i data-lucide="wallet" aria-hidden="true"></i>₱<?= number_format($event['budgetCents'] / 100, $event['budgetCents'] % 100 ? 2 : 0) ?></span>
     <?php endif; ?>
   </div>
@@ -46,7 +46,8 @@ $statusClass = match ($event['status']) {
     </div>
   <?php endif; ?>
   <div class="event-card__foot">
+    <?php if (! empty($event['registered'])): ?><span class="badge badge--success">You’re registered</span><?php endif; ?>
     <?php if ($workspaceAccess): ?><span class="meta-text"><?= ! empty($event['archived']) ? 'View saved requirements, tasks and reports.' : 'Manage requirements, tasks and reports inside the event.' ?></span><?php endif; ?>
-    <a class="btn btn--secondary btn--sm" href="<?= esc($url, 'attr') ?>"><?= $workspaceAccess ? 'View Event' : 'Details &amp; Register' ?> <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    <a class="btn btn--secondary btn--sm" href="<?= esc($url, 'attr') ?>"><?= $workspaceAccess ? 'View Event' : (! empty($event['registrationOpen']) && empty($event['registered']) ? 'Details &amp; Register' : 'Event details') ?> <i data-lucide="arrow-right" aria-hidden="true"></i></a>
   </div>
 </article>

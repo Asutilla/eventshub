@@ -26,7 +26,7 @@
     });
   }
 
-  async function request(path, fields, action) {
+  async function request(url, fields, action) {
     // Fetch the current token on each attempt (including after a lost response).
     var token = await global.fetch(EP.workspaceUrl + '/token', { cache: 'no-store' });
     if (!token.ok) throw new Error('Could not connect. Please try again.');
@@ -37,7 +37,7 @@
     var config = EP.accountConfig;
     config.csrf = session.csrf;
     var body = Object.assign({}, fields, { [config.csrfName]: session.csrf });
-    var response = await global.fetch(EP.workspaceUrl + '/' + path, {
+    var response = await global.fetch(url, {
       method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
     });
@@ -47,13 +47,37 @@
     return { response: response, result: result };
   }
 
-  async function write(path, fields) {
+  async function write(path, fields, rosterEventId) {
     if (saving) throw new Error('A save is in progress.');
     saving = true;
     try {
-      var { response, result } = await request(path, fields, 'saving');
-      if (!response.ok || !result.state) throw new Error(result.error || 'Could not save. Please try again.');
-      state = result.state;
+      if (rosterEventId) {
+        fields.knownRegistered = state.registrations.filter(function (row) { return row.eventId === rosterEventId; }).length;
+        fields.knownCheckedIn = state.checkIns.filter(function (row) { return row.eventId === rosterEventId; }).length;
+      }
+      var { response, result } = await request(EP.workspaceUrl + '/' + path, fields, 'saving');
+      if (!response.ok) throw new Error(result.error || 'Could not save. Please try again.');
+      if (rosterEventId && result.rosterChange) {
+        var change = result.rosterChange;
+        ['registrations', 'checkIns'].forEach(function (key) {
+          state[key] = state[key].filter(function (row) {
+            return row.eventId !== rosterEventId || (!change.replace && row.id !== result.id);
+          }).concat(change[key]);
+        });
+        store.getEvent(rosterEventId).attendance = change.attendance;
+      } else if (result.state) {
+        // Summary snapshots omit the private roster already loaded on the Checker page.
+        var organizerId = EP.account.getCurrentUserSync()?.id;
+        var owned = new Set(result.state.events.filter(function (event) {
+          return event.createdByUserId === organizerId;
+        }).map(function (event) { return event.id; }));
+        ['registrations', 'checkIns'].forEach(function (key) {
+          if (!result.state[key].length) result.state[key] = state[key].filter(function (row) { return owned.has(row.eventId); });
+        });
+        state = result.state;
+      } else {
+        throw new Error('Could not confirm the save. Please refresh the page.');
+      }
       notify();
       return result.id;
     } finally {
@@ -69,12 +93,30 @@
   var store = {
     getState: function () { return state; },
 
-    askAboutEvent: async function (eventId, question) {
-      var { response, result } = await request(encodeURIComponent(eventId) + '/assistant', { question: question }, 'asking a question');
-      if (!response.ok || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
+    askAboutEvent: async function (eventId, question, history) {
+      var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/assistant', { question: question, history: history || [] }, 'asking a question');
+      if (!response.ok || typeof result.answer !== 'string' || !Array.isArray(result.facts) || !Array.isArray(result.suggestions)) {
         throw new Error(result.error || 'Could not ask the assistant. Try again or use Quick answers.');
       }
       return result;
+    },
+
+    checkPlan: async function (eventId) {
+      var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/plan-check', {}, 'checking your plan');
+      if (!response.ok || !Array.isArray(result.suggestions)) {
+        throw new Error(result.error || 'Could not check the plan. Please try again.');
+      }
+      return result;
+    },
+
+    draftEvent: async function (brief, fields) {
+      global.dispatchEvent(new Event('ep:assistant-request'));
+      var { response, result } = await request(EP.assistantConfig.url,
+        Object.assign({ draftPlan: true, question: brief }, fields), 'planning an event');
+      if (!response.ok || !result.draft?.event || !Array.isArray(result.draft.tasks)) {
+        throw new Error(result.error || 'Could not prepare your draft. Try again or continue manually.');
+      }
+      return result.draft;
     },
 
     subscribe: function (fn) {
@@ -178,11 +220,19 @@
       return state.checkIns.filter(function (c) { return c.eventId === eventId; }).slice().sort(function (a, b) { return String(b.checkedInAt).localeCompare(String(a.checkedInAt)); });
     },
     addRegistration: async function (eventId, name) {
-      return store.getRegistration(await write(eventId + '/register', { name: name }));
+      return store.getRegistration(await write(eventId + '/register', { name: name }, eventId));
     },
-    checkInAttendee: function (registrationId, method) {
-      var registration = store.getRegistration(registrationId);
-      return write(registration.eventId + '/check-in', { id: registrationId, method: method });
+    lookupTicket: async function (eventId, token) {
+      var { response, result } = await request(EP.workspaceUrl + '/' + encodeURIComponent(eventId) + '/checker/lookup',
+        { token: token }, 'scanning a ticket');
+      if (!response.ok || !Object.hasOwn(result, 'registration')) {
+        throw new Error(result.error || 'Could not look up this ticket. Try again or search by name.');
+      }
+      return result.registration;
+    },
+    checkInAttendee: function (registrationId, method, eventId) {
+      var id = eventId ?? store.getRegistration(registrationId).eventId;
+      return write(encodeURIComponent(id) + '/check-in', { id: registrationId, method: method }, id);
     },
     getMember: function (id) {
       return state.members.find(function (member) { return member.id === id; }) || null;
@@ -192,13 +242,21 @@
     getStatuses: function () { return clone(MD.statuses || []); },
     getTaskStatuses: function () { return clone(MD.taskStatuses || []); },
 
-    addEvent: async function (event, tasks, requirements, requestKey) {
-      var id = await write('create', { event: event, tasks: tasks, requirements: requirements, requestKey: requestKey });
+    addEvent: async function (event, tasks, requirements, requestKey, submitForReview) {
+      var fields = { event: event, tasks: tasks, requirements: requirements, requestKey: requestKey };
+      if (submitForReview) fields.submitForReview = true;
+      var id = await write('create', fields);
       return store.getEvent(id);
     },
 
     addTask: async function (task) {
       return store.getTask(await write(task.eventId + '/add-task', task));
+    },
+    addPlanTask: async function (task, requirementId) {
+      return store.getTask(await write(task.eventId + '/add-plan-task', Object.assign({ requirementId: requirementId }, task)));
+    },
+    confirmPlanCoverage: function (eventId, requirementId, taskId) {
+      return write(eventId + '/confirm-plan-coverage', { requirementId: requirementId, taskId: taskId });
     },
     updateTask: async function (id, patch) {
       return store.getTask(await write(patch.eventId + '/edit-task', Object.assign({ id: id }, patch)));
@@ -231,6 +289,14 @@
 
     setArchived: function (eventId, archived) {
       return write(eventId + '/archive-status', { archived: archived });
+    },
+
+    removeArchived: function (eventId, confirmedTitle) {
+      return write(encodeURIComponent(eventId) + '/remove-archived', { confirmedTitle: confirmedTitle });
+    },
+
+    deleteDraft: function (eventId) {
+      return write(encodeURIComponent(eventId) + '/delete-draft', {});
     },
 
     getProgress: function (eventId) {

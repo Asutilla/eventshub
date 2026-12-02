@@ -1,61 +1,91 @@
-# CodeIgniter 4 Framework
+<img src="public/images/eventshub-mark.svg" alt="EventsHub logo" width="64">
 
-## What is CodeIgniter?
+# EventsHub
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+EventsHub is a **full-stack, server-rendered web application for campus event management**. Student organizers plan events, campus admins review them, and attendees register and check in against the same event record.
 
-This repository holds the distributable version of the framework.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+## How it works
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+1. **Create a private event.** Start manually or describe an event to the AI assistant. For example, “Photography workshop for 30 students, ₱8,000” can produce a draft with requirements, unassigned tasks, and estimated costs. The organizer can revise the draft and fill in missing details before saving.
+2. **Get campus approval.** The organizer submits the event when ready. A reviewer can approve it or request changes with feedback. The organizer can revise and resubmit the same event. Approval and opening registration are separate decisions; events created by verified campus admins are exempt from review.
+3. **Coordinate the work.** Assign tasks, set deadlines, track allocations against the budget, and follow progress in the event workspace.
+4. **Check attendees in.** When Checker opens, the organizer scans a ticket with a phone camera or USB webcam, verifies the attendee’s name, and confirms attendance. Name search is also available. Scanning a confirmed ticket again shows **Already checked in**.
+5. **Report the results.** Review registrations and attendance, download a Word event report, or use the admin panel to examine attendance across campus events.
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+## Technology stack
 
-## Important Change with index.php
+| Layer | Technology | What it does |
+|---|---|---|
+| **Frontend** | HTML rendered from PHP views, CSS, vanilla JavaScript | Displays the calendar, planning wizard, task lists, assistant, and camera controls |
+| **Backend** | PHP with CodeIgniter 4 (MVC) | Serves pages and JSON endpoints; enforces account permissions, review rules, and check-in validation |
+| **Database** | MySQL via MySQLi | Stores accounts, events, budgets, tasks, review decisions, registrations, and attendance |
+| **AI assistant** | OpenAI Responses API | Generates editable plans and answers planning questions. The API key stays on the server. |
+| **QR scanning** | Browser camera API and ZXing | Decodes a ticket in the browser, then looks up its registration and attendance status on the server |
+| **Tests** | PHPUnit and the Node.js test runner | Tests PHP behavior and browser-side JavaScript logic |
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+The frontend and backend ship together. CodeIgniter renders the initial page; JavaScript calls the backend when someone saves an event, assigns a task, or confirms a check-in. Running the app requires no separate frontend build or Node.js server.
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+## Run locally
 
-**Please** read the user guide for a better explanation of how CI4 works!
+Install **64-bit PHP** (8.3, 8.4, or 8.5 works with the locked runtime dependencies), **Composer**, and **MySQL**. Enable the `intl`, `mbstring`, `gd`, `mysqli`, and `zlib` PHP extensions. Enable `curl` for live AI requests.
 
-## Repository Management
+1. From the project root, run `composer install`.
+2. Start MySQL and create an empty database, for example `eventhub_db`.
+3. On a fresh checkout, copy [`env`](env) to `.env` (`Copy-Item env .env` in PowerShell). If `.env` already exists, edit it rather than replacing it.
+4. Set the local URL and database credentials in `.env`:
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+   ```ini
+   CI_ENVIRONMENT = development
+   app.baseURL = 'http://localhost:8080/'
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+   database.default.hostname = localhost
+   database.default.database = eventhub_db
+   database.default.username = your_mysql_user
+   database.default.password = your_mysql_password
+   database.default.DBDriver = MySQLi
+   database.default.port = 3306
+   ```
 
-## Contributing
+5. Create the tables and start the development server:
 
-We welcome contributions from the community.
+   ```sh
+   php spark migrate
+   php spark serve
+   ```
 
-Please read the [*Contributing to CodeIgniter*](https://github.com/codeigniter4/CodeIgniter4/blob/develop/CONTRIBUTING.md) section in the development repository.
+Open [http://localhost:8080](http://localhost:8080). To use Laragon’s Apache instead, point the site’s document root at `public/` and set `app.baseURL` to that site’s URL. Apache does not require `php spark serve`.
 
-## Server Requirements
+> [!IMPORTANT]
+> **Scanning on a phone over Wi-Fi:** Open EventsHub at an HTTPS address the phone can reach and trusts. A plain HTTP laptop IP can display the site while the browser still blocks camera access. Checker also needs a connection to the server to verify tickets and save attendance.
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+## Configure optional services
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+- **AI planning:** Set `OPENAI_API_KEY` in `.env`. To change the model, set `EVENT_ASSISTANT_MODEL`. Manual event creation and built-in quick answers work without an API key.
+- **Email:** Configure SMTP for verification emails and QR tickets. For development, a local mail catcher such as Mailpit lets you inspect messages without sending them to real recipients.
+- **Campus review:** To test the approval workflow, create a reviewer account, verify its email, then grant it review access from the project root:
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+  ```sh
+  php spark events:reviewer grant reviewer@example.com
+  ```
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+## Project layout
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+| Path | Contents |
+|---|---|
+| [`app/Views/`](app/Views/) | Page templates, layouts, and shared UI components |
+| [`public/`](public/) | Web entry point, stylesheets, JavaScript, and images |
+| [`app/Controllers/`](app/Controllers/) and [`app/Models/`](app/Models/) | Request handling, permissions, workflows, and database access |
+| [`app/Libraries/`](app/Libraries/) | AI planning, email, ticket generation, and reporting |
+| [`app/Database/Migrations/`](app/Database/Migrations/) and [`app/Commands/`](app/Commands/) | Database schema changes and administrative commands |
+| [`tests/`](tests/) | PHP and JavaScript test suites |
+
+## Run the tests
+
+Run these from the project root. The JavaScript suite uses Node.js; it does not require an npm install.
+
+```sh
+composer test
+node --test tests/js/*.test.cjs
+```
+
+The attendance and login workflow tests use MySQL transactions. To include them, configure `database.tests` in `.env` with the same connection fields as above, a **separate, disposable database**, and an empty `database.tests.DBPrefix`. With the default SQLite test connection, PHPUnit skips those tests.

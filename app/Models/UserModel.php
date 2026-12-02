@@ -64,10 +64,15 @@ class UserModel extends Model
         }
         // Event and task records use string IDs.
         $user['id'] = 'db-user-' . $user['id'];
-        $user['isAdmin'] = (bool) $user['is_admin'] && $user['email_verified_at'] !== null;
+        $user['isAdmin'] = self::isVerifiedAdmin($user);
         $user['photoUrl'] = $user['version'] === null ? null
             : parse_url(site_url('account/photo'), PHP_URL_PATH) . '?v=' . $user['version'];
         unset($user['is_admin'], $user['email_verified_at'], $user['version']);
         return $user;
+    }
+
+    public static function isVerifiedAdmin(array $user): bool
+    {
+        return (bool) $user['is_admin'] && $user['email_verified_at'] !== null;
     }
 }

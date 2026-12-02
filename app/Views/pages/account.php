@@ -32,6 +32,7 @@
         <label>Password<input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password"></label>
         <p class="account-form__error" id="accountLoginError" role="alert" hidden></p>
         <button class="btn btn--primary account-form__submit" type="submit">Sign in <i data-lucide="arrow-right"></i></button>
+        <p class="request-progress" role="status"></p>
       </form>
 
       <form id="accountSignUpForm" method="post" class="account-form" hidden>
@@ -40,6 +41,7 @@
         <label>Password<input type="password" name="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
         <p class="account-form__error" id="accountSignUpError" role="alert" hidden></p>
         <button class="btn btn--primary account-form__submit" type="submit">Create account <i data-lucide="arrow-right"></i></button>
+        <p class="request-progress" role="status"></p>
       </form>
 
       <p class="account-card__switch" id="accountModeSwitch">New to EventsHub? <button type="button" data-account-mode="signup">Create an account</button></p>
@@ -64,6 +66,7 @@
         <p class="account-card__switch account-verification__resend">
           Didn’t receive a code? <button type="button" id="verificationResend">Resend code</button>
         </p>
+        <p class="request-progress" role="status"></p>
       </form>
       <p class="account-card__switch"><button type="button" id="verificationCancel">Go back</button></p>
     </section>
@@ -99,6 +102,7 @@
             </label>
             <p class="account-form__error account-settings__wide" id="accountProfileError" role="alert" hidden></p>
             <button class="btn btn--primary account-settings__wide" type="submit">Save changes</button>
+            <p class="request-progress account-settings__wide" role="status"></p>
           </form>
         </section>
 

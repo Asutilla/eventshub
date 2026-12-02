@@ -9,8 +9,11 @@ class EventAssistantLimit
 {
     private const DAILY_LIMIT = 30;
 
-    /** Reserve a request across all sessions for this account. Returns seconds until reset, or zero. */
-    public function reserve(int $userId): int
+    private const MINUTE_LIMIT = 3;
+    private const WINDOW_MS = 60000;
+
+    /** Reserve a request across all sessions. Return the active limit, if any. */
+    public function reserve(int $userId): ?array
     {
         $db = db_connect();
         $db->transException(true)->transBegin();
@@ -22,13 +25,21 @@ class EventAssistantLimit
                 [$userId]
             );
             $row = $db->table('event_assistant_limits')->where('user_id', $userId)->get()->getRowArray();
-            $now = time();
+            $nowMs = (int) floor(microtime(true) * 1000);
+            $now = intdiv($nowMs, 1000);
             $day = gmdate('Y-m-d', $now);
             $count = $row['usage_date'] === $day ? (int) $row['request_count'] : 0;
-            $retry = $count >= self::DAILY_LIMIT ? 86400 - $now % 86400 : 0;
-            if ($retry === 0) {
+            $recent = array_values(array_filter(json_decode($row['recent_requests'] ?? '[]', true, flags: JSON_THROW_ON_ERROR),
+                static fn (int $request): bool => $request > $nowMs - self::WINDOW_MS));
+            $limit = null;
+            if ($count >= self::DAILY_LIMIT) {
+                $limit = ['limit' => 'day', 'retryAfter' => 86400 - $now % 86400];
+            } elseif (count($recent) >= self::MINUTE_LIMIT) {
+                $limit = ['limit' => 'minute', 'retryAfter' => (int) ceil(($recent[0] + self::WINDOW_MS - $nowMs) / 1000)];
+            } else {
+                $recent[] = $nowMs;
                 $db->table('event_assistant_limits')->where('user_id', $userId)
-                    ->update(['usage_date' => $day, 'request_count' => $count + 1]);
+                    ->update(['usage_date' => $day, 'request_count' => $count + 1, 'recent_requests' => json_encode($recent, JSON_THROW_ON_ERROR)]);
             }
             if (! $db->transStatus() || ! $db->transCommit()) {
                 throw new RuntimeException('Could not reserve an assistant request.');
@@ -38,6 +49,6 @@ class EventAssistantLimit
             throw $error;
         }
 
-        return $retry;
+        return $limit;
     }
 }

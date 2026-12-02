@@ -15,7 +15,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <p class="hero__lead">Discover upcoming workshops, competitions, and student activities, then register to attend. Planning an event of your own? You can organize it here, too.</p>
     <div class="hero__actions">
       <a class="btn btn--primary" href="#upcoming-events"><i data-lucide="arrow-down" aria-hidden="true"></i><span>Browse events</span></a>
-      <a class="btn btn--secondary" href="#for-organizers">Organize an event</a>
     </div>
     <p class="hero__note"><i data-lucide="info" aria-hidden="true"></i><span>Anyone can browse. Sign in to register.</span></p>
   </div>
@@ -48,7 +47,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <div class="section-head-block">
     <div>
       <span class="eyebrow">For students</span>
-      <h2 class="section-heading" id="upcomingEventsTitle">Upcoming campus events</h2>
+      <h2 class="section-heading" id="upcomingEventsTitle">Campus events</h2>
       <p class="section-lead">See what’s happening on campus and register for events you’d like to attend.</p>
     </div>
     <a class="btn btn--secondary" href="<?= esc($urls['events'], 'attr') ?>">Browse all events <i data-lucide="arrow-right" aria-hidden="true"></i></a>
@@ -56,7 +55,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <?php if ($studentEvents === []): ?>
     <div class="empty-state">
       <i data-lucide="calendar" aria-hidden="true"></i>
-      <strong>No upcoming public events yet</strong>
+      <strong>No upcoming or ongoing public events</strong>
       <p>Check back for new workshops, competitions, and campus activities.</p>
     </div>
   <?php else: ?>
@@ -66,7 +65,7 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         $id = $event['id'];
         $detailsUrl = parse_url(site_url("events/{$id}/info"), PHP_URL_PATH);
         $starts = new DateTimeImmutable($event['date'] . ' ' . $event['startTime']);
-        $registered = in_array($id, $registeredEventIds, true);
+        $registered = ! empty($event['registered']);
         ?>
         <article class="card event-card">
           <div class="event-card__top">
@@ -74,7 +73,9 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
               <span class="badge"><?= esc($event['category'] ?: 'Other') ?></span>
               <h3 class="event-card__title"><?= esc($event['title']) ?></h3>
             </div>
-            <?php if ($registered): ?>
+            <?php if ($event['inProgress']): ?>
+              <span class="badge badge--warning">In progress</span>
+            <?php elseif ($registered): ?>
               <span class="badge badge--success">You’re registered</span>
             <?php elseif ($event['registrationOpen']): ?>
               <span class="badge badge--success">Registration open</span>
@@ -90,9 +91,10 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
             <span class="event-card__meta-item"><i data-lucide="map-pin" aria-hidden="true"></i><?= esc($event['venue'] ?: 'Venue TBA') ?></span>
           </div>
           <div class="event-card__foot">
+            <?php if ($registered && $event['inProgress']): ?><span class="badge badge--success">You’re registered</span><?php endif; ?>
             <a class="btn btn--secondary" href="<?= esc($detailsUrl, 'attr') ?>">Event details</a>
             <?php if ($event['registrationOpen'] && ! $registered && ! in_array($id, $teamEventIds, true)): ?>
-              <?= view('components/event_registration', ['eventId' => $id, 'currentUser' => $currentUser], ['saveData' => false]) ?>
+              <?= view('components/event_registration', ['event' => $event, 'currentUser' => $currentUser], ['saveData' => false]) ?>
             <?php endif; ?>
           </div>
         </article>
@@ -101,6 +103,8 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   <?php endif; ?>
 </section>
 
+<?= view('components/event_schedule', ['upcoming' => $upcoming, 'selected' => $selected]) ?>
+
 <section class="section-block" id="for-organizers" aria-labelledby="whatWeDoTitle">
   <div class="section-head-block anim-item">
     <div>
@@ -108,7 +112,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
       <h2 class="section-heading" id="whatWeDoTitle">Everything you need to plan successful events.</h2>
       <p class="section-lead">We help student leaders and school organizations simplify event planning, improve teamwork, and stay organized from preparation to completion.</p>
     </div>
-    <button type="button" class="btn btn--secondary" data-open-wizard><i data-lucide="plus" aria-hidden="true"></i><span>New event</span></button>
   </div>
   <div class="feature-grid">
     <?php foreach ($features as $feature) : ?>
@@ -121,8 +124,6 @@ $days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     <?php endforeach; ?>
   </div>
 </section>
-
-<?= view('components/event_schedule', ['upcoming' => $upcoming, 'selected' => $selected]) ?>
 
 <section class="closing-cta anim-item" aria-labelledby="ctaTitle">
   <span class="eyebrow">Get started</span>

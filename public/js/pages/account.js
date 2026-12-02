@@ -37,6 +37,7 @@
     var retryAt = 0;
     var timer = null;
     var busy = false;
+    var sendingCode = 'Sending your verification code…';
     var switchLine = root.querySelector('#accountModeSwitch');
     var modeLabel = root.querySelector('#accountModeLabel');
     var title = root.querySelector('#accountFormTitle');
@@ -168,6 +169,21 @@
       if (result.ok) saved(result.user);
     }
 
+    async function submitWithProgress(form, error, message, request) {
+      var button = form.querySelector('[type="submit"]');
+      var progress = form.querySelector('.request-progress');
+      var modeButton = switchLine.querySelector('[data-account-mode]');
+      busy = button.disabled = modeButton.disabled = true;
+      showError(error);
+      progress.textContent = message;
+      try {
+        return await request();
+      } finally {
+        progress.textContent = '';
+        busy = button.disabled = modeButton.disabled = false;
+      }
+    }
+
     code.addEventListener('input', function () {
       var digits = code.value.replace(/[^0-9]/g, '').slice(0, codeCells.length);
       if (code.value !== digits) {
@@ -217,10 +233,19 @@
 
     resend.addEventListener('click', async function () {
       if (resend.disabled) return;
+      var progress = verificationForm.querySelector('.request-progress');
       busy = true;
       updateVerificationControls();
-      var result = await account.resendCode(challenge.id);
-      busy = false;
+      showError(verificationError);
+      progress.textContent = sendingCode;
+      var result;
+      try {
+        result = await account.resendCode(challenge.id);
+      } finally {
+        progress.textContent = '';
+        busy = false;
+        updateVerificationControls();
+      }
       if (result.ok) {
         showVerification(result);
         EP.ui.toast('A new verification code was sent');
@@ -253,28 +278,32 @@
       if (modeButton) { showMode(modeButton.getAttribute('data-account-mode')); return; }
     });
 
-    loginForm.addEventListener('submit', function (event) {
+    loginForm.addEventListener('submit', async function (event) {
       event.preventDefault();
+      if (busy) return;
       var data = new FormData(loginForm);
       var error = root.querySelector('#accountLoginError');
-      account.login({ email: data.get('email'), password: data.get('password') }).then(function (result) {
-        if (result.verification) loginForm.elements.password.value = '';
-        handleAccountResult(result, error, function (user) {
-          loginForm.reset();
-          if (EP.ui) EP.ui.toast('Welcome back, ' + user.name);
-          global.location.assign(next);
-        });
+      var result = await submitWithProgress(loginForm, error,
+        'Signing in… If your email needs verification, we’ll send you a code.',
+        function () { return account.login({ email: data.get('email'), password: data.get('password') }); });
+      if (result.verification) loginForm.elements.password.value = '';
+      handleAccountResult(result, error, function (user) {
+        loginForm.reset();
+        if (EP.ui) EP.ui.toast('Welcome back, ' + user.name);
+        global.location.assign(next);
       });
     });
 
-    signupForm.addEventListener('submit', function (event) {
+    signupForm.addEventListener('submit', async function (event) {
       event.preventDefault();
+      if (busy) return;
       var data = new FormData(signupForm);
       var error = root.querySelector('#accountSignUpError');
-      account.signUp({ name: data.get('name'), email: data.get('email'), password: data.get('password') }).then(function (result) {
-        if (result.verification) signupForm.elements.password.value = '';
-        handleAccountResult(result, error, function () { global.location.assign(next); });
+      var result = await submitWithProgress(signupForm, error, sendingCode, function () {
+        return account.signUp({ name: data.get('name'), email: data.get('email'), password: data.get('password') });
       });
+      if (result.verification) signupForm.elements.password.value = '';
+      handleAccountResult(result, error, function () { global.location.assign(next); });
     });
 
     uploadPhoto.addEventListener('click', function () { photoInput.click(); });
@@ -285,15 +314,19 @@
     });
     removePhoto.addEventListener('click', function () { changePhoto(); });
 
-    profileForm.addEventListener('submit', function (event) {
+    profileForm.addEventListener('submit', async function (event) {
       event.preventDefault();
+      if (busy) return;
       var data = new FormData(profileForm);
       var error = root.querySelector('#accountProfileError');
-      account.updateProfile({ name: data.get('name'), email: data.get('email'), gender: data.get('gender') }).then(function (result) {
-        handleAccountResult(result, error, function (user) {
-          showProfile(user);
-          if (EP.ui) EP.ui.toast('Your profile has been updated');
-        });
+      var email = data.get('email');
+      var changingEmail = email.trim().toLowerCase() !== account.getCurrentUserSync()?.email.toLowerCase();
+      var result = await submitWithProgress(profileForm, error, changingEmail ? sendingCode : 'Saving your profile…', function () {
+        return account.updateProfile({ name: data.get('name'), email: email, gender: data.get('gender') });
+      });
+      handleAccountResult(result, error, function (user) {
+        showProfile(user);
+        if (EP.ui) EP.ui.toast('Your profile has been updated');
       });
     });
 

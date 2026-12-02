@@ -11,8 +11,6 @@
 
   function calculate(event) {
     var p = store.getProgress(event.id);
-    var allocated = store.getBudgetSummary(event.id).allocatedCents;
-    var budget = Number(event.budgetCents) || 0;
     return {
       totalTasks: p.totalTasks,
       completedTasks: p.completedTasks,
@@ -21,10 +19,9 @@
       preparation: p.overall,
       requirements: p.totalRequirements,
       doneRequirements: p.doneRequirements,
-      budget: budget,
-      allocated: allocated,
-      remaining: budget - allocated,
-      attendees: Number(event.attendees) || 0
+      budget: store.getBudgetSummary(event.id),
+      attendees: event.attendees ?? 'Not specified',
+      attendance: event.attendance ?? { registered: 0, total: 0, qr: 0, byName: 0 }
     };
   }
 
@@ -50,24 +47,45 @@
       '</div>';
   }
 
-  function bars(r) {
-    var rows = [
-      { label: 'Todo', value: r.todoTasks, color: true },
-      { label: 'Completed', value: r.completedTasks, color: true },
-      { label: 'Reqs done', value: r.doneRequirements, color: false }
-    ];
-    var max = Math.max.apply(null, rows.map(function (x) { return x.value; }).concat([1]));
-    return '<div class="bar-chart" aria-label="Task and requirement counts">' + rows.map(function (x) {
-      var height = Math.max(3, Math.round((x.value / max) * 130));
-      return '<div class="bar-col"><div class="bar-col__bar' + (x.color ? '' : ' is-muted') + '" style="height:' + height + 'px"></div>' +
-        '<span class="bar-col__label">' + ui.escapeHtml(x.label) + '</span><span class="bar-col__label tabular-nums">' + x.value + '</span></div>';
-    }).join('') + '</div>';
-  }
-
   function barRow(label, value, max, suffix) {
     var pct = max ? Math.min(100, Math.round((value / max) * 100)) : 0;
     return '<div class="report-bar"><div class="report-bar__top"><span>' + ui.escapeHtml(label) + '</span><span class="tabular-nums">' + ui.escapeHtml(value + (suffix || '')) + '</span></div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div></div>';
+  }
+
+  function eventSummary(report) {
+    var budget = report.budget;
+    var attendance = report.attendance;
+    var unknown = attendance.total - attendance.qr - attendance.byName;
+    var fill = budget.overBudget ? 100 : budget.percent;
+    var currency = function (cents) { return ui.escapeHtml(store.formatCurrency(cents)); };
+    var allocationLabel = budget.overBudget && budget.totalBudgetCents === 0 ? 'No budget set' : budget.percent + '% allocated';
+
+    return '<section class="card anim-item report-summary" aria-labelledby="reportSummaryTitle">' +
+      '<span class="section-mini-title">Budget &amp; attendance</span>' +
+      '<h2 class="section-heading" id="reportSummaryTitle">Event summary</h2>' +
+      '<p class="report-summary__balance' + (budget.overBudget ? ' is-over' : '') + '">' +
+        '<strong class="tabular-nums">' + currency(Math.abs(budget.remainingCents)) + '</strong> ' +
+        '<span>' + (budget.overBudget ? 'over budget' : 'remaining') + '</span></p>' +
+      '<p class="report-summary__allocation tabular-nums">' + currency(budget.allocatedCents) + ' of ' +
+        currency(budget.totalBudgetCents) + ' allocated to tasks</p>' +
+      '<div class="progress-track" aria-hidden="true"><div class="progress-fill' + (budget.overBudget ? ' is-over' : '') +
+        '" style="width:' + fill + '%"></div></div>' +
+      '<p class="report-summary__percent tabular-nums">' + allocationLabel + '</p>' +
+      '<dl class="report-summary__attendance">' +
+        attendanceRow('Expected attendees', report.attendees) +
+        attendanceRow('Registered attendees', attendance.registered) +
+        attendanceRow('Checked in', attendance.total, 'total') +
+        attendanceRow('By QR scanner', attendance.qr, 'method') +
+        attendanceRow('By name', attendance.byName, 'method') +
+        (unknown > 0 ? attendanceRow('Method not recorded', unknown, 'method') : '') +
+      '</dl>' +
+      '</section>';
+  }
+
+  function attendanceRow(label, count, kind) {
+    return '<div' + (kind ? ' class="report-summary__attendance-' + kind + '"' : '') +
+      '><dt>' + label + '</dt><dd class="tabular-nums">' + ui.escapeHtml(count) + '</dd></div>';
   }
 
   function render(event) {
@@ -106,19 +124,14 @@
           '<section class="card anim-item">' +
             '<span class="section-mini-title">Distribution</span>' +
             '<h2 class="section-heading">Tasks by status</h2>' +
-            bars(r) +
+            (r.totalTasks
+              ? '<div class="report-bars">' +
+                  barRow('To do', r.todoTasks, r.totalTasks) +
+                  barRow('Completed', r.completedTasks, r.totalTasks) +
+                '</div>'
+              : '<p class="card__subtitle">No tasks added yet.</p>') +
           '</section>' +
-          '<section class="card anim-item">' +
-            '<span class="section-mini-title">Budget &amp; attendance</span>' +
-            '<h2 class="section-heading">Event summary</h2>' +
-            '<div class="budget-summary">' +
-              '<div class="budget-summary__item"><span>Total budget</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.budget)) + '</strong></div>' +
-              '<div class="budget-summary__item"><span>Allocated to tasks</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.allocated)) + '</strong></div>' +
-              '<div class="budget-summary__item' + (r.remaining < 0 ? ' is-over' : '') + '"><span>Remaining</span><strong class="tabular-nums">' + ui.escapeHtml(store.formatCurrency(r.remaining)) + '</strong></div>' +
-              '<div class="budget-summary__item"><span>Expected attendees</span><strong class="tabular-nums">' + r.attendees + '</strong></div>' +
-            '</div>' +
-            '<p class="card__subtitle">Task allocations update when organizers change task budgets.</p>' +
-          '</section>' +
+          eventSummary(r) +
         '</div>' +
       '</div>';
   }
